@@ -4,7 +4,10 @@ import { SITE } from "../data/site";
 const currentYear = new Date().getFullYear();
 ---
 
-<footer class="mt-auto shrink-0 pt-14 pb-9 w-full">
+<footer
+    class="mt-auto shrink-0 pt-10 sm:pt-14 pb-8 sm:pb-9 w-full"
+    style="padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));"
+>
     <div class="container-custom">
         <div
             class="border-t-2 border-[var(--sk-border-subtle)] pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--sk-dim)]"

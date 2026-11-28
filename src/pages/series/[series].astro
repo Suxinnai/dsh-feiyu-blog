@@ -34,22 +34,22 @@ const sortedPosts = [...posts].sort((a, b) => {
             返回专栏列表
         </a>
 
-        <div class="card-sk-ink p-6 sm:p-8 mb-14 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div class="flex items-center gap-4">
-                <div class="w-14 h-14 bg-[var(--sk-acc)] border-[2.5px] border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] rounded-2xl flex items-center justify-center text-white flex-shrink-0">
-                    <Layers className="w-7 h-7" />
+        <div class="card-sk-ink p-5 sm:p-8 mb-8 sm:mb-14 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+            <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 bg-[var(--sk-acc)] border-[2.5px] border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] rounded-2xl flex items-center justify-center text-white flex-shrink-0">
+                    <Layers className="w-6 h-6 sm:w-7 sm:h-7" />
                 </div>
-                <div>
+                <div class="min-w-0">
                     <span class="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--sk-pri)] font-black">
                         Series Collection
                     </span>
-                    <h1 class="text-2xl sm:text-3xl font-display font-bold text-[var(--sk-ink)] leading-tight mt-0.5">
+                    <h1 class="text-xl sm:text-3xl font-display font-bold text-[var(--sk-ink)] leading-tight mt-0.5 break-words">
                         {decodedSeries}
                     </h1>
                 </div>
             </div>
 
-            <div class="flex items-center gap-3 text-xs font-mono font-bold text-[var(--sk-ink)]">
+            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs font-mono font-bold text-[var(--sk-ink)]">
                 <span class="px-3.5 py-1.5 rounded-xl bg-[var(--sk-card-muted)] border-2 border-[var(--sk-ink)]">
                     共 {posts.length} 篇
                 </span>

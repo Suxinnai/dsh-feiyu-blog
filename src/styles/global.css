@@ -128,6 +128,7 @@ html.dark {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
     font-family: var(--font-sans);
     min-height: 100%;
     overflow-x: clip;
@@ -138,7 +139,14 @@ html.dark {
     color: var(--sk-ink);
     min-height: 100dvh;
     overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
     transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  a,
+  button,
+  [role="button"] {
+    touch-action: manipulation;
   }
 
   /* 永久锁定 Sakuga 特效画布为 fixed，防止 Astro ClientRouter 切页移除动态 style 后撑出页脚下方 800px+ 空白 */
@@ -164,8 +172,15 @@ html.dark {
     max-width: 75rem;
     margin-left: auto;
     margin-right: auto;
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  @media (min-width: 475px) {
+    .container-custom {
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
+    }
   }
 
   @media (min-width: 640px) {
@@ -327,6 +342,54 @@ html.dark {
     font-weight: 600;
   }
 
+  /* 移动端 Sakuga Web Components 紧凑防溢出适配 */
+  @media (max-width: 639px) {
+    sakuga-button.sk-btn-md::part(button) {
+      padding: 9px 18px;
+      font-size: 13.5px;
+      border-width: 2.2px;
+      border-radius: 12px;
+      box-shadow: 3px 4px 0 var(--sk-soft);
+    }
+
+    sakuga-button.sk-btn-sm::part(button) {
+      padding: 7px 14px;
+      font-size: 12.5px;
+      border-radius: 10px;
+    }
+
+    sakuga-tabs::part(tabs),
+    sakuga-tabs.sk-tabs-compact::part(tabs) {
+      max-width: 100%;
+    }
+
+    sakuga-tabs::part(tab),
+    sakuga-tabs.sk-tabs-compact::part(tab) {
+      padding: 7px 10px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    sakuga-progress.sk-progress-compact::part(bar) {
+      height: 22px;
+      border-width: 2.4px;
+    }
+
+    sakuga-progress.sk-progress-compact::part(label) {
+      margin-top: 28px;
+      font-size: 13px;
+    }
+  }
+
+  /* 隐藏横向滚动条但保持丝滑惯性滑动（用于移动端标签/日记日期条） */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   sakuga-progress.sk-progress-wide {
     --sk-progress-width: 100%;
   }
@@ -411,12 +474,30 @@ html.dark {
     border-radius: 9999px;
   }
 
-  /* 代码块精致风格 */
+  /* 代码块与表格移动端溢出保护 */
   .prose pre {
     position: relative;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     border: 1.5px solid var(--sk-border-subtle);
     border-radius: 1rem;
     box-shadow: 0 10px 24px -12px rgba(29, 26, 74, 0.22);
+  }
+
+  @media (max-width: 639px) {
+    .prose pre {
+      font-size: 0.8125rem;
+      padding: 2.35rem 0.95rem 0.95rem;
+      border-radius: 0.85rem;
+    }
+
+    .prose table {
+      display: block;
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
   }
 
   .code-copy-btn {

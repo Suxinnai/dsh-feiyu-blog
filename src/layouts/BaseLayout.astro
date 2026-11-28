@@ -134,26 +134,28 @@ const { title, description, image } = Astro.props;
 
         <Header />
 
-        <main class="flex-1 w-full pt-20">
+        <main class="flex-1 w-full pt-16 sm:pt-20">
             <slot />
         </main>
 
         <Footer />
 
-        <!-- 全局 Sakuga Toast（跨越路由持久化，支持 ズザッ 滑入烟尘特效） -->
+        <!-- 全局 Sakuga Toast（跨越路由持久化，支持 ズザッ 滑入烟尘特效，兼容底部安全区） -->
         <div
-            class="fixed bottom-6 left-6 z-[90] pointer-events-none [&>sakuga-toast]:pointer-events-auto"
+            class="fixed bottom-4 left-4 right-16 sm:right-auto sm:bottom-6 sm:left-6 z-[90] pointer-events-none [&>sakuga-toast]:pointer-events-auto"
+            style="padding-bottom: env(safe-area-inset-bottom, 0px);"
             transition:persist="sakuga-toast"
         >
             <sakuga-toast id="global-sakuga-toast" duration="2.6"></sakuga-toast>
         </div>
 
-        <!-- 返回顶部按钮（Sakuga 墨线方块） -->
+        <!-- 返回顶部按钮（Sakuga 墨线方块，兼容移动端底部安全区） -->
         <button
             id="back-to-top"
             type="button"
             aria-label="返回顶部"
-            class="fixed bottom-20 right-6 z-40 w-11 h-11 rounded-xl bg-[var(--sk-card)] border-[2.6px] border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] text-[var(--sk-ink)] flex items-center justify-center opacity-0 translate-y-4 pointer-events-none transition-all duration-200 hover:-translate-y-1 hover:bg-[var(--sk-acc)] hover:text-white cursor-pointer"
+            class="fixed bottom-5 right-4 sm:bottom-10 sm:right-6 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[var(--sk-card)] border-[2.4px] border-[var(--sk-ink)] shadow-[3px_3px_0_var(--sk-soft)] sm:shadow-[4px_4px_0_var(--sk-soft)] text-[var(--sk-ink)] flex items-center justify-center opacity-0 translate-y-4 pointer-events-none transition-all duration-200 hover:-translate-y-1 hover:bg-[var(--sk-acc)] hover:text-white cursor-pointer"
+            style="margin-bottom: env(safe-area-inset-bottom, 0px);"
         >
             <svg
                 xmlns="http://www.w3.org/2000/svg"

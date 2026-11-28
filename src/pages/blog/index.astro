@@ -43,13 +43,13 @@ const extraTagCount = Math.max(0, allTags.length - VISIBLE_TAG_LIMIT);
                 <input
                     id="blog-search-input"
                     type="text"
-                    placeholder="搜索文章标题、简介或标签..."
-                    class="w-full h-11 pl-11 pr-28 rounded-xl bg-[var(--sk-card-muted)]/60 border-[1.5px] border-[var(--sk-border-subtle)] text-sm text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none focus:bg-[var(--sk-card)] focus:border-[var(--sk-pri)] focus:ring-4 focus:ring-[var(--sk-soft)]/20 transition-all"
+                    placeholder="搜索标题、简介或标签..."
+                    class="w-full h-11 pl-10 sm:pl-11 pr-20 sm:pr-28 rounded-xl bg-[var(--sk-card-muted)]/60 border-[1.5px] border-[var(--sk-border-subtle)] text-base sm:text-sm text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none focus:bg-[var(--sk-card)] focus:border-[var(--sk-pri)] focus:ring-4 focus:ring-[var(--sk-soft)]/20 transition-all"
                 />
-                <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                <div class="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
                     <span
                         id="blog-result-count"
-                        class="text-[11px] font-mono font-semibold text-[var(--sk-dim)]/80 px-2 py-0.5 rounded-md bg-[var(--sk-card)]/80 border border-[var(--sk-border-subtle)]/80 pointer-events-none select-none"
+                        class="text-[10.5px] sm:text-[11px] font-mono font-semibold text-[var(--sk-dim)]/80 px-1.5 sm:px-2 py-0.5 rounded-md bg-[var(--sk-card)]/80 border border-[var(--sk-border-subtle)]/80 pointer-events-none select-none"
                     >
                         共 {posts.length} 篇
                     </span>

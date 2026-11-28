@@ -117,9 +117,9 @@ const tocIndentMap: Record<number, string> = {
         </div>
 
         <!-- Header -->
-        <header class="max-w-4xl mx-auto text-center mb-10 space-y-5">
+        <header class="max-w-4xl mx-auto text-center mb-7 sm:mb-10 space-y-4 sm:space-y-5">
             <div
-                class="inline-flex flex-wrap items-center gap-3 text-[var(--sk-ink)] text-xs font-mono font-bold justify-center px-4 py-1.5 rounded-full bg-[var(--sk-card)] border-2 border-[var(--sk-ink)] shadow-[3px_3px_0_var(--sk-soft)]"
+                class="inline-flex flex-wrap items-center gap-2 sm:gap-3 text-[var(--sk-ink)] text-[11px] sm:text-xs font-mono font-bold justify-center px-3 sm:px-4 py-1.5 rounded-2xl sm:rounded-full bg-[var(--sk-card)] border-2 border-[var(--sk-ink)] shadow-[3px_3px_0_var(--sk-soft)]"
             >
                 <span class="flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
@@ -138,12 +138,12 @@ const tocIndentMap: Record<number, string> = {
             </div>
 
             <h1
-                class="text-3xl md:text-4xl lg:text-5xl font-display font-black leading-tight text-[var(--sk-ink)] tracking-tight"
+                class="text-2xl sm:text-4xl lg:text-5xl font-display font-black leading-tight text-[var(--sk-ink)] tracking-tight"
             >
                 {post.data.title}
             </h1>
 
-            <p class="text-base md:text-lg font-serif text-[var(--sk-dim)] max-w-2xl mx-auto leading-relaxed">
+            <p class="text-[15px] sm:text-lg font-serif text-[var(--sk-dim)] max-w-2xl mx-auto leading-relaxed">
                 {post.data.description}
             </p>
 
@@ -152,7 +152,7 @@ const tocIndentMap: Record<number, string> = {
                     post.data.tags.map((tag) => (
                         <a
                             href={`/tags/${encodeURIComponent(tag)}`}
-                            class="px-3 py-1 bg-[var(--sk-card)] text-[var(--sk-ink)] text-xs font-bold rounded-lg border-2 border-[var(--sk-border-subtle)] hover:border-[var(--sk-ink)] hover:shadow-[2px_2px_0_var(--sk-soft)] transition-all"
+                            class="px-2.5 sm:px-3 py-1 bg-[var(--sk-card)] text-[var(--sk-ink)] text-xs font-bold rounded-lg border-2 border-[var(--sk-border-subtle)] hover:border-[var(--sk-ink)] hover:shadow-[2px_2px_0_var(--sk-soft)] transition-all"
                         >
                             #{tag}
                         </a>
@@ -163,24 +163,52 @@ const tocIndentMap: Record<number, string> = {
 
         <!-- Cover Image -->
         <div
-            class="max-w-5xl mx-auto mb-14 rounded-2xl overflow-hidden border-[3px] border-[var(--sk-ink)] shadow-[7px_8px_0_var(--sk-soft)] bg-[var(--sk-card)]"
+            class="max-w-5xl mx-auto mb-8 sm:mb-14 rounded-2xl overflow-hidden border-[2.5px] sm:border-[3px] border-[var(--sk-ink)] shadow-[5px_6px_0_var(--sk-soft)] sm:shadow-[7px_8px_0_var(--sk-soft)] bg-[var(--sk-card)]"
         >
             <img
                 src={post.data.coverImage}
                 alt={post.data.title}
-                class="w-full aspect-[21/9] object-cover"
+                class="w-full aspect-[16/9] sm:aspect-[21/9] object-cover"
             />
         </div>
 
+        <!-- Mobile Collapsible TOC -->
+        {
+            headings.length > 0 && (
+                <details class="lg:hidden max-w-6xl mx-auto mb-6 card-sk group">
+                    <summary class="px-4 py-3.5 flex items-center justify-between cursor-pointer list-none select-none font-mono text-xs font-black uppercase tracking-[0.14em] text-[var(--sk-ink)]">
+                        <span class="inline-flex items-center gap-2">
+                            <List className="w-4 h-4 text-[var(--sk-acc)]" />
+                            文章目录 ({headings.length})
+                        </span>
+                        <span class="text-[11px] text-[var(--sk-pri)] group-open:hidden">展开 ▾</span>
+                        <span class="text-[11px] text-[var(--sk-dim)] hidden group-open:inline">收起 ▴</span>
+                    </summary>
+                    <ul class="px-4 pb-4 pt-1 border-t border-[var(--sk-border-subtle)] space-y-1 max-h-60 overflow-y-auto">
+                        {headings.map((heading) => (
+                            <li class={tocIndentMap[heading.depth] || "pl-0"}>
+                                <a
+                                    href={`#${heading.slug}`}
+                                    class="block text-[var(--sk-dim)] active:text-[var(--sk-acc)] py-1.5 text-[13px] font-semibold line-clamp-1"
+                                >
+                                    {heading.text}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            )
+        }
+
         <!-- Main Reading Area + TOC -->
         <div
-            class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_256px] gap-10 items-start"
+            class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_256px] gap-8 lg:gap-10 items-start"
         >
             <div class="min-w-0">
-                <div class="card-sk-ink p-6 sm:p-10 md:p-12">
+                <div class="card-sk-ink p-4 sm:p-10 md:p-12">
                     <div
                         id="article-prose"
-                        class="prose prose-lg prose-slate dark:prose-invert prose-headings:font-display prose-headings:font-black prose-headings:scroll-mt-24 prose-a:text-[var(--sk-pri)] prose-a:font-bold hover:prose-a:text-[var(--sk-acc)] prose-img:rounded-xl prose-img:border-2 prose-img:border-[var(--sk-ink)] prose-blockquote:border-l-4 prose-blockquote:border-[var(--sk-acc)] prose-blockquote:bg-[var(--sk-card-muted)] prose-blockquote:py-1.5 prose-blockquote:px-5 prose-blockquote:rounded-r-xl max-w-none"
+                        class="prose prose-base sm:prose-lg prose-slate dark:prose-invert prose-headings:font-display prose-headings:font-black prose-headings:scroll-mt-24 prose-a:text-[var(--sk-pri)] prose-a:font-bold hover:prose-a:text-[var(--sk-acc)] prose-img:rounded-xl prose-img:border-2 prose-img:border-[var(--sk-ink)] prose-blockquote:border-l-4 prose-blockquote:border-[var(--sk-acc)] prose-blockquote:bg-[var(--sk-card-muted)] prose-blockquote:py-1.5 prose-blockquote:px-4 sm:prose-blockquote:px-5 prose-blockquote:rounded-r-xl break-words max-w-none"
                     >
                         <Content />
                     </div>

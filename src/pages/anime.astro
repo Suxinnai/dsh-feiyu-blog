@@ -50,25 +50,25 @@ const sortOptions = [
             </div>
 
             <!-- Cel Stats -->
-            <div class="flex flex-wrap gap-3">
-                <div class="card-sk px-4 py-3 flex flex-col items-center min-w-[88px]">
+            <div class="grid grid-cols-3 sm:flex gap-2.5 sm:gap-3 w-full md:w-auto">
+                <div class="card-sk px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col items-center sm:min-w-[88px]">
                     <span class="text-[10px] font-mono font-bold text-[var(--sk-dim)] uppercase">Avg</span>
-                    <div class="flex items-center gap-1 text-[var(--sk-ink)] font-mono font-black text-lg mt-0.5">
-                        <Star className="w-4 h-4 fill-[var(--sk-acc)] text-[var(--sk-acc)]" />
+                    <div class="flex items-center gap-1 text-[var(--sk-ink)] font-mono font-black text-base sm:text-lg mt-0.5">
+                        <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[var(--sk-acc)] text-[var(--sk-acc)]" />
                         {stats.avgRating}
                     </div>
                 </div>
-                <div class="card-sk px-4 py-3 flex flex-col items-center min-w-[88px]">
+                <div class="card-sk px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col items-center sm:min-w-[88px]">
                     <span class="text-[10px] font-mono font-bold text-[var(--sk-dim)] uppercase">Watching</span>
-                    <div class="flex items-center gap-1 text-[var(--sk-pri)] font-mono font-black text-lg mt-0.5">
-                        <Play className="w-3.5 h-3.5 fill-current" />
+                    <div class="flex items-center gap-1 text-[var(--sk-pri)] font-mono font-black text-base sm:text-lg mt-0.5">
+                        <Play className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current" />
                         {stats.watching}
                     </div>
                 </div>
-                <div class="card-sk px-4 py-3 flex flex-col items-center min-w-[88px]">
+                <div class="card-sk px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col items-center sm:min-w-[88px]">
                     <span class="text-[10px] font-mono font-bold text-[var(--sk-dim)] uppercase">Done</span>
-                    <div class="flex items-center gap-1 text-[var(--sk-acc)] font-mono font-black text-lg mt-0.5">
-                        <CheckCircle2 className="w-4 h-4" />
+                    <div class="flex items-center gap-1 text-[var(--sk-acc)] font-mono font-black text-base sm:text-lg mt-0.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         {stats.completed}
                     </div>
                 </div>
@@ -77,13 +77,15 @@ const sortOptions = [
 
         <!-- Sakuga Filter & Custom Sort Toolbar -->
         <div class="mb-9 card-sk p-4 sm:p-5 space-y-4 overflow-visible relative z-20">
-            <div class="flex flex-col lg:flex-row gap-3.5 items-start lg:items-center justify-between">
+            <div class="flex flex-col lg:flex-row gap-3.5 items-stretch lg:items-center justify-between">
                 <!-- Real Sakuga Tabs -->
-                <sakuga-tabs id="anime-status-tabs" class="sk-tabs-compact" label="追番状态筛选">
-                    <option value="all">全部 ({stats.total})</option>
-                    <option value="watching">追番中 ({stats.watching})</option>
-                    <option value="completed">已追完 ({stats.completed})</option>
-                </sakuga-tabs>
+                <div class="max-w-full overflow-x-auto no-scrollbar pt-3 pb-1">
+                    <sakuga-tabs id="anime-status-tabs" class="sk-tabs-compact" label="追番状态筛选">
+                        <option value="all">全部 ({stats.total})</option>
+                        <option value="watching">追番中 ({stats.watching})</option>
+                        <option value="completed">已追完 ({stats.completed})</option>
+                    </sakuga-tabs>
+                </div>
 
                 <!-- Unified Equal-Height Search + Custom Sakuga Dropdown -->
                 <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center w-full lg:w-auto">
@@ -93,7 +95,7 @@ const sortOptions = [
                             id="anime-search"
                             type="text"
                             placeholder="搜索番名 / 制作公司..."
-                            class="w-full h-10 pl-10 pr-3.5 rounded-xl bg-[var(--sk-card-muted)]/65 border-[1.5px] border-[var(--sk-border-subtle)] text-sm text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none focus:bg-[var(--sk-card)] focus:border-[var(--sk-pri)] focus:ring-4 focus:ring-[var(--sk-soft)]/20 transition-all"
+                            class="w-full h-10 pl-10 pr-3.5 rounded-xl bg-[var(--sk-card-muted)]/65 border-[1.5px] border-[var(--sk-border-subtle)] text-base sm:text-sm text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none focus:bg-[var(--sk-card)] focus:border-[var(--sk-pri)] focus:ring-4 focus:ring-[var(--sk-soft)]/20 transition-all"
                         />
                     </div>
 
@@ -142,13 +144,13 @@ const sortOptions = [
                 </div>
             </div>
 
-            <!-- Genre Pills -->
-            <div class="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[var(--sk-border-subtle)]">
-                <span class="text-[11px] font-mono font-bold text-[var(--sk-dim)] mr-1">GENRE</span>
+            <!-- Genre Pills (Horizontal Scrollable Strip on Mobile, Tidy Wrap on Desktop) -->
+            <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 pt-3 border-t border-[var(--sk-border-subtle)] overflow-x-auto sm:overflow-visible no-scrollbar pb-0.5 sm:pb-0 pr-4 sm:pr-0">
+                <span class="text-[11px] font-mono font-bold text-[var(--sk-dim)] mr-1 flex-shrink-0">GENRE</span>
                 <button
                     type="button"
                     data-genre="all"
-                    class="anime-genre-btn h-7 px-3 rounded-lg text-xs font-bold border border-[var(--sk-ink)] bg-[var(--sk-ink)] text-[var(--sk-card)] transition-all cursor-pointer"
+                    class="anime-genre-btn h-7 px-3 rounded-lg text-xs font-bold border border-[var(--sk-ink)] bg-[var(--sk-ink)] text-[var(--sk-card)] transition-all cursor-pointer flex-shrink-0"
                 >
                     全部
                 </button>
@@ -157,7 +159,7 @@ const sortOptions = [
                         <button
                             type="button"
                             data-genre={genre}
-                            class="anime-genre-btn h-7 px-2.5 rounded-lg text-xs font-semibold border border-[var(--sk-border-subtle)] bg-[var(--sk-card)] text-[var(--sk-dim)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-ink)] transition-all cursor-pointer"
+                            class="anime-genre-btn h-7 px-2.5 rounded-lg text-xs font-semibold border border-[var(--sk-border-subtle)] bg-[var(--sk-card)] text-[var(--sk-dim)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-ink)] transition-all cursor-pointer flex-shrink-0"
                         >
                             #{genre}
                         </button>
@@ -176,7 +178,7 @@ const sortOptions = [
                     );
                     return (
                         <article
-                            class="anime-card card-sk group flex flex-row p-4 gap-4 sm:gap-5 relative"
+                            class="anime-card card-sk group flex flex-row p-3.5 sm:p-4 gap-3 sm:gap-5 relative"
                             data-index={idx}
                             data-status={anime.status}
                             data-rating={anime.rating}
@@ -185,7 +187,7 @@ const sortOptions = [
                             data-search={`${anime.title} ${anime.studio} ${anime.description}`.toLowerCase()}
                         >
                             <!-- Poster -->
-                            <div class="relative w-28 sm:w-32 aspect-[3/4] flex-shrink-0 rounded-xl overflow-hidden border border-[var(--sk-border-subtle)] shadow-sm bg-[var(--sk-card-muted)]">
+                            <div class="relative w-24 sm:w-32 aspect-[3/4] flex-shrink-0 rounded-xl overflow-hidden border border-[var(--sk-border-subtle)] shadow-sm bg-[var(--sk-card-muted)]">
                                 <img
                                     src={anime.cover}
                                     alt={anime.title}

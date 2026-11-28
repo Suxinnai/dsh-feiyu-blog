@@ -101,6 +101,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
   } | null>(null);
 
   const tabsRef = useRef<SakugaTabsElement | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -146,8 +147,10 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
   // Lock background scroll & bind keyboard arrows when lightbox opens
   useEffect(() => {
     if (!lightbox) return;
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightbox(null);
@@ -173,7 +176,8 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       window.removeEventListener('keydown', onKey);
     };
   }, [lightbox]);
@@ -213,15 +217,15 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
   return (
     <div className="space-y-8">
       {/* Top Caretaker Live Dashboard */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
         {/* Left: Standee & Persona Card */}
-        <div className="lg:col-span-5 card-sk p-6 flex flex-col justify-between gap-5 relative overflow-hidden">
-          <div className="flex items-start gap-4">
+        <div className="lg:col-span-5 card-sk p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5 relative overflow-hidden">
+          <div className="flex items-start gap-3.5 sm:gap-4">
             <button
               type="button"
               onClick={handlePoke}
               title="点一下戳戳管理员大肥鱼！"
-              className="relative w-28 sm:w-32 aspect-[3/4] rounded-2xl bg-gradient-to-b from-[#eef2ff] to-[#e8f0ff] dark:from-[#1f2459] dark:to-[#241b4b] border-2 border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] flex items-center justify-center p-2 flex-shrink-0 cursor-pointer group"
+              className="relative w-24 sm:w-32 aspect-[3/4] rounded-2xl bg-gradient-to-b from-[#eef2ff] to-[#e8f0ff] dark:from-[#1f2459] dark:to-[#241b4b] border-2 border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] flex items-center justify-center p-2 flex-shrink-0 cursor-pointer group"
             >
               <img
                 src="/dafeiyu.png"
@@ -267,7 +271,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
         </div>
 
         {/* Right: Refined NAS Live Telemetry & Circular Mood Ring */}
-        <div className="lg:col-span-7 card-sk p-6 flex flex-col justify-between gap-5 relative overflow-hidden">
+        <div className="lg:col-span-7 card-sk p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5 relative overflow-hidden">
           {/* Subtle top ambient glow */}
           <div
             className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-gradient-to-br from-[var(--sk-pri)]/10 to-[var(--sk-acc)]/12 blur-2xl pointer-events-none"
@@ -275,27 +279,27 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
           />
 
           {/* Top Telemetry Bar + Radial Mood Ring */}
-          <div className="relative flex items-center justify-between gap-4">
+          <div className="relative flex items-center justify-between gap-3 sm:gap-4">
             <div className="space-y-2 min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[11px] font-mono font-bold">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[10.5px] sm:text-[11px] font-mono font-bold">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                   </span>
                   NAS · LIVE
                 </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--sk-card-muted)] text-[11px] font-mono font-semibold text-[var(--sk-dim)]">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--sk-card-muted)] text-[10.5px] sm:text-[11px] font-mono font-semibold text-[var(--sk-dim)]">
                   <Server className="w-3 h-3 text-[var(--sk-pri)]" />
                   DSH {sessionsOnline} 路在线
                 </span>
               </div>
 
               <div>
-                <h3 className="text-lg font-display font-bold text-[var(--sk-ink)] leading-snug">
+                <h3 className="text-base sm:text-lg font-display font-bold text-[var(--sk-ink)] leading-snug">
                   飞牛深海机房 · 实时连线
                 </h3>
-                <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-[var(--sk-dim)]">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-1 text-xs text-[var(--sk-dim)]">
                   <span className="inline-flex items-center gap-1 text-[var(--sk-ink)] font-semibold">
                     <Activity className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
                     {activity}
@@ -307,8 +311,8 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
             </div>
 
             {/* Circular Radial Mood Gauge */}
-            <div className="flex items-center gap-3 flex-shrink-0 pl-2">
-              <div className="relative w-[68px] h-[68px] flex items-center justify-center">
+            <div className="flex items-center gap-3 flex-shrink-0 pl-1 sm:pl-2">
+              <div className="relative w-[60px] h-[60px] sm:w-[68px] sm:h-[68px] flex items-center justify-center">
                 <svg viewBox="0 0 64 64" className="w-full h-full -rotate-90">
                   <defs>
                     <linearGradient id="feiyuMoodGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -414,27 +418,30 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
       </div>
 
       {/* Sakuga Tabs Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        {mounted ? (
-          <sakuga-tabs
-            ref={tabsRef}
-            selected={activeTab === 'comics' ? '0' : '1'}
-            label="大肥鱼档案分类"
-          >
-            <option value="comics">
-              每日四格漫画 ({feed.comics.length})
-            </option>
-            <option value="diaries">
-              大肥鱼值班日记 ({feed.diaries.length})
-            </option>
-          </sakuga-tabs>
-        ) : (
-          <div className="h-[52px] w-72 rounded-xl bg-[var(--sk-card-muted)] animate-pulse" />
-        )}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="max-w-full overflow-x-auto no-scrollbar pt-3 pb-1">
+          {mounted ? (
+            <sakuga-tabs
+              ref={tabsRef}
+              className="sk-tabs-compact"
+              selected={activeTab === 'comics' ? '0' : '1'}
+              label="大肥鱼档案分类"
+            >
+              <option value="comics">
+                每日漫画 ({feed.comics.length})
+              </option>
+              <option value="diaries">
+                值班日记 ({feed.diaries.length})
+              </option>
+            </sakuga-tabs>
+          ) : (
+            <div className="h-[44px] w-64 rounded-xl bg-[var(--sk-card-muted)] animate-pulse" />
+          )}
+        </div>
 
         <a
           href="/guestbook"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sk-pri)] hover:text-[var(--sk-acc)] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sk-pri)] hover:text-[var(--sk-acc)] transition-colors self-start sm:self-auto"
         >
           去留言酒馆和大肥鱼搭话 →
         </a>
@@ -526,10 +533,10 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
         </div>
       )}
 
-      {/* Tab 2: Diaries Timeline + Reader */}
+      {/* Tab 2: Diaries Timeline + Reader (Horizontal Snap Strip on Mobile, Sidebar on Desktop) */}
       {activeTab === 'diaries' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-4 space-y-2.5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+          <div className="lg:col-span-4 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x pb-1.5 lg:pb-0 -mx-1 px-1 lg:mx-0 lg:px-0">
             {feed.diaries.map((diary) => {
               const active = diary.day === currentDiary?.day;
               return (
@@ -537,9 +544,9 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                   key={diary.day}
                   type="button"
                   onClick={() => setSelectedDay(diary.day)}
-                  className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+                  className={`flex-shrink-0 w-[196px] sm:w-[220px] lg:w-full snap-start text-left p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer ${
                     active
-                      ? 'bg-[var(--sk-card)] border-2 border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)]'
+                      ? 'bg-[var(--sk-card)] border-2 border-[var(--sk-ink)] shadow-[3px_3px_0_var(--sk-soft)] lg:shadow-[4px_4px_0_var(--sk-soft)]'
                       : 'bg-[var(--sk-card)]/75 border-[var(--sk-border-subtle)] hover:border-[var(--sk-border-hover)]'
                   }`}
                 >
@@ -563,7 +570,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
 
           <div className="lg:col-span-8">
             {currentDiary ? (
-              <article className="card-sk p-6 sm:p-8 space-y-6">
+              <article className="card-sk p-5 sm:p-8 space-y-5 sm:space-y-6">
                 <div className="pb-4 border-b border-[var(--sk-border-subtle)] flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <span className="text-xs font-mono font-bold text-[var(--sk-acc)]">
@@ -639,12 +646,16 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
         </div>
       )}
 
-      {/* === Zero-Scrollbar Adaptive Fullscreen Comic Reader Lightbox === */}
+      {/* === Zero-Scrollbar Adaptive Fullscreen Comic Reader Lightbox (Touch Swipe Supported!) === */}
       {mounted &&
         lightbox &&
         createPortal(
           <div
-            className="fixed inset-0 z-[130] h-dvh w-screen overflow-hidden bg-[#100d28]/92 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-6 select-none"
+            className="fixed inset-0 z-[9999] h-dvh w-screen overflow-hidden bg-[#100d28]/94 backdrop-blur-md flex flex-col items-center justify-between p-3 sm:p-6 select-none"
+            style={{
+              paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))',
+              paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))',
+            }}
             onClick={() => setLightbox(null)}
           >
             {/* Top Bar */}
@@ -698,10 +709,26 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
               </div>
             </div>
 
-            {/* Center Viewport-Fitted Stage (Strictly Zero Scrollbars!) */}
+            {/* Center Viewport-Fitted Stage (Full Width on Mobile + Touch Swipe) */}
             <div
-              className="relative flex-1 w-full max-w-6xl min-h-0 flex items-center justify-center gap-3 sm:gap-5 my-3"
+              className="relative flex-1 w-full max-w-6xl min-h-0 flex items-center justify-center gap-3 sm:gap-5 my-2 sm:my-3"
               onClick={(e) => e.stopPropagation()}
+              onTouchStart={(e) => {
+                touchStartXRef.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                if (touchStartXRef.current === null || lightbox.comic.pages.length <= 1) return;
+                const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+                const dx = endX - touchStartXRef.current;
+                touchStartXRef.current = null;
+                if (Math.abs(dx) < 42) return;
+                setLightbox((prev) => {
+                  if (!prev) return null;
+                  const len = prev.comic.pages.length;
+                  const nextIdx = dx < 0 ? (prev.pageIdx + 1) % len : (prev.pageIdx - 1 + len) % len;
+                  return { ...prev, pageIdx: nextIdx, spread: false };
+                });
+              }}
             >
               {!lightbox.spread && lightbox.comic.pages.length > 1 && (
                 <button
@@ -719,7 +746,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                     )
                   }
                   aria-label="上一页"
-                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/14 hover:bg-white/28 text-white flex items-center justify-center transition-all flex-shrink-0 cursor-pointer"
+                  className="hidden sm:flex w-11 h-11 rounded-full bg-white/14 hover:bg-white/28 text-white items-center justify-center transition-all flex-shrink-0 cursor-pointer"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -740,7 +767,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                 <img
                   src={lightbox.comic.pages[lightbox.pageIdx]}
                   alt={`${lightbox.comic.title} P${lightbox.pageIdx + 1}`}
-                  className="max-h-[calc(100dvh-136px)] max-w-[calc(100vw-116px)] sm:max-w-[min(84vw,760px)] w-auto h-auto object-contain rounded-2xl shadow-2xl"
+                  className="max-h-[calc(100dvh-128px)] sm:max-h-[calc(100dvh-136px)] max-w-[calc(100vw-24px)] sm:max-w-[min(84vw,760px)] w-auto h-auto object-contain rounded-xl sm:rounded-2xl shadow-2xl"
                 />
               )}
 
@@ -758,18 +785,41 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                     )
                   }
                   aria-label="下一页"
-                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/14 hover:bg-white/28 text-white flex items-center justify-center transition-all flex-shrink-0 cursor-pointer"
+                  className="hidden sm:flex w-11 h-11 rounded-full bg-white/14 hover:bg-white/28 text-white items-center justify-center transition-all flex-shrink-0 cursor-pointer"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
               )}
             </div>
 
-            {/* Bottom Page Dots */}
+            {/* Bottom Page Controls (Includes Compact Prev/Next on Mobile) */}
             <div
               className="flex items-center gap-2 flex-shrink-0"
               onClick={(e) => e.stopPropagation()}
             >
+              {lightbox.comic.pages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightbox((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            pageIdx:
+                              (prev.pageIdx - 1 + prev.comic.pages.length) %
+                              prev.comic.pages.length,
+                            spread: false,
+                          }
+                        : null
+                    )
+                  }
+                  aria-label="上一页"
+                  className="sm:hidden w-8 h-8 rounded-full bg-white/14 active:bg-white/28 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              )}
+
               {lightbox.comic.pages.map((_, idx) => {
                 const active = lightbox.spread || lightbox.pageIdx === idx;
                 return (
@@ -781,7 +831,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                         prev ? { ...prev, pageIdx: idx, spread: false } : null
                       )
                     }
-                    className={`h-7 px-3 rounded-full text-xs font-mono font-bold transition-all cursor-pointer ${
+                    className={`h-8 sm:h-7 px-3.5 sm:px-3 rounded-full text-xs font-mono font-bold transition-all cursor-pointer ${
                       active
                         ? 'bg-[var(--sk-acc)] text-white'
                         : 'bg-white/12 text-white/75 hover:bg-white/22'
@@ -791,6 +841,28 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                   </button>
                 );
               })}
+
+              {lightbox.comic.pages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightbox((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            pageIdx: (prev.pageIdx + 1) % prev.comic.pages.length,
+                            spread: false,
+                          }
+                        : null
+                    )
+                  }
+                  aria-label="下一页"
+                  className="sm:hidden w-8 h-8 rounded-full bg-white/14 active:bg-white/28 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              )}
+
               <span className="ml-2 text-[11px] font-mono text-white/55 hidden sm:inline">
                 ← / → 翻页 · ESC 关闭
               </span>

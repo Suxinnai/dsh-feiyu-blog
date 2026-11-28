@@ -17,7 +17,6 @@ const secondaryNav = [
     { name: "角色档案", href: "/about", alt: "Profile" },
 ];
 
-const allNavItems = [...primaryNav, ...secondaryNav];
 const allPosts = await getPublishedPosts();
 const allPostIds = allPosts.map((post) => post.id);
 
@@ -29,15 +28,19 @@ const isPathActive = (href: string) =>
 const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
 ---
 
-<header class="fixed top-0 left-0 right-0 z-50 nav-sk" id="main-header">
+<header
+    class="fixed top-0 left-0 right-0 z-50 nav-sk"
+    style="padding-top: env(safe-area-inset-top, 0px);"
+    id="main-header"
+>
     <nav
-        class="container-custom h-16 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-4 relative"
+        class="container-custom h-14 sm:h-16 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-2.5 sm:gap-4 relative"
         aria-label="主导航"
     >
         <!-- Left: Brand Logo -->
-        <a href="/" class="flex items-center gap-2.5 group justify-self-start">
+        <a href="/" class="flex items-center gap-2 sm:gap-2.5 group justify-self-start min-w-0">
             <div
-                class="relative w-9 h-9 rounded-xl overflow-hidden bg-[var(--sk-card)] border-2 border-[var(--sk-ink)] shadow-[2px_3px_0_var(--sk-soft)] group-hover:-translate-y-0.5 transition-transform duration-200 flex-shrink-0"
+                class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl overflow-hidden bg-[var(--sk-card)] border-2 border-[var(--sk-ink)] shadow-[2px_3px_0_var(--sk-soft)] group-hover:-translate-y-0.5 transition-transform duration-200 flex-shrink-0"
             >
                 <img
                     src="/logo.png"
@@ -45,14 +48,14 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
                     class="w-full h-full object-cover"
                 />
             </div>
-            <div class="flex flex-col leading-none">
+            <div class="flex flex-col leading-none min-w-0">
                 <span
-                    class="font-display font-extrabold text-[17px] text-[var(--sk-ink)] tracking-tight"
+                    class="font-display font-extrabold text-[15.5px] sm:text-[17px] text-[var(--sk-ink)] tracking-tight truncate"
                 >
                     Suxinnai<span class="text-[var(--sk-acc)]">.World</span>
                 </span>
                 <span
-                    class="text-[9px] font-mono font-semibold tracking-[0.16em] text-[var(--sk-dim)] uppercase mt-0.5"
+                    class="text-[8.5px] sm:text-[9px] font-mono font-semibold tracking-[0.14em] sm:tracking-[0.16em] text-[var(--sk-dim)] uppercase mt-0.5"
                 >
                     Isekai Archive
                 </span>
@@ -171,13 +174,13 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
         </div>
 
         <!-- Mobile Actions -->
-        <div class="md:hidden flex items-center gap-2">
+        <div class="md:hidden flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <div transition:persist="guest-auth-mobile">
                 <GuestAuthButton client:load />
             </div>
             <button
                 type="button"
-                class="w-9 h-9 rounded-xl flex items-center justify-center bg-[var(--sk-card-muted)] border border-[var(--sk-border-subtle)] text-[var(--sk-ink)] cursor-pointer"
+                class="w-9 h-9 rounded-xl flex items-center justify-center bg-[var(--sk-card-muted)] border border-[var(--sk-border-subtle)] text-[var(--sk-ink)] active:scale-95 transition-transform cursor-pointer"
                 id="mobile-menu-button"
                 aria-label="打开菜单"
                 aria-expanded="false"
@@ -188,39 +191,74 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
             </button>
         </div>
 
-        <!-- Mobile Nav -->
+        <!-- Mobile Nav (Compact 2-Column Grid, Safe Scroll on Short Phones) -->
         <div
             id="mobile-menu"
-            class="hidden md:hidden absolute top-full left-4 right-4 mt-2 rounded-2xl bg-[var(--sk-card)] border-[1.5px] border-[var(--sk-border-subtle)] shadow-xl p-3 space-y-1 z-50"
+            class="hidden md:hidden absolute top-full left-3 right-3 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl bg-[var(--sk-card)] border-[1.5px] border-[var(--sk-border-hover)] shadow-[0_18px_40px_-12px_rgba(29,26,74,0.28)] p-3.5 space-y-3 z-50"
         >
-            {
-                allNavItems.map((item) => {
-                    const active = isPathActive(item.href);
-                    return (
-                        <a
-                            href={item.href}
-                            class:list={[
-                                "block px-4 py-2.5 font-semibold text-sm rounded-xl transition-colors",
-                                active
-                                    ? "bg-[var(--sk-card-muted)] text-[var(--sk-pri)] font-bold"
-                                    : "text-[var(--sk-ink)] hover:bg-[var(--sk-card-muted)]",
-                            ]}
-                        >
-                            <span class="flex items-center justify-between">
-                                {item.name}
-                                <span class="text-[11px] font-mono text-[var(--sk-dim)]">
-                                    {item.alt}
-                                </span>
-                            </span>
-                        </a>
-                    );
-                })
-            }
-            <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-[var(--sk-border-subtle)] mt-2">
+            <div class="space-y-1.5">
+                <div class="px-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-[var(--sk-dim)]">
+                    Navigation
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    {
+                        primaryNav.map((item) => {
+                            const active = isPathActive(item.href);
+                            return (
+                                <a
+                                    href={item.href}
+                                    class:list={[
+                                        "mobile-nav-link flex items-center justify-between px-3.5 py-2.5 font-semibold text-sm rounded-xl border transition-colors",
+                                        active
+                                            ? "bg-[var(--sk-card-muted)] border-[var(--sk-border-hover)] text-[var(--sk-pri)] font-bold"
+                                            : "bg-[var(--sk-card-muted)]/40 border-transparent text-[var(--sk-ink)] active:bg-[var(--sk-card-muted)]",
+                                    ]}
+                                >
+                                    <span>{item.name}</span>
+                                    <span class="text-[10px] font-mono text-[var(--sk-dim)]">
+                                        {item.alt}
+                                    </span>
+                                </a>
+                            );
+                        })
+                    }
+                </div>
+            </div>
+
+            <div class="space-y-1.5 pt-2 border-t border-[var(--sk-border-subtle)]">
+                <div class="px-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-[var(--sk-dim)]">
+                    Explore
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    {
+                        secondaryNav.map((item) => {
+                            const active = isPathActive(item.href);
+                            return (
+                                <a
+                                    href={item.href}
+                                    class:list={[
+                                        "mobile-nav-link flex items-center justify-between px-3.5 py-2.5 font-semibold text-sm rounded-xl border transition-colors",
+                                        active
+                                            ? "bg-[var(--sk-card-muted)] border-[var(--sk-border-hover)] text-[var(--sk-acc)] font-bold"
+                                            : "bg-[var(--sk-card-muted)]/40 border-transparent text-[var(--sk-ink)] active:bg-[var(--sk-card-muted)]",
+                                    ]}
+                                >
+                                    <span>{item.name}</span>
+                                    <span class="text-[10px] font-mono text-[var(--sk-dim)]">
+                                        {item.alt}
+                                    </span>
+                                </a>
+                            );
+                        })
+                    }
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-[var(--sk-border-subtle)]">
                 <button
                     type="button"
                     id="mobile-theme-toggle"
-                    class="flex items-center justify-center gap-2 py-2.5 px-3 bg-[var(--sk-card-muted)] rounded-xl font-semibold text-xs text-[var(--sk-ink)] cursor-pointer"
+                    class="flex items-center justify-center gap-2 py-2.5 px-3 bg-[var(--sk-card-muted)] border border-[var(--sk-border-subtle)] rounded-xl font-semibold text-xs text-[var(--sk-ink)] active:scale-[0.98] transition-transform cursor-pointer"
                 >
                     <Sun className="w-4 h-4 dark:hidden" />
                     <Moon className="w-4 h-4 hidden dark:block" />
@@ -229,7 +267,7 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
                 <button
                     type="button"
                     id="mobile-random-btn"
-                    class="flex items-center justify-center gap-2 py-2.5 px-3 bg-[var(--sk-acc)] text-white rounded-xl font-semibold text-xs cursor-pointer"
+                    class="flex items-center justify-center gap-2 py-2.5 px-3 bg-[var(--sk-acc)] text-white rounded-xl font-semibold text-xs active:scale-[0.98] transition-transform cursor-pointer"
                 >
                     <Shuffle className="w-3.5 h-3.5" />
                     随机偶遇
@@ -238,6 +276,13 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
         </div>
     </nav>
 </header>
+
+<!-- Mobile Menu Backdrop (Placed outside <header> so backdrop-filter does not trap fixed positioning!) -->
+<div
+    id="mobile-menu-backdrop"
+    class="hidden md:hidden fixed inset-0 top-14 sm:top-16 bg-[#141033]/35 backdrop-blur-[2px] z-40"
+    aria-hidden="true"
+></div>
 
 <script>
     let headerAbortController: AbortController | null = null;
@@ -251,6 +296,7 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
         const mobileThemeToggle = document.getElementById("mobile-theme-toggle");
         const mobileMenuButton = document.getElementById("mobile-menu-button");
         const mobileMenu = document.getElementById("mobile-menu");
+        const mobileBackdrop = document.getElementById("mobile-menu-backdrop");
         const openIcon = document.getElementById("mobile-menu-icon-open");
         const closeIcon = document.getElementById("mobile-menu-icon-close");
         const moreBtn = document.getElementById("more-dropdown-btn");
@@ -291,6 +337,7 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
 
         const setMobileMenuOpen = (open: boolean) => {
             mobileMenu?.classList.toggle("hidden", !open);
+            mobileBackdrop?.classList.toggle("hidden", !open);
             openIcon?.classList.toggle("hidden", open);
             closeIcon?.classList.toggle("hidden", !open);
             mobileMenuButton?.setAttribute("aria-expanded", String(open));
@@ -301,12 +348,23 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
 
         mobileMenuButton?.addEventListener(
             "click",
-            () => {
+            (e) => {
+                e.stopPropagation();
                 const isHidden = mobileMenu?.classList.contains("hidden");
                 setMobileMenuOpen(Boolean(isHidden));
             },
             { signal }
         );
+
+        mobileBackdrop?.addEventListener(
+            "click",
+            () => setMobileMenuOpen(false),
+            { signal }
+        );
+
+        mobileMenu?.querySelectorAll(".mobile-nav-link").forEach((link) => {
+            link.addEventListener("click", () => setMobileMenuOpen(false), { signal });
+        });
 
         randomBtns.forEach((btn) => {
             btn?.addEventListener(
@@ -361,6 +419,15 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
                 );
                 if (container && !container.contains(e.target as Node)) {
                     closeDropdown();
+                }
+                const headerEl = document.getElementById("main-header");
+                if (
+                    headerEl &&
+                    !headerEl.contains(e.target as Node) &&
+                    mobileMenu &&
+                    !mobileMenu.classList.contains("hidden")
+                ) {
+                    setMobileMenuOpen(false);
                 }
             },
             { signal }

@@ -196,10 +196,10 @@ export default function DigitalTwinReact() {
                 setIslandOpen((v) => !v);
               }
             }}
-            className={`cursor-pointer select-none max-w-[94%] bg-[#1b1742]/92 dark:bg-[#0e0c24]/95 text-white backdrop-blur-md border border-white/15 shadow-[0_8px_22px_-6px_rgba(27,23,66,0.45)] overflow-hidden transition-[width,padding,border-radius,box-shadow,transform] duration-[380ms] ease-[cubic-bezier(0.32,1.18,0.48,1)] ${
+            className={`cursor-pointer select-none max-w-[96%] bg-[#1b1742]/92 dark:bg-[#0e0c24]/95 text-white backdrop-blur-md border border-white/15 shadow-[0_8px_22px_-6px_rgba(27,23,66,0.45)] overflow-hidden transition-[width,padding,border-radius,box-shadow,transform] duration-[380ms] ease-[cubic-bezier(0.32,1.18,0.48,1)] ${
               islandOpen
-                ? 'w-[340px] rounded-[22px] px-4 py-3 shadow-[0_14px_30px_-8px_rgba(27,23,66,0.52)]'
-                : 'w-[218px] rounded-[18px] px-3.5 py-1.5 hover:scale-[1.02]'
+                ? 'w-[calc(100%-4px)] sm:w-[340px] rounded-[20px] sm:rounded-[22px] px-3.5 sm:px-4 py-2.5 sm:py-3 shadow-[0_14px_30px_-8px_rgba(27,23,66,0.52)]'
+                : 'w-[198px] xs:w-[218px] rounded-[18px] px-3 sm:px-3.5 py-1.5 hover:scale-[1.02]'
             }`}
           >
             {/* 紧凑态：灵动岛单行核心遥测 */}
@@ -278,7 +278,7 @@ export default function DigitalTwinReact() {
             type="button"
             onClick={handleMascotPoke}
             title="戳一下博客管理员大肥鱼打招呼！"
-            className="relative h-full -translate-x-7 sm:-translate-x-8 flex items-center justify-center cursor-pointer focus:outline-none group/mascot"
+            className="relative h-full -translate-x-8 flex items-center justify-center cursor-pointer focus:outline-none group/mascot"
           >
             <img
               src="/dafeiyu.png"
@@ -291,7 +291,7 @@ export default function DigitalTwinReact() {
           {bubbleText && (
             <div
               key={tapQuote ? tapQuote.id : showFullThought ? 'full' : 'idle'}
-              className="absolute top-[11%] right-3 w-[148px] sm:w-[158px] z-20 animate-comic-pop"
+              className="absolute top-[11%] right-2.5 sm:right-3 w-[134px] xs:w-[148px] sm:w-[158px] z-20 animate-comic-pop"
             >
               <button
                 type="button"
@@ -381,23 +381,23 @@ export default function DigitalTwinReact() {
         </div>
 
         {/* === 底部精简 Dock（不与顶部灵动岛重复信息） === */}
-        <div className="absolute bottom-3 inset-x-3.5 z-20 px-3.5 py-2 rounded-2xl bg-[var(--sk-card)]/94 backdrop-blur-md border border-[var(--sk-border-subtle)] flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 flex-shrink-0">
-            <div className="w-8 h-8 rounded-xl bg-[var(--sk-card-muted)] flex items-center justify-center text-[var(--sk-pri)]">
-              {isFeiyuLive ? <Sparkles className="w-4 h-4" /> : <Monitor className="w-4 h-4" />}
+        <div className="absolute bottom-2.5 sm:bottom-3 inset-x-2.5 sm:inset-x-3.5 z-20 px-3 sm:px-3.5 py-2 rounded-2xl bg-[var(--sk-card)]/94 backdrop-blur-md border border-[var(--sk-border-subtle)] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[var(--sk-card-muted)] flex items-center justify-center text-[var(--sk-pri)]">
+              {isFeiyuLive ? <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Monitor className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
             </div>
             <div className="flex flex-col leading-none">
-              <span className="text-[10px] font-bold text-[var(--sk-dim)] mb-1">
+              <span className="text-[9.5px] sm:text-[10px] font-bold text-[var(--sk-dim)] mb-0.5 sm:mb-1">
                 管理员 · 大肥鱼
               </span>
-              <span className="text-sm font-mono font-extrabold text-[var(--sk-ink)] tracking-tight">
+              <span className="text-[13px] sm:text-sm font-mono font-extrabold text-[var(--sk-ink)] tracking-tight">
                 {clock} <span className="text-[9px] font-semibold text-[var(--sk-dim)]">CST</span>
               </span>
             </div>
           </div>
 
           {isPlayingMusic ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--sk-card-muted)] rounded-xl max-w-[175px] min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 bg-[var(--sk-card-muted)] rounded-xl max-w-[148px] sm:max-w-[175px] min-w-0">
               <Music className="w-3.5 h-3.5 text-[var(--sk-acc)] flex-shrink-0 animate-spin-slow" />
               <div className="overflow-hidden whitespace-nowrap mask-linear-fade min-w-0">
                 <span className="text-[11px] font-bold text-[var(--sk-ink)] animate-marquee-track">
@@ -409,7 +409,7 @@ export default function DigitalTwinReact() {
             <a
               href="/dafeiyu"
               title="查看大肥鱼的值班日记与每日四格漫画"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--sk-card-muted)] hover:bg-[var(--sk-pri)]/15 text-[var(--sk-ink)] hover:text-[var(--sk-pri)] transition-colors flex-shrink-0 group/link"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--sk-card-muted)] hover:bg-[var(--sk-pri)]/15 text-[var(--sk-ink)] hover:text-[var(--sk-pri)] transition-colors flex-shrink-0 whitespace-nowrap group/link"
             >
               <span className="text-[11px] font-bold">日记 & 漫画</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-[var(--sk-acc)] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-transform" />

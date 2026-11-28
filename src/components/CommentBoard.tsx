@@ -380,16 +380,16 @@ export default function CommentBoard({
     <div className="space-y-6">
       {/* === 极简画廊级发帖卡片 === */}
       <div className="card-sk overflow-visible">
-        <div className="px-5 sm:px-6 py-4 border-b border-[var(--sk-border-subtle)] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--sk-border-subtle)] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-[var(--sk-acc)]/12 text-[var(--sk-acc)] flex items-center justify-center flex-shrink-0">
               <MessageCircle className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-display font-bold text-base text-[var(--sk-ink)] leading-tight truncate">
+              <h2 className="font-display font-bold text-[15px] sm:text-base text-[var(--sk-ink)] leading-tight truncate">
                 {title}
               </h2>
-              <p className="text-xs text-[var(--sk-dim)] truncate mt-0.5">{subtitle}</p>
+              <p className="text-[11.5px] sm:text-xs text-[var(--sk-dim)] truncate mt-0.5">{subtitle}</p>
             </div>
           </div>
 
@@ -398,7 +398,7 @@ export default function CommentBoard({
           </span>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-3.5">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-3.5">
           {replyTo && (
             <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[var(--sk-card-muted)] border border-[var(--sk-border-hover)] text-xs text-[var(--sk-ink)]">
               <span className="truncate">
@@ -461,15 +461,16 @@ export default function CommentBoard({
                   onChange={(e) => setQuickAuthor(e.target.value)}
                   maxLength={24}
                   placeholder="填写冒险者昵称..."
-                  className="flex-1 min-w-0 h-9 px-3.5 rounded-xl bg-[var(--sk-card-muted)]/60 border-[1.5px] border-[var(--sk-border-subtle)] text-sm font-medium text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none focus:bg-[var(--sk-card)] focus:border-[var(--sk-pri)] transition-colors"
+                  className="flex-1 min-w-0 h-10 sm:h-9 px-3.5 rounded-xl bg-[var(--sk-card-muted)]/60 border-[1.5px] border-[var(--sk-border-subtle)] text-base sm:text-sm font-medium text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none focus:bg-[var(--sk-card)] focus:border-[var(--sk-pri)] transition-colors"
                 />
 
                 <button
                   type="button"
                   onClick={openGuestLoginModal}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--sk-card-muted)]/85 hover:bg-[var(--sk-pri)]/12 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)]/45 text-xs font-bold text-[var(--sk-pri)] transition-colors cursor-pointer flex-shrink-0"
+                  className="inline-flex items-center gap-1.5 h-10 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-[var(--sk-card-muted)]/85 hover:bg-[var(--sk-pri)]/12 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)]/45 text-xs font-bold text-[var(--sk-pri)] transition-colors cursor-pointer flex-shrink-0"
                 >
                   <ImagePlus className="w-3.5 h-3.5" />
+                  <span className="xs:hidden">头像</span>
                   <span className="hidden xs:inline">QQ / 上传头像</span>
                 </button>
               </div>
@@ -514,7 +515,7 @@ export default function CommentBoard({
               onChange={(e) => setContent(e.target.value)}
               maxLength={600}
               placeholder={replyTo ? `回复 @${replyTo.author}...` : placeholder}
-              className="w-full px-4 pt-3.5 pb-2 bg-transparent text-sm text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none resize-y leading-relaxed"
+              className="w-full px-3.5 sm:px-4 pt-3 sm:pt-3.5 pb-2 bg-transparent text-base sm:text-sm text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none resize-y leading-relaxed"
             />
 
             {showEmojiBar && (
@@ -532,8 +533,8 @@ export default function CommentBoard({
               </div>
             )}
 
-            <div className="px-3.5 py-2.5 border-t border-[var(--sk-border-subtle)]/80 flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="px-3 sm:px-3.5 py-2.5 border-t border-[var(--sk-border-subtle)]/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
                 {showMoodPicker && !replyTo && (
                   <>
                     {COMMENT_TAGS.map((tag) => {
@@ -544,7 +545,7 @@ export default function CommentBoard({
                           key={tag.id}
                           type="button"
                           onClick={() => setTagId(tag.id)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-bold border transition-all cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11.5px] font-bold border transition-all cursor-pointer ${
                             active
                               ? tag.activeCls
                               : 'bg-transparent text-[var(--sk-dim)] border-transparent hover:bg-[var(--sk-card)] hover:text-[var(--sk-ink)]'
@@ -562,7 +563,7 @@ export default function CommentBoard({
                 <button
                   type="button"
                   onClick={() => setShowEmojiBar((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition-colors cursor-pointer ${
                     showEmojiBar
                       ? 'bg-[var(--sk-pri)]/14 text-[var(--sk-pri)]'
                       : 'text-[var(--sk-dim)] hover:bg-[var(--sk-card)] hover:text-[var(--sk-ink)]'
@@ -573,7 +574,7 @@ export default function CommentBoard({
                 </button>
               </div>
 
-              <div className="flex items-center gap-3 ml-auto">
+              <div className="flex items-center justify-between sm:justify-end gap-3 sm:ml-auto pt-1 sm:pt-0 border-t border-[var(--sk-border-subtle)]/50 sm:border-t-0">
                 <span className="text-[11px] font-mono text-[var(--sk-dim)]">
                   {content.length}/600
                 </span>
@@ -627,13 +628,13 @@ export default function CommentBoard({
             return (
               <article
                 key={item.id}
-                className={`card-sk p-5 sm:p-6 ${
+                className={`card-sk p-4 sm:p-6 ${
                   isKeeper
                     ? 'border-[var(--sk-pri)]/30 bg-gradient-to-br from-[var(--sk-card)] via-[var(--sk-card)] to-[#f5f4ff] dark:to-[#1d1a3d]'
                     : ''
                 }`}
               >
-                <div className="flex items-start gap-3.5">
+                <div className="flex items-start gap-3 sm:gap-3.5">
                   <AvatarView
                     avatarId={item.avatarId}
                     avatarUrl={item.avatarUrl}
@@ -642,7 +643,7 @@ export default function CommentBoard({
                   />
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
                       <span className="font-bold text-[14.5px] text-[var(--sk-ink)]">
                         {item.author}
                       </span>
@@ -676,7 +677,7 @@ export default function CommentBoard({
                       {item.content}
                     </p>
 
-                    <div className="flex items-center gap-2 mt-3.5">
+                    <div className="flex items-center gap-2 mt-3">
                       <button
                         type="button"
                         onClick={(e) => handleToggleLike(item.id, e)}
@@ -703,82 +704,82 @@ export default function CommentBoard({
                         回复
                       </button>
                     </div>
-
-                    {replies.length > 0 && (
-                      <div className="mt-4 pt-3 border-t border-[var(--sk-border-subtle)] space-y-2.5">
-                        {replies.map((rep) => {
-                          const repLiked = likedIds.includes(rep.id);
-                          const repKeeper = Boolean(rep.isAdmin && rep.avatarId === 'dafeiyu');
-                          const repTime = formatRealTime(rep.createdAt);
-                          return (
-                            <div
-                              key={rep.id}
-                              className="p-3.5 rounded-xl bg-[var(--sk-card-muted)]/65"
-                            >
-                              <div className="flex items-start gap-2.5">
-                                <AvatarView
-                                  avatarId={rep.avatarId}
-                                  avatarUrl={rep.avatarUrl}
-                                  name={rep.author}
-                                  size="sm"
-                                />
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                                    <span className="font-bold text-xs text-[var(--sk-ink)]">
-                                      {rep.author}
-                                    </span>
-                                    {rep.isAdmin && (
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[var(--sk-pri)]/12 text-[var(--sk-pri)]">
-                                        <ShieldCheck className="w-2.5 h-2.5" />
-                                        {repKeeper ? '管理员' : '主人'}
-                                      </span>
-                                    )}
-                                    <time
-                                      dateTime={new Date(rep.createdAt).toISOString()}
-                                      title={repTime.full}
-                                      className="ml-auto text-[10.5px] font-mono text-[var(--sk-dim)]"
-                                    >
-                                      {repTime.display}
-                                    </time>
-                                  </div>
-                                  <p className="text-xs sm:text-sm text-[var(--sk-ink)]/90 leading-relaxed whitespace-pre-wrap break-words">
-                                    {rep.content}
-                                  </p>
-                                  <div className="flex items-center gap-2 mt-2">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => handleToggleLike(rep.id, e)}
-                                      title={repLiked ? '点击取消点赞' : '点个赞'}
-                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
-                                        repLiked
-                                          ? 'bg-[var(--sk-acc)]/12 text-[var(--sk-acc)]'
-                                          : 'text-[var(--sk-dim)] hover:text-[var(--sk-acc)] hover:bg-[var(--sk-card)]'
-                                      }`}
-                                    >
-                                      <Heart className={`w-3 h-3 ${repLiked ? 'fill-current' : ''}`} />
-                                      <span>{rep.likes || 0}</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setReplyTo(rep);
-                                        textareaRef.current?.focus();
-                                      }}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold text-[var(--sk-dim)] hover:text-[var(--sk-pri)] hover:bg-[var(--sk-card)] transition-colors cursor-pointer"
-                                    >
-                                      <Reply className="w-3 h-3" />
-                                      回复
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
                   </div>
                 </div>
+
+                {replies.length > 0 && (
+                  <div className="mt-3.5 pt-3 border-t border-[var(--sk-border-subtle)] sm:pl-[52px] space-y-2.5">
+                    {replies.map((rep) => {
+                      const repLiked = likedIds.includes(rep.id);
+                      const repKeeper = Boolean(rep.isAdmin && rep.avatarId === 'dafeiyu');
+                      const repTime = formatRealTime(rep.createdAt);
+                      return (
+                        <div
+                          key={rep.id}
+                          className="p-3 sm:p-3.5 rounded-xl bg-[var(--sk-card-muted)]/65"
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <AvatarView
+                              avatarId={rep.avatarId}
+                              avatarUrl={rep.avatarUrl}
+                              name={rep.author}
+                              size="sm"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
+                                <span className="font-bold text-xs text-[var(--sk-ink)]">
+                                  {rep.author}
+                                </span>
+                                {rep.isAdmin && (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[var(--sk-pri)]/12 text-[var(--sk-pri)]">
+                                    <ShieldCheck className="w-2.5 h-2.5" />
+                                    {repKeeper ? '管理员' : '主人'}
+                                  </span>
+                                )}
+                                <time
+                                  dateTime={new Date(rep.createdAt).toISOString()}
+                                  title={repTime.full}
+                                  className="ml-auto text-[10.5px] font-mono text-[var(--sk-dim)]"
+                                >
+                                  {repTime.display}
+                                </time>
+                              </div>
+                              <p className="text-[13px] sm:text-sm text-[var(--sk-ink)]/90 leading-relaxed whitespace-pre-wrap break-words">
+                                {rep.content}
+                              </p>
+                              <div className="flex items-center gap-2 mt-2">
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleToggleLike(rep.id, e)}
+                                  title={repLiked ? '点击取消点赞' : '点个赞'}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
+                                    repLiked
+                                      ? 'bg-[var(--sk-acc)]/12 text-[var(--sk-acc)]'
+                                      : 'text-[var(--sk-dim)] hover:text-[var(--sk-acc)] hover:bg-[var(--sk-card)]'
+                                  }`}
+                                >
+                                  <Heart className={`w-3 h-3 ${repLiked ? 'fill-current' : ''}`} />
+                                  <span>{rep.likes || 0}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReplyTo(rep);
+                                    textareaRef.current?.focus();
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold text-[var(--sk-dim)] hover:text-[var(--sk-pri)] hover:bg-[var(--sk-card)] transition-colors cursor-pointer"
+                                >
+                                  <Reply className="w-3 h-3" />
+                                  回复
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </article>
             );
           })
