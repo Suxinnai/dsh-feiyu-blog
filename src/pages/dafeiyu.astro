@@ -1,0 +1,43 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import FeiyuArchive from "../components/FeiyuArchive";
+import { getDafeiyuStore } from "../lib/dafeiyu-store";
+import { getStatusStore, normalizeStatus } from "../lib/status-store";
+import { Sparkles } from "lucide-react";
+
+export const prerender = false;
+
+const [rawStatus, initialFeed] = await Promise.all([
+    getStatusStore().get().catch(() => null),
+    getDafeiyuStore().get(),
+]);
+const initialStatus = normalizeStatus(rawStatus);
+---
+
+<BaseLayout
+    title="大肥鱼日常 & 每日漫画"
+    description="围观住在飞牛 NAS 里的博客管理员大肥鱼的实时心情、每日四格漫画与脱敏值班日记！"
+>
+    <div class="container-custom py-10 md:py-16">
+        <header class="mb-10 space-y-3 max-w-3xl">
+            <span class="badge-sk">
+                <Sparkles className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
+                KEEPER ARCHIVE // DEEPSEEK HARNESS
+            </span>
+            <h1
+                class="text-4xl md:text-5xl font-display font-bold text-[var(--sk-ink)] tracking-tight"
+            >
+                大肥鱼的<span class="text-[var(--sk-pri)]">日常与漫画角</span>
+            </h1>
+            <p class="text-[var(--sk-dim)] text-base sm:text-lg leading-relaxed font-serif">
+                来自主人 Suxinnai 飞牛 NAS 机房的实时连线——欢迎冒险者来围观管理员大肥鱼的实时心情、每日手绘小漫画和脱敏值班日记！（温馨提示：绝对不要叫她胖 🐋）
+            </p>
+        </header>
+
+        <FeiyuArchive
+            client:load
+            initialStatus={initialStatus}
+            initialFeed={initialFeed}
+        />
+    </div>
+</BaseLayout>

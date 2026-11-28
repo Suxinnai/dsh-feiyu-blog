@@ -1,4 +1,6 @@
 ---
+import { SITE } from "../data/site";
+
 interface Props {
     title: string;
     description?: string;
@@ -8,20 +10,31 @@ interface Props {
 
 const {
     title,
-    description = "Suxinnai 的数字异世界 - 记录代码、设计与生活的冒险。",
-    image = "/placeholder-hero.jpg",
+    description = SITE.description,
+    image = SITE.defaultOgImage,
     canonicalURL = Astro.site
         ? new URL(Astro.url.pathname, Astro.site)
         : Astro.url,
 } = Astro.props;
 
-const siteTitle = `${title} | Suxinnai`;
+const siteTitle = title.includes(SITE.author) ? title : `${title} | ${SITE.author}`;
+const ogImageUrl = image.startsWith("http")
+    ? image
+    : new URL(image, Astro.site || Astro.url).toString();
 ---
 
 <!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<link rel="icon" href="/favicon.ico" />
+<link rel="icon" type="image/png" href="/logo.png" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="apple-touch-icon" href="/logo.png" />
+<link
+    rel="alternate"
+    type="application/rss+xml"
+    title={`${SITE.title} RSS`}
+    href={new URL("/rss.xml", Astro.site || Astro.url)}
+/>
 <meta name="generator" content={Astro.generator} />
 
 <!-- Canonical URL -->
@@ -34,14 +47,14 @@ const siteTitle = `${title} | Suxinnai`;
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="website" />
-<meta property="og:url" content={Astro.url} />
+<meta property="og:url" content={canonicalURL} />
 <meta property="og:title" content={siteTitle} />
 <meta property="og:description" content={description} />
-<meta property="og:image" content={new URL(image, Astro.url)} />
+<meta property="og:image" content={ogImageUrl} />
 
 <!-- Twitter -->
-<meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={Astro.url} />
-<meta property="twitter:title" content={siteTitle} />
-<meta property="twitter:description" content={description} />
-<meta property="twitter:image" content={new URL(image, Astro.url)} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:url" content={canonicalURL} />
+<meta name="twitter:title" content={siteTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImageUrl} />

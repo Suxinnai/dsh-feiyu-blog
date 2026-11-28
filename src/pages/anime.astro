@@ -1,172 +1,19 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { animeList } from "../data/anime";
 import {
     Star,
     Play,
     CheckCircle2,
-    TrendingUp,
-    Calendar,
     Box,
-    Hash,
     Clock,
-    Heart,
+    SlidersHorizontal,
+    Tv,
+    Search,
+    ChevronDown,
+    Check,
 } from "lucide-react";
 
-// 追番数据
-const animeList = [
-    {
-        title: "葬送のフリーレン",
-        status: "watching",
-        rating: 9.8,
-        cover: "https://l.urusai.cc/e2VHi.png",
-        description:
-            "打败魔王后的勇者一行人，精灵魔法使芙莉莲在漫长的寿命中，重新踏上旅途，去了解人类并寻找过去的足迹。",
-        episodes: "28 episodes",
-        year: "2023",
-        genre: ["奇幻", "治愈"],
-        studio: "Madhouse",
-        link: "https://www.bilibili.com/bangumi/play/ep779775?spm_id_from=333.337.0.0&from_spmid=666.25.episode.0",
-        progress: 16,
-        totalEpisodes: 28,
-    },
-    {
-        title: "CLANNAD",
-        status: "completed",
-        rating: 9.9,
-        cover: "https://i.urusai.cc/bvQmH.webp",
-        description:
-            "冈崎朋也因家庭因素成为不良少年，一直与春原阳平为伍，在光坂高校过着潦倒的生活，但希望终有一天能够离开所在的小镇。",
-        episodes: "23 episodes",
-        year: "2007",
-        genre: ["校园", "治愈"],
-        studio: "Kyoto Animation",
-        link: "https://www.bilibili.com/bangumi/media/md1177",
-        progress: 23,
-        totalEpisodes: 23,
-    },
-    {
-        title: "CLANNAD ～AFTER STORY～",
-        status: "completed",
-        rating: 9.9,
-        cover: "https://i.urusai.cc/ysBYJ.webp",
-        description:
-            "在某个小镇，主角冈崎朋也因家庭因素成为不良少年，一直与春原阳平为伍，在光坂高校过着潦倒的生活。",
-        episodes: "23 episodes",
-        year: "2008",
-        genre: ["校园", "治愈"],
-        studio: "Kyoto Animation",
-        link: "https://www.bilibili.com/bangumi/media/md1178",
-        progress: 23,
-        totalEpisodes: 23,
-    },
-    {
-        title: "AIR (エアー)",
-        status: "completed",
-        rating: 9.8,
-        cover: "https://i.urusai.cc/5lq4v.webp",
-        description:
-            "在一个风和日丽的夏天，旅人来到一个小镇，寻找传说中的“会飞的女孩”。在旅人的回忆中，他想起了三年前的夏天。",
-        episodes: "12 episodes",
-        year: "2005",
-        genre: ["日常", "治愈"],
-        studio: "Kyoto Animation",
-        link: "https://www.bilibili.com/bangumi/media/md1816",
-        progress: 12,
-        totalEpisodes: 12,
-    },
-    {
-        title: "Kanon (2006)",
-        status: "completed",
-        rating: 9.7,
-        cover: "https://i.urusai.cc/9k68v.webp",
-        description:
-            "主人公相泽祐一在七年前的冬天离开了小镇，搬到了城市。七年后，他因为某些原因回到了小镇，并重新遇见了童年时的朋友们。",
-        episodes: "24 episodes",
-        year: "2006",
-        genre: ["校园", "治愈"],
-        studio: "Kyoto Animation",
-        link: "https://www.bilibili.com/bangumi/media/md1375",
-        progress: 24,
-        totalEpisodes: 24,
-    },
-    {
-        title: "Rewrite",
-        status: "completed",
-        rating: 9.5,
-        cover: "https://i.urusai.cc/LmviP.webp",
-        description:
-            "故事发生在一个名为风祭的城市，主人公天王寺瑚太朗是一个普通的高中生，过着平凡的生活。然而，他的生活在遇见了神秘的少女后改变。",
-        episodes: "13 episodes",
-        year: "2016",
-        genre: ["校园", "奇幻"],
-        studio: "Key",
-        link: "https://www.bilibili.com/bangumi/media/md5020",
-        progress: 13,
-        totalEpisodes: 13,
-    },
-    {
-        title: "Rewrite 2nd",
-        status: "completed",
-        rating: 9.5,
-        cover: "https://i.urusai.cc/Jk1BX.webp",
-        description:
-            "故事继续围绕天王寺瑚太朗和小鸟游六花展开，揭示了更多关于风祭城市的秘密和瑚太朗的能力。",
-        episodes: "12 episodes",
-        year: "2017",
-        genre: ["校园", "奇幻"],
-        studio: "Key",
-        link: "https://www.bilibili.com/bangumi/media/md5806",
-        progress: 13,
-        totalEpisodes: 13,
-    },
-    {
-        title: "Charlotte",
-        status: "completed",
-        rating: 9.5,
-        cover: "https://i.urusai.cc/0277S.webp",
-        description:
-            "故事发生在一个拥有特殊能力的少年少女们的世界，主人公乙坂有宇是一个拥有“夺取他人能力”能力的少年。",
-        episodes: "13 episodes",
-        year: "2015",
-        genre: ["校园", "奇幻"],
-        studio: "P.A.Works",
-        link: "https://www.bilibili.com/bangumi/media/md2323",
-        progress: 13,
-        totalEpisodes: 13,
-    },
-    {
-        title: "Angel Beats!",
-        status: "completed",
-        rating: 9.8,
-        cover: "https://i.urusai.cc/IhifX.webp",
-        description:
-            "故事发生在一个名为“死后世界”的地方，主人公音无结弦在一次意外中失去了记忆，醒来后发现自己身处于一个高中校园。",
-        episodes: "13 episodes",
-        year: "2010",
-        genre: ["校园", "奇幻"],
-        studio: "P.A.Works",
-        link: "https://www.bilibili.com/bangumi/media/md959",
-        progress: 13,
-        totalEpisodes: 13,
-    },
-    {
-        title: "ReLIFE",
-        status: "completed",
-        rating: 9.9,
-        cover: "https://i.urusai.cc/Q3sig.webp",
-        description:
-            "故事讲述了一个27岁的失业青年海崎新太，他因为生活的压力和挫折而感到迷茫和无助。一天，他遇见了一个神秘的组织。",
-        episodes: "13 episodes",
-        year: "2016",
-        genre: ["校园", "治愈"],
-        studio: "TMS Ent.",
-        link: "https://www.bilibili.com/bangumi/media/md28229193",
-        progress: 13,
-        totalEpisodes: 13,
-    },
-];
-
-// 统计
 const stats = {
     total: animeList.length,
     watching: animeList.filter((a) => a.status === "watching").length,
@@ -175,86 +22,52 @@ const stats = {
         animeList.reduce((acc, curr) => acc + curr.rating, 0) / animeList.length
     ).toFixed(1),
 };
+
+const allGenres = [...new Set(animeList.flatMap((a) => a.genre))];
+const sortOptions = [
+    { value: "default", label: "默认排序" },
+    { value: "rating", label: "评分最高" },
+    { value: "year", label: "年份最新" },
+];
 ---
 
 <BaseLayout title="我的追番记录" description="记录我的二次元之旅">
-    <div class="container-custom py-10 relative">
-        <!-- Sakura Background -->
-        <div
-            class="fixed inset-0 pointer-events-none z-0 overflow-hidden"
-            id="sakura-container"
-        >
-            {
-                Array.from({ length: 15 }).map(() => (
-                    <div
-                        class="sakura"
-                        style={{
-                            left: `${Math.random() * 100}%`,
-                            animationDelay: `${Math.random() * 10}s`,
-                            animationDuration: `${12 + Math.random() * 10}s`,
-                            width: `${12 + Math.random() * 8}px`,
-                            height: `${12 + Math.random() * 8}px`,
-                        }}
-                    />
-                ))
-            }
-        </div>
-
+    <div class="container-custom py-8 md:py-14 relative">
         <header
-            class="relative z-10 mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4"
+            class="mb-9 flex flex-col md:flex-row md:items-end justify-between gap-6"
         >
-            <div>
-                <h1
-                    class="text-4xl sm:text-5xl font-display font-black text-anime-dark dark:text-white mb-2 tracking-tight"
-                >
-                    <span class="text-anime-pink">Anime</span> Archive
+            <div class="space-y-2.5">
+                <span class="badge-sk">
+                    <Tv className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
+                    ANIME ARCHIVE // {stats.total} TITLES
+                </span>
+                <h1 class="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-[var(--sk-ink)] tracking-tight">
+                    追番<span class="text-[var(--sk-acc)]">画册</span>
                 </h1>
-                <p
-                    class="text-anime-dark/60 dark:text-gray-400 font-medium max-w-lg"
-                >
-                    记录每一份感动与热爱。当前共收录 <span
-                        class="text-anime-blue font-bold">{stats.total}</span
-                    > 部作品。
+                <p class="text-[var(--sk-dim)] font-serif text-sm sm:text-base max-w-lg">
+                    收藏每一段温柔、热烈与闪闪发光的二次元记忆。切换下方标签试试弹簧滑块特效！
                 </p>
             </div>
 
-            <!-- Quick Stats Row -->
-            <div class="flex gap-3">
-                <div
-                    class="px-4 py-2 bg-white/80 dark:bg-white/5 rounded-xl border border-anime-dark/10 shadow-sm flex flex-col items-center min-w-[80px]"
-                >
-                    <span class="text-xs font-bold text-gray-400 uppercase"
-                        >Avg Score</span
-                    >
-                    <div
-                        class="flex items-center gap-1 text-anime-yellow font-black text-lg"
-                    >
-                        <Star className="w-4 h-4 fill-current" />
+            <!-- Cel Stats -->
+            <div class="flex flex-wrap gap-3">
+                <div class="card-sk px-4 py-3 flex flex-col items-center min-w-[88px]">
+                    <span class="text-[10px] font-mono font-bold text-[var(--sk-dim)] uppercase">Avg</span>
+                    <div class="flex items-center gap-1 text-[var(--sk-ink)] font-mono font-black text-lg mt-0.5">
+                        <Star className="w-4 h-4 fill-[var(--sk-acc)] text-[var(--sk-acc)]" />
                         {stats.avgRating}
                     </div>
                 </div>
-                <div
-                    class="px-4 py-2 bg-white/80 dark:bg-white/5 rounded-xl border border-anime-dark/10 shadow-sm flex flex-col items-center min-w-[80px]"
-                >
-                    <span class="text-xs font-bold text-gray-400 uppercase"
-                        >Watching</span
-                    >
-                    <div
-                        class="flex items-center gap-1 text-green-500 font-black text-lg"
-                    >
-                        <Play className="w-4 h-4 fill-current" />
+                <div class="card-sk px-4 py-3 flex flex-col items-center min-w-[88px]">
+                    <span class="text-[10px] font-mono font-bold text-[var(--sk-dim)] uppercase">Watching</span>
+                    <div class="flex items-center gap-1 text-[var(--sk-pri)] font-mono font-black text-lg mt-0.5">
+                        <Play className="w-3.5 h-3.5 fill-current" />
                         {stats.watching}
                     </div>
                 </div>
-                <div
-                    class="px-4 py-2 bg-white/80 dark:bg-white/5 rounded-xl border border-anime-dark/10 shadow-sm flex flex-col items-center min-w-[80px]"
-                >
-                    <span class="text-xs font-bold text-gray-400 uppercase"
-                        >Completed</span
-                    >
-                    <div
-                        class="flex items-center gap-1 text-anime-pink font-black text-lg"
-                    >
+                <div class="card-sk px-4 py-3 flex flex-col items-center min-w-[88px]">
+                    <span class="text-[10px] font-mono font-bold text-[var(--sk-dim)] uppercase">Done</span>
+                    <div class="flex items-center gap-1 text-[var(--sk-acc)] font-mono font-black text-lg mt-0.5">
                         <CheckCircle2 className="w-4 h-4" />
                         {stats.completed}
                     </div>
@@ -262,147 +75,390 @@ const stats = {
             </div>
         </header>
 
-        <!-- Main Grid: Horizontal Cards for Compactness -->
-        <div
-            class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-5 relative z-10"
-        >
-            {
-                animeList.map((anime) => (
-                    <div class="group relative flex flex-row h-40 sm:h-48 bg-white dark:bg-[#1a1a1a] rounded-xl overflow-hidden border-2 border-anime-dark dark:border-white/10 shadow-comic hover:shadow-comic-hover hover:-translate-y-1 transition-all duration-300">
-                        {/* Left: Cover Image (Fixed Aspect) */}
-                        <div class="relative w-24 sm:w-36 flex-shrink-0 overflow-hidden border-r-2 border-anime-dark dark:border-white/10">
-                            <img
-                                src={anime.cover}
-                                alt={anime.title}
-                                class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                            />
-                            <div class="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors" />
+        <!-- Sakuga Filter & Custom Sort Toolbar -->
+        <div class="mb-9 card-sk p-4 sm:p-5 space-y-4 overflow-visible relative z-20">
+            <div class="flex flex-col lg:flex-row gap-3.5 items-start lg:items-center justify-between">
+                <!-- Real Sakuga Tabs -->
+                <sakuga-tabs id="anime-status-tabs" class="sk-tabs-compact" label="追番状态筛选">
+                    <option value="all">全部 ({stats.total})</option>
+                    <option value="watching">追番中 ({stats.watching})</option>
+                    <option value="completed">已追完 ({stats.completed})</option>
+                </sakuga-tabs>
 
-                            {/* Rating Overlay */}
-                            <div class="absolute top-0 left-0 bg-anime-yellow text-anime-dark text-xs font-black px-2 py-1 rounded-br-lg border-b-2 border-r-2 border-anime-dark shadow-sm z-10">
-                                {anime.rating}
-                            </div>
-                        </div>
+                <!-- Unified Equal-Height Search + Custom Sakuga Dropdown -->
+                <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center w-full lg:w-auto">
+                    <div class="relative w-full sm:w-60">
+                        <Search className="w-4 h-4 text-[var(--sk-dim)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                            id="anime-search"
+                            type="text"
+                            placeholder="搜索番名 / 制作公司..."
+                            class="w-full h-10 pl-10 pr-3.5 rounded-xl bg-[var(--sk-card-muted)]/65 border-[1.5px] border-[var(--sk-border-subtle)] text-sm text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none focus:bg-[var(--sk-card)] focus:border-[var(--sk-pri)] focus:ring-4 focus:ring-[var(--sk-soft)]/20 transition-all"
+                        />
+                    </div>
 
-                        {/* Right: Content */}
-                        <div class="flex-1 p-3 sm:p-4 flex flex-col relative overflow-hidden">
-                            {/* Background Deco */}
-                            <div class="absolute top-0 right-0 p-2 opacity-10 pointer-events-none">
-                                <Heart className="w-12 h-12 text-anime-pink" />
-                            </div>
+                    <!-- Custom Sakuga Sort Dropdown (Replaces Native System <select>) -->
+                    <div class="relative flex-shrink-0" id="anime-sort-container">
+                        <button
+                            id="anime-sort-btn"
+                            type="button"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            data-value="default"
+                            class="w-full sm:w-auto inline-flex items-center justify-between gap-2.5 h-10 px-3.5 rounded-xl bg-[var(--sk-card)] border-[1.5px] border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] text-xs font-bold text-[var(--sk-ink)] transition-all cursor-pointer min-w-[126px]"
+                        >
+                            <span class="inline-flex items-center gap-1.5">
+                                <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                                <span id="anime-sort-label">默认排序</span>
+                            </span>
+                            <ChevronDown id="anime-sort-chevron" className="w-3.5 h-3.5 text-[var(--sk-dim)] transition-transform duration-200" />
+                        </button>
 
-                            <div class="flex justify-between items-start gap-2 mb-1">
-                                <h3 class="text-[15px] sm:text-lg font-display font-bold text-anime-dark dark:text-white line-clamp-1 group-hover:text-anime-blue transition-colors">
-                                    {anime.title}
-                                </h3>
-                                {/* Status Badge */}
-                                <div
-                                    class={`flex-shrink-0 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold uppercase tracking-wider border flex items-center gap-1 ${
-                                        anime.status === "watching"
-                                            ? "bg-green-100 text-green-600 border-green-200 dark:bg-green-500/10 dark:text-green-400 dark:border-green-500/20"
-                                            : "bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/20"
-                                    }`}
+                        <div
+                            id="anime-sort-menu"
+                            role="listbox"
+                            class="hidden absolute right-0 top-full mt-2 w-full sm:w-40 rounded-2xl bg-[var(--sk-card)] border-[1.5px] border-[var(--sk-border-hover)] shadow-[0_14px_30px_-10px_rgba(29,26,74,0.2)] p-1.5 z-40"
+                        >
+                            {sortOptions.map((opt, idx) => (
+                                <button
+                                    type="button"
+                                    role="option"
+                                    aria-selected={idx === 0 ? "true" : "false"}
+                                    data-sort-value={opt.value}
+                                    data-sort-label={opt.label}
+                                    class:list={[
+                                        "anime-sort-opt w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer",
+                                        idx === 0
+                                            ? "bg-[var(--sk-card-muted)] text-[var(--sk-pri)]"
+                                            : "text-[var(--sk-ink)] hover:bg-[var(--sk-card-muted)]/70",
+                                    ]}
                                 >
-                                    {anime.status === "watching" ? (
-                                        <Play className="w-2 h-2 fill-current" />
-                                    ) : (
-                                        <CheckCircle2 className="w-2.5 h-2.5" />
-                                    )}
-                                    <span class="hidden xs:inline">
-                                        {anime.status === "watching"
-                                            ? "追番中"
-                                            : "已追完"}
-                                    </span>
-                                    <span class="xs:hidden">
-                                        {anime.status === "watching"
-                                            ? "追"
-                                            : "完"}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div class="flex flex-wrap gap-x-2 sm:gap-x-3 gap-y-1 mb-2 text-[9px] sm:text-[10px] font-bold text-anime-dark/50 dark:text-gray-500 uppercase tracking-wider">
-                                <span class="text-anime-dark/70 dark:text-gray-300">
-                                    {anime.year}
-                                </span>
-                                <span class="flex items-center gap-1">
-                                    <Box className="w-2.5 h-2.5" />{" "}
-                                    {anime.studio}
-                                </span>
-                                <span class="flex items-center gap-1">
-                                    <Clock className="w-2.5 h-2.5" />{" "}
-                                    {anime.episodes.replace(" episodes", "E")}
-                                </span>
-                            </div>
-
-                            <p class="text-[11px] sm:text-sm text-gray-600 dark:text-gray-400 line-clamp-2 sm:line-clamp-3 leading-relaxed mb-auto">
-                                {anime.description}
-                            </p>
-
-                            {/* Footer Tags & Action */}
-                            <div class="flex items-end justify-between mt-2 pt-2 border-t border-dashed border-gray-200 dark:border-white/10">
-                                <div class="flex gap-1.5 flex-wrap">
-                                    {anime.genre.map((g) => (
-                                        <span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-anime-blue/10 text-anime-blue dark:bg-blue-500/20 dark:text-blue-300">
-                                            #{g}
-                                        </span>
-                                    ))}
-                                </div>
-
-                                <a
-                                    href={anime.link}
-                                    target="_blank"
-                                    class="w-8 h-8 flex items-center justify-center rounded-lg bg-anime-pink text-white border-2 border-anime-dark shadow-comic-sm hover:scale-110 active:scale-95 transition-all"
-                                    title="Watch on Bilibili"
-                                >
-                                    <Play className="w-4 h-4 fill-current" />
-                                </a>
-                            </div>
+                                    <span>{opt.label}</span>
+                                    <Check className={`anime-sort-check w-3.5 h-3.5 text-[var(--sk-acc)] ${idx === 0 ? "" : "opacity-0"}`} />
+                                </button>
+                            ))}
                         </div>
                     </div>
-                ))
+                </div>
+            </div>
+
+            <!-- Genre Pills -->
+            <div class="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[var(--sk-border-subtle)]">
+                <span class="text-[11px] font-mono font-bold text-[var(--sk-dim)] mr-1">GENRE</span>
+                <button
+                    type="button"
+                    data-genre="all"
+                    class="anime-genre-btn h-7 px-3 rounded-lg text-xs font-bold border border-[var(--sk-ink)] bg-[var(--sk-ink)] text-[var(--sk-card)] transition-all cursor-pointer"
+                >
+                    全部
+                </button>
+                {
+                    allGenres.map((genre) => (
+                        <button
+                            type="button"
+                            data-genre={genre}
+                            class="anime-genre-btn h-7 px-2.5 rounded-lg text-xs font-semibold border border-[var(--sk-border-subtle)] bg-[var(--sk-card)] text-[var(--sk-dim)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-ink)] transition-all cursor-pointer"
+                        >
+                            #{genre}
+                        </button>
+                    ))
+                }
+            </div>
+        </div>
+
+        <!-- Anime Grid -->
+        <div id="anime-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {
+                animeList.map((anime, idx) => {
+                    const pct = Math.min(
+                        100,
+                        Math.round((anime.progress / anime.totalEpisodes) * 100)
+                    );
+                    return (
+                        <article
+                            class="anime-card card-sk group flex flex-row p-4 gap-4 sm:gap-5 relative"
+                            data-index={idx}
+                            data-status={anime.status}
+                            data-rating={anime.rating}
+                            data-year={anime.year}
+                            data-genres={JSON.stringify(anime.genre)}
+                            data-search={`${anime.title} ${anime.studio} ${anime.description}`.toLowerCase()}
+                        >
+                            <!-- Poster -->
+                            <div class="relative w-28 sm:w-32 aspect-[3/4] flex-shrink-0 rounded-xl overflow-hidden border border-[var(--sk-border-subtle)] shadow-sm bg-[var(--sk-card-muted)]">
+                                <img
+                                    src={anime.cover}
+                                    alt={anime.title}
+                                    loading="lazy"
+                                    class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                />
+                                <div class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-[var(--sk-ink)]/88 backdrop-blur-sm text-white text-[11px] font-mono font-bold flex items-center gap-1">
+                                    <Star className="w-2.5 h-2.5 fill-[var(--sk-acc)] text-[var(--sk-acc)]" />
+                                    {anime.rating}
+                                </div>
+                            </div>
+
+                            <!-- Details -->
+                            <div class="flex-1 flex flex-col min-w-0 py-0.5">
+                                <div class="flex justify-between items-start gap-2 mb-1.5">
+                                    <h3 class="text-base sm:text-lg font-bold text-[var(--sk-ink)] line-clamp-1 group-hover:text-[var(--sk-pri)] transition-colors">
+                                        {anime.title}
+                                    </h3>
+                                    <span
+                                        class={`flex-shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 ${
+                                            anime.status === "watching"
+                                                ? "bg-[var(--sk-acc)]/15 text-[var(--sk-acc)]"
+                                                : "bg-[var(--sk-card-muted)] text-[var(--sk-pri)]"
+                                        }`}
+                                    >
+                                        {anime.status === "watching" ? (
+                                            <Play className="w-2.5 h-2.5 fill-current" />
+                                        ) : (
+                                            <CheckCircle2 className="w-2.5 h-2.5" />
+                                        )}
+                                        <span>{anime.status === "watching" ? "追番中" : "已完结"}</span>
+                                    </span>
+                                </div>
+
+                                <div class="flex flex-wrap gap-x-3 gap-y-1 mb-2.5 text-[11px] font-mono font-bold text-[var(--sk-dim)]">
+                                    <span class="text-[var(--sk-ink)]">{anime.year}</span>
+                                    <span class="flex items-center gap-1">
+                                        <Box className="w-3 h-3 text-[var(--sk-pri)]" />
+                                        {anime.studio}
+                                    </span>
+                                    <span class="flex items-center gap-1">
+                                        <Clock className="w-3 h-3 text-[var(--sk-acc)]" />
+                                        {anime.progress}/{anime.totalEpisodes} 话
+                                    </span>
+                                </div>
+
+                                <p class="text-xs sm:text-sm text-[var(--sk-dim)] line-clamp-2 leading-relaxed mb-auto font-medium">
+                                    {anime.description}
+                                </p>
+
+                                <!-- Clean Progress Bar -->
+                                <div class="mt-3">
+                                    <div class="h-2 w-full bg-[var(--sk-track)] rounded-full overflow-hidden">
+                                        <div
+                                            class={`h-full rounded-full ${
+                                                anime.status === "watching"
+                                                    ? "bg-[var(--sk-acc)]"
+                                                    : "bg-[var(--sk-pri)]"
+                                            }`}
+                                            style={`width: ${pct}%`}
+                                        />
+                                    </div>
+                                </div>
+
+                                <!-- Footer -->
+                                <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--sk-border-subtle)]">
+                                    <div class="flex gap-1.5 flex-wrap">
+                                        {anime.genre.map((g) => (
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-[var(--sk-card-muted)] text-[var(--sk-dim)]">
+                                                #{g}
+                                            </span>
+                                        ))}
+                                    </div>
+
+                                    <a
+                                        href={anime.link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--sk-acc)] text-white text-[11px] font-bold shadow-xs hover:scale-105 transition-transform flex-shrink-0"
+                                        title="前往 Bilibili 观看"
+                                    >
+                                        <Play className="w-3 h-3 fill-current" />
+                                        <span>B站</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    );
+                })
             }
+        </div>
+
+        <div id="anime-empty" class="hidden text-center py-16 card-sk mt-6">
+            <p class="text-lg font-bold text-[var(--sk-ink)]">
+                暂未找到符合条件的番剧
+            </p>
         </div>
     </div>
 </BaseLayout>
 
-<style>
-    /* Sakura Animation */
-    .sakura {
-        position: absolute;
-        background-color: #ffb7c5;
-        border-radius: 100% 0 100% 0;
-        opacity: 0.3;
-        transform: rotate(45deg);
-        animation: fall linear infinite;
-        will-change: transform, opacity;
+<script>
+    let animeArchiveController: AbortController | null = null;
+
+    function setupAnimeArchive() {
+        animeArchiveController?.abort();
+        animeArchiveController = new AbortController();
+        const { signal } = animeArchiveController;
+
+        const grid = document.getElementById("anime-grid");
+        const empty = document.getElementById("anime-empty");
+        const statusTabs = document.getElementById("anime-status-tabs");
+        const searchInput = document.getElementById("anime-search") as HTMLInputElement | null;
+
+        const sortContainer = document.getElementById("anime-sort-container");
+        const sortBtn = document.getElementById("anime-sort-btn");
+        const sortLabel = document.getElementById("anime-sort-label");
+        const sortChevron = document.getElementById("anime-sort-chevron");
+        const sortMenu = document.getElementById("anime-sort-menu");
+        const sortOptBtns = Array.from(
+            document.querySelectorAll<HTMLButtonElement>(".anime-sort-opt")
+        );
+
+        const genreBtns = Array.from(
+            document.querySelectorAll<HTMLButtonElement>(".anime-genre-btn")
+        );
+        const cards = Array.from(
+            document.querySelectorAll<HTMLElement>(".anime-card")
+        );
+
+        if (!grid || cards.length === 0) return;
+
+        let statusFilter = "all";
+        let genreFilter = "all";
+        let sortBy = "default";
+
+        const closeSortMenu = () => {
+            sortMenu?.classList.add("hidden");
+            sortChevron?.classList.remove("rotate-180");
+            sortBtn?.setAttribute("aria-expanded", "false");
+        };
+
+        const updateSortStyles = () => {
+            sortOptBtns.forEach((btn) => {
+                const active = btn.dataset.sortValue === sortBy;
+                btn.setAttribute("aria-selected", String(active));
+                btn.classList.toggle("bg-[var(--sk-card-muted)]", active);
+                btn.classList.toggle("text-[var(--sk-pri)]", active);
+                btn.classList.toggle("text-[var(--sk-ink)]", !active);
+                const check = btn.querySelector(".anime-sort-check");
+                check?.classList.toggle("opacity-0", !active);
+            });
+        };
+
+        const updateGenreButtons = () => {
+            genreBtns.forEach((btn) => {
+                const active = btn.dataset.genre === genreFilter;
+                btn.classList.toggle("bg-[var(--sk-ink)]", active);
+                btn.classList.toggle("text-[var(--sk-card)]", active);
+                btn.classList.toggle("border-[var(--sk-ink)]", active);
+                btn.classList.toggle("font-bold", active);
+
+                btn.classList.toggle("bg-[var(--sk-card)]", !active);
+                btn.classList.toggle("text-[var(--sk-dim)]", !active);
+                btn.classList.toggle("border-[var(--sk-border-subtle)]", !active);
+                btn.classList.toggle("font-semibold", !active);
+            });
+        };
+
+        const renderList = () => {
+            const q = (searchInput?.value || "").trim().toLowerCase();
+
+            const sorted = [...cards].sort((a, b) => {
+                if (sortBy === "rating") {
+                    return Number(b.dataset.rating) - Number(a.dataset.rating);
+                }
+                if (sortBy === "year") {
+                    return Number(b.dataset.year) - Number(a.dataset.year);
+                }
+                return Number(a.dataset.index) - Number(b.dataset.index);
+            });
+
+            let visible = 0;
+            sorted.forEach((card) => {
+                grid.appendChild(card);
+                const status = card.dataset.status || "";
+                const genres: string[] = JSON.parse(card.dataset.genres || "[]");
+                const searchText = card.dataset.search || "";
+
+                const matchStatus = statusFilter === "all" || status === statusFilter;
+                const matchGenre = genreFilter === "all" || genres.includes(genreFilter);
+                const matchQuery = !q || searchText.includes(q);
+
+                const show = matchStatus && matchGenre && matchQuery;
+                card.classList.toggle("hidden", !show);
+                if (show) visible++;
+            });
+
+            empty?.classList.toggle("hidden", visible > 0);
+        };
+
+        statusTabs?.addEventListener(
+            "change",
+            (ev: Event) => {
+                const detail = (ev as CustomEvent<{ value?: string }>).detail;
+                statusFilter = detail?.value || "all";
+                renderList();
+            },
+            { signal }
+        );
+
+        genreBtns.forEach((btn) => {
+            btn.addEventListener(
+                "click",
+                () => {
+                    genreFilter = btn.dataset.genre || "all";
+                    updateGenreButtons();
+                    renderList();
+                },
+                { signal }
+            );
+        });
+
+        searchInput?.addEventListener("input", renderList, { signal });
+
+        sortBtn?.addEventListener(
+            "click",
+            (e) => {
+                e.stopPropagation();
+                const willOpen = sortMenu?.classList.contains("hidden");
+                sortMenu?.classList.toggle("hidden", !willOpen);
+                sortChevron?.classList.toggle("rotate-180", Boolean(willOpen));
+                sortBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
+            },
+            { signal }
+        );
+
+        sortOptBtns.forEach((btn) => {
+            btn.addEventListener(
+                "click",
+                () => {
+                    sortBy = btn.dataset.sortValue || "default";
+                    if (sortLabel) sortLabel.textContent = btn.dataset.sortLabel || "默认排序";
+                    updateSortStyles();
+                    closeSortMenu();
+                    renderList();
+                },
+                { signal }
+            );
+        });
+
+        document.addEventListener(
+            "click",
+            (e) => {
+                if (sortContainer && !sortContainer.contains(e.target as Node)) {
+                    closeSortMenu();
+                }
+            },
+            { signal }
+        );
+
+        document.addEventListener(
+            "keydown",
+            (e) => {
+                if (e.key === "Escape") closeSortMenu();
+            },
+            { signal }
+        );
     }
 
-    .sakura::after {
-        content: "";
-        position: absolute;
-        width: 100%;
-        height: 100%;
-        background-color: #ffb7c5;
-        border-radius: 100% 0 100% 0;
-        transform: rotate(-10deg);
-        left: 2px;
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupAnimeArchive, { once: true });
+    } else {
+        setupAnimeArchive();
     }
-
-    @keyframes fall {
-        0% {
-            transform: translateY(-10vh) rotate(45deg);
-            opacity: 0;
-        }
-        10% {
-            opacity: 0.5;
-        }
-        90% {
-            opacity: 0.5;
-        }
-        100% {
-            transform: translateY(110vh) translateX(50px) rotate(360deg);
-            opacity: 0;
-        }
-    }
-</style>
+    document.addEventListener("astro:page-load", setupAnimeArchive);
+</script>

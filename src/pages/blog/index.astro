@@ -1,26 +1,297 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import BlogCard from "../../components/BlogCard.astro";
-import { getCollection } from "astro:content";
+import { getPublishedPosts } from "../../lib/posts";
+import { ChevronDown, Search, Tag, X } from "lucide-react";
 
-const posts = (await getCollection("blog")).sort(
-    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
+const posts = await getPublishedPosts();
+
+const tagCounts = new Map<string, number>();
+posts.forEach((post) => {
+    post.data.tags.forEach((tag) => {
+        tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+    });
+});
+const allTags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]);
+const VISIBLE_TAG_LIMIT = 6;
+const extraTagCount = Math.max(0, allTags.length - VISIBLE_TAG_LIMIT);
 ---
 
-<BaseLayout title="博客文章" description="探索关于技术、设计与生活的深度思考。">
-    <section class="container-custom py-20">
-        <div class="max-w-3xl mb-16">
-            <h1 class="text-4xl md:text-5xl font-display font-bold mb-6">
-                所有文章
+<BaseLayout title="文章列表" description="探索关于技术、设计与生活的深度思考。">
+    <section class="container-custom py-8 md:py-14">
+        <!-- Header -->
+        <div class="max-w-3xl mb-8 space-y-2.5">
+            <span class="badge-sk">
+                <span class="w-2 h-2 rounded-full bg-[var(--sk-acc)]"></span>
+                ARCHIVE // {posts.length} STORIES
+            </span>
+            <h1
+                class="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-[var(--sk-ink)] tracking-tight"
+            >
+                冒险<span class="text-[var(--sk-pri)]">日志</span>
             </h1>
-            <p class="text-xl text-brand-500 leading-relaxed">
-                探索关于技术、设计与生活的深度思考。在这里，我记录学习历程，分享开发经验。
+            <p class="text-sm sm:text-base text-[var(--sk-dim)] leading-relaxed font-serif">
+                探索关于技术、设计与生活的深度思考，支持实时搜索与高频标签筛选。
             </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {posts.map((post) => <BlogCard post={post} />)}
+        <!-- Unified Minimal Search & Collapsible Tag Toolbar -->
+        <div class="card-sk p-4 sm:p-5 mb-9 space-y-3.5">
+            <!-- Top Row: Clean Full-Width Search Input with Embedded Count & Clear -->
+            <div class="relative w-full">
+                <Search className="w-4 h-4 text-[var(--sk-dim)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                    id="blog-search-input"
+                    type="text"
+                    placeholder="搜索文章标题、简介或标签..."
+                    class="w-full h-11 pl-11 pr-28 rounded-xl bg-[var(--sk-card-muted)]/60 border-[1.5px] border-[var(--sk-border-subtle)] text-sm text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none focus:bg-[var(--sk-card)] focus:border-[var(--sk-pri)] focus:ring-4 focus:ring-[var(--sk-soft)]/20 transition-all"
+                />
+                <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                    <span
+                        id="blog-result-count"
+                        class="text-[11px] font-mono font-semibold text-[var(--sk-dim)]/80 px-2 py-0.5 rounded-md bg-[var(--sk-card)]/80 border border-[var(--sk-border-subtle)]/80 pointer-events-none select-none"
+                    >
+                        共 {posts.length} 篇
+                    </span>
+                    <button
+                        id="blog-search-clear"
+                        type="button"
+                        aria-label="清空搜索"
+                        class="hidden w-6 h-6 rounded-lg hover:bg-[var(--sk-card-muted)] text-[var(--sk-dim)] hover:text-[var(--sk-ink)] items-center justify-center cursor-pointer"
+                    >
+                        <X className="w-3.5 h-3.5" />
+                    </button>
+                </div>
+            </div>
+
+            <!-- Collapsible Tag Row (Always Tidy Even With 50+ Tags) -->
+            {
+                allTags.length > 0 && (
+                    <div class="flex items-center gap-1.5 flex-wrap pt-3 border-t border-[var(--sk-border-subtle)]">
+                        <span class="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-[var(--sk-dim)] mr-1">
+                            <Tag className="w-3.5 h-3.5" />
+                            TAGS
+                        </span>
+                        <button
+                            type="button"
+                            data-tag="ALL"
+                            class="blog-tag-btn h-7 px-3 rounded-lg text-xs font-bold border border-[var(--sk-ink)] bg-[var(--sk-ink)] text-[var(--sk-card)] transition-all cursor-pointer"
+                        >
+                            全部 ({posts.length})
+                        </button>
+                        {allTags.map(([tag, count], idx) => (
+                            <button
+                                type="button"
+                                data-tag={tag}
+                                data-extra={idx >= VISIBLE_TAG_LIMIT ? "true" : undefined}
+                                class:list={[
+                                    "blog-tag-btn h-7 px-2.5 rounded-lg text-xs font-semibold border border-[var(--sk-border-subtle)] bg-[var(--sk-card)] text-[var(--sk-dim)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-ink)] transition-all cursor-pointer",
+                                    idx >= VISIBLE_TAG_LIMIT ? "hidden" : "",
+                                ]}
+                            >
+                                #{tag} <span class="opacity-55 font-mono text-[10px]">({count})</span>
+                            </button>
+                        ))}
+                        {extraTagCount > 0 && (
+                            <button
+                                id="blog-tags-toggle"
+                                type="button"
+                                data-expanded="false"
+                                data-extra-count={extraTagCount}
+                                class="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-xs font-bold bg-[var(--sk-card-muted)] hover:bg-[var(--sk-pri)]/12 text-[var(--sk-pri)] transition-colors cursor-pointer"
+                            >
+                                <span id="blog-tags-toggle-text">+{extraTagCount} 更多</span>
+                                <ChevronDown id="blog-tags-chevron" className="w-3.5 h-3.5 transition-transform duration-200" />
+                            </button>
+                        )}
+                    </div>
+                )
+            }
+        </div>
+
+        <!-- Posts Grid -->
+        <div id="blog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+            {
+                posts.map((post) => (
+                    <div
+                        class="blog-post-item"
+                        data-title={post.data.title.toLowerCase()}
+                        data-desc={post.data.description.toLowerCase()}
+                        data-tags={JSON.stringify(post.data.tags)}
+                        data-series={(post.data.series || "").toLowerCase()}
+                    >
+                        <BlogCard post={post} />
+                    </div>
+                ))
+            }
+        </div>
+
+        <!-- Empty State -->
+        <div id="blog-empty-state" class="hidden text-center py-20 card-sk">
+            <p class="text-xl font-bold text-[var(--sk-ink)] mb-2">
+                没有找到匹配的冒险记录
+            </p>
+            <p class="text-sm text-[var(--sk-dim)] mb-6">
+                试试更换关键词，或者重置标签筛选。
+            </p>
+            <sakuga-button id="blog-reset-btn" variant="secondary" class="sk-btn-sm">
+                重置筛选
+            </sakuga-button>
         </div>
     </section>
 </BaseLayout>
+
+<script>
+    let blogFilterController: AbortController | null = null;
+
+    function setupBlogFilter() {
+        blogFilterController?.abort();
+        blogFilterController = new AbortController();
+        const { signal } = blogFilterController;
+
+        const searchInput = document.getElementById("blog-search-input") as HTMLInputElement | null;
+        const clearBtn = document.getElementById("blog-search-clear");
+        const resultCount = document.getElementById("blog-result-count");
+        const emptyState = document.getElementById("blog-empty-state");
+        const resetBtn = document.getElementById("blog-reset-btn");
+        const tagsToggle = document.getElementById("blog-tags-toggle");
+        const tagsToggleText = document.getElementById("blog-tags-toggle-text");
+        const tagsChevron = document.getElementById("blog-tags-chevron");
+        const tagButtons = Array.from(
+            document.querySelectorAll<HTMLButtonElement>(".blog-tag-btn")
+        );
+        const items = Array.from(
+            document.querySelectorAll<HTMLElement>(".blog-post-item")
+        );
+
+        if (!searchInput || items.length === 0) return;
+
+        let activeTag = "ALL";
+        let query = "";
+
+        const updateTagStyles = () => {
+            tagButtons.forEach((btn) => {
+                const isSelected = btn.dataset.tag === activeTag;
+                btn.classList.toggle("bg-[var(--sk-ink)]", isSelected);
+                btn.classList.toggle("text-[var(--sk-card)]", isSelected);
+                btn.classList.toggle("border-[var(--sk-ink)]", isSelected);
+                btn.classList.toggle("font-bold", isSelected);
+
+                btn.classList.toggle("bg-[var(--sk-card)]", !isSelected);
+                btn.classList.toggle("text-[var(--sk-dim)]", !isSelected);
+                btn.classList.toggle("border-[var(--sk-border-subtle)]", !isSelected);
+                btn.classList.toggle("font-semibold", !isSelected);
+            });
+        };
+
+        const syncClearBtn = () => {
+            const hasVal = query.trim().length > 0;
+            clearBtn?.classList.toggle("hidden", !hasVal);
+            clearBtn?.classList.toggle("inline-flex", hasVal);
+        };
+
+        const applyFilter = () => {
+            const q = query.trim().toLowerCase();
+            let visible = 0;
+            items.forEach((el) => {
+                const title = el.dataset.title || "";
+                const desc = el.dataset.desc || "";
+                const series = el.dataset.series || "";
+                const tags: string[] = JSON.parse(el.dataset.tags || "[]");
+                const tagsLower = tags.map((t) => t.toLowerCase()).join(" ");
+
+                const matchesTag = activeTag === "ALL" || tags.includes(activeTag);
+                const matchesQuery =
+                    q.length === 0 ||
+                    title.includes(q) ||
+                    desc.includes(q) ||
+                    series.includes(q) ||
+                    tagsLower.includes(q);
+
+                const show = matchesTag && matchesQuery;
+                el.classList.toggle("hidden", !show);
+                if (show) visible++;
+            });
+
+            if (resultCount) {
+                resultCount.textContent =
+                    q.length > 0 || activeTag !== "ALL"
+                        ? `命中 ${visible} 篇`
+                        : `共 ${items.length} 篇`;
+            }
+            emptyState?.classList.toggle("hidden", visible > 0);
+            syncClearBtn();
+        };
+
+        searchInput.addEventListener(
+            "input",
+            () => {
+                query = searchInput.value || "";
+                applyFilter();
+            },
+            { signal }
+        );
+
+        clearBtn?.addEventListener(
+            "click",
+            () => {
+                searchInput.value = "";
+                query = "";
+                applyFilter();
+                searchInput.focus();
+            },
+            { signal }
+        );
+
+        tagButtons.forEach((btn) => {
+            btn.addEventListener(
+                "click",
+                () => {
+                    activeTag = btn.dataset.tag || "ALL";
+                    updateTagStyles();
+                    applyFilter();
+                },
+                { signal }
+            );
+        });
+
+        tagsToggle?.addEventListener(
+            "click",
+            () => {
+                const expanded = tagsToggle.dataset.expanded === "true";
+                const next = !expanded;
+                tagsToggle.dataset.expanded = String(next);
+                tagButtons.forEach((btn) => {
+                    if (btn.dataset.extra === "true") {
+                        btn.classList.toggle("hidden", !next && btn.dataset.tag !== activeTag);
+                    }
+                });
+                const count = tagsToggle.dataset.extraCount || "";
+                if (tagsToggleText) {
+                    tagsToggleText.textContent = next ? "收起标签" : `+${count} 更多`;
+                }
+                tagsChevron?.classList.toggle("rotate-180", next);
+            },
+            { signal }
+        );
+
+        resetBtn?.addEventListener(
+            "click",
+            () => {
+                searchInput.value = "";
+                query = "";
+                activeTag = "ALL";
+                updateTagStyles();
+                applyFilter();
+            },
+            { signal }
+        );
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupBlogFilter, { once: true });
+    } else {
+        setupBlogFilter();
+    }
+    document.addEventListener("astro:page-load", setupBlogFilter);
+</script>

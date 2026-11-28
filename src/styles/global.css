@@ -1,91 +1,450 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* 类名驱动暗黑模式（兼容 html.dark 切换） */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* === Sakuga VFX 画廊级色板（容器轻盈通透，核心交互控件鲜明爆发） === */
+:root {
+  --sk-page: #f7f6fc;
+  --sk-card: #ffffff;
+  --sk-card-muted: #f4f2fc;
+  --sk-border-subtle: #e5e2f8;
+  --sk-border-hover: #b8b3ff;
+  --sk-ink: #1d1a4a;
+  --sk-dim: #6f6a9e;
+  --sk-soft: #b8b3ff;
+  --sk-pri: #6c63ec;
+  --sk-pri-ink: #1d1a4a;
+  --sk-acc: #ff5fa8;
+  --sk-track: #e6e3f9;
+  --sk-r: 14px;
+  --sk-bw: 2.6px;
+  --sk-sh: 4px 5px 0 var(--sk-soft);
+  --sk-btn-sh: 4px 5px 0 var(--sk-soft);
+  --sk-btn-line: var(--sk-ink);
+  --sk-alt-sh: 3px 4px 0 var(--sk-soft);
+  --sk-alt-line: var(--sk-ink);
+  --sk-tick: var(--sk-ink);
+  --sk-fill: var(--sk-acc);
+  --sk-on-pri: #ffffff;
+}
+
+html.dark {
+  --sk-page: #110e24;
+  --sk-card: #191533;
+  --sk-card-muted: #221d44;
+  --sk-border-subtle: #2e285c;
+  --sk-border-hover: #5c52b8;
+  --sk-ink: #f1f0ff;
+  --sk-dim: #9e98cf;
+  --sk-soft: #433a8f;
+  --sk-pri: #8f8df7;
+  --sk-pri-ink: #f1f0ff;
+  --sk-acc: #ff6eb4;
+  --sk-track: #2b2556;
+  --sk-sh: 4px 5px 0 var(--sk-soft);
+  --sk-btn-sh: 4px 5px 0 var(--sk-soft);
+  --sk-btn-line: var(--sk-ink);
+  --sk-alt-sh: 3px 4px 0 var(--sk-soft);
+  --sk-alt-line: var(--sk-ink);
+  --sk-tick: var(--sk-acc);
+  --sk-fill: var(--sk-acc);
+  --sk-on-pri: #110e24;
+}
+
+@theme {
+  --breakpoint-xs: 475px;
+
+  --color-anime-bg: #f7f6fc;
+  --color-anime-surface: #ffffff;
+  --color-anime-pink: #ff5fa8;
+  --color-anime-blue: #6c63ec;
+  --color-anime-indigo: #5a4fd8;
+  --color-anime-lavender: #b8b3ff;
+  --color-anime-yellow: #ffd166;
+  --color-anime-mint: #2dd4bf;
+  --color-anime-dark: #1d1a4a;
+  --color-anime-text: #1d1a4a;
+  --color-anime-muted: #6f6a9e;
+
+  --color-anime-dark-bg: #110e24;
+  --color-anime-dark-surface: #191533;
+  --color-anime-dark-elevated: #221d44;
+  --color-anime-dark-border: #2e285c;
+  --color-anime-dark-text: #f1f0ff;
+
+  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", "Noto Sans SC", system-ui, sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", Georgia, serif;
+  --font-body: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --animate-float: float 5s ease-in-out infinite;
+  --animate-fade-in-up: fade-in-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  --animate-spin-slow: spin 20s linear infinite;
+
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-7px);
+    }
+  }
+
+  @keyframes fade-in-up {
+    0% {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes scroll-marquee {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes blink-cursor {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+}
 
 @layer base {
   html {
-    @apply scroll-smooth antialiased font-sans;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-family: var(--font-sans);
+    min-height: 100%;
+    overflow-x: clip;
   }
 
   body {
-    /* 默认模式 (Light) */
-    @apply bg-anime-bg text-anime-text min-h-screen selection:bg-anime-pink selection:text-white transition-colors duration-500;
+    background-color: var(--sk-page);
+    color: var(--sk-ink);
+    min-height: 100dvh;
+    overflow-x: clip;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
-  /* 暗黑模式覆盖 (Dark) */
-  html.dark body {
-    @apply bg-anime-dark-bg text-anime-dark-text;
+  /* 永久锁定 Sakuga 特效画布为 fixed，防止 Astro ClientRouter 切页移除动态 style 后撑出页脚下方 800px+ 空白 */
+  canvas.sakuga-fx {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    pointer-events: none !important;
+    z-index: 2147483000 !important;
+  }
+
+  body::selection,
+  body *::selection {
+    background-color: rgba(255, 95, 168, 0.22);
+    color: var(--sk-ink);
   }
 }
 
 @layer components {
-
-  /* --- 卡片组件 --- */
-  .card-comic {
-    /* Light: 白底、深蓝边框、深蓝阴影 */
-    @apply bg-white border-2 border-anime-dark shadow-comic hover:shadow-comic-hover hover:-translate-y-1 transition-all duration-200 rounded-xl;
-  }
-
-  /* Dark: 深灰底、灰边框、黑阴影 */
-  .dark .card-comic {
-    @apply bg-anime-dark-surface border-anime-dark-border shadow-dark-comic;
-  }
-
-  /* --- 玻璃拟态 --- */
-  .glass {
-    @apply bg-white/70 backdrop-blur-md border-b-2 border-anime-dark/10;
-  }
-
-  .dark .glass {
-    @apply bg-anime-dark-bg/80 border-white/5;
-  }
-
   .container-custom {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+    width: 100%;
+    max-width: 75rem;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
   }
 
-  /* ---Buttons --- */
-  .btn-comic {
-    @apply inline-flex items-center justify-center px-6 py-2 rounded-lg font-display font-bold border-2 border-anime-dark shadow-comic active:translate-y-0.5 active:shadow-none transition-all duration-100;
+  @media (min-width: 640px) {
+    .container-custom {
+      padding-left: 1.75rem;
+      padding-right: 1.75rem;
+    }
   }
 
-  .dark .btn-comic {
-    @apply border-anime-dark-border shadow-none bg-anime-dark-surface text-anime-dark-text;
+  @media (min-width: 1024px) {
+    .container-custom {
+      padding-left: 2.25rem;
+      padding-right: 2.25rem;
+    }
   }
 
-  .dark .btn-comic:hover {
-    @apply bg-gray-700;
+  /* === 统一 Sakuga 画廊轻盈卡片：极简柔紫细边 + 细腻投影，不和内部交互控件抢戏 === */
+  .card-art,
+  .card-sk,
+  .card-sk-ink {
+    background-color: var(--sk-card);
+    border: 1.5px solid var(--sk-border-subtle);
+    border-radius: 1.35rem;
+    box-shadow: 0 8px 28px -14px rgba(90, 79, 216, 0.14), 0 1px 2px rgba(29, 26, 74, 0.03);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.22s ease,
+      box-shadow 0.22s ease,
+      background-color 0.25s ease;
   }
 
-  /* Primary Button (粉色) */
-  .btn-primary {
-    @apply btn-comic bg-anime-pink text-white hover:bg-anime-pink/90;
+  .dark .card-art,
+  .dark .card-sk,
+  .dark .card-sk-ink {
+    box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.55);
   }
 
-  .dark .btn-primary {
-    @apply bg-anime-pink border-anime-pink text-white shadow-lg shadow-anime-pink/20;
+  /* 仅可交互卡片在悬停时优雅浮起并显现薰衣草边影 */
+  a.card-sk:hover,
+  article.card-sk:hover,
+  .card-sk-hover:hover {
+    border-color: var(--sk-border-hover);
+    box-shadow: 0 14px 32px -14px rgba(108, 99, 236, 0.22), 4px 5px 0 0 var(--sk-soft);
+    transform: translateY(-3px);
   }
 
-  /* Secondary Button (白色) */
-  .btn-secondary {
-    @apply btn-comic bg-white text-anime-dark hover:bg-anime-yellow;
+  /* 顶部导航栏：极轻纸面 */
+  .nav-sk {
+    background-color: color-mix(in srgb, var(--sk-card) 88%, transparent);
+    backdrop-filter: blur(16px);
+    border-bottom: 1.5px solid var(--sk-border-subtle);
   }
 
-  .dark .btn-secondary {
-    @apply bg-anime-dark-surface text-white hover:bg-gray-700 hover:text-anime-yellow;
+  /* 精致小角标（告别粗黑重框） */
+  .badge-art,
+  .badge-sk {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.85rem;
+    border-radius: 9999px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background-color: var(--sk-card);
+    border: 1.5px solid var(--sk-border-subtle);
+    color: var(--sk-pri);
+    box-shadow: 0 4px 12px -6px rgba(108, 99, 236, 0.25);
   }
 
-  /* --- Animations --- */
-  @keyframes scroll {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(-100%); }
+  /* 轻量链接按钮 */
+  .btn-sk {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.6rem 1.25rem;
+    border-radius: 0.9rem;
+    border: 1.5px solid var(--sk-border-subtle);
+    background-color: var(--sk-card);
+    color: var(--sk-ink);
+    font-weight: 700;
+    font-size: 0.88rem;
+    box-shadow: 0 4px 12px -6px rgba(29, 26, 74, 0.12);
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+    cursor: pointer;
   }
 
-  /* Linear Mask for Marquee fade effect */
+  .btn-sk:hover {
+    border-color: var(--sk-ink);
+    box-shadow: 3px 4px 0 0 var(--sk-soft);
+    transform: translateY(-2px);
+  }
+
+  .btn-sk-accent {
+    background-color: var(--sk-acc);
+    color: #ffffff;
+    border-color: var(--sk-acc);
+    box-shadow: 0 8px 18px -6px rgba(255, 95, 168, 0.45);
+  }
+
+  .btn-sk-accent:hover {
+    border-color: var(--sk-ink);
+    box-shadow: 3px 4px 0 0 var(--sk-soft);
+  }
+
+  /* === Sakuga 原生 Web Component 精致尺寸调优（清爽不笨重） === */
+  sakuga-button.sk-btn-sm::part(button) {
+    padding: 8px 18px;
+    font-size: 13.5px;
+    font-style: normal;
+    font-weight: 700;
+    border-width: 2.2px;
+    border-radius: 12px;
+    box-shadow: 3px 4px 0 var(--sk-soft);
+  }
+
+  sakuga-button.sk-btn-md::part(button) {
+    padding: 11px 24px;
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 800;
+    border-width: 2.5px;
+    border-radius: 14px;
+    box-shadow: 4px 5px 0 var(--sk-soft);
+  }
+
+  sakuga-input.sk-input-full {
+    display: block;
+    width: 100%;
+    --sk-input-width: 100%;
+  }
+
+  sakuga-input.sk-input-full::part(input) {
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    border-width: 1.8px;
+    border-color: var(--sk-border-hover);
+    border-radius: 12px;
+    box-shadow: 2px 3px 0 color-mix(in srgb, var(--sk-soft) 55%, transparent);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  sakuga-input.sk-input-full::part(input):focus {
+    border-color: var(--sk-ink);
+    box-shadow: 3px 4px 0 var(--sk-soft);
+  }
+
+  sakuga-tabs.sk-tabs-compact::part(tabs) {
+    border-width: 2.2px;
+    box-shadow: 3px 4px 0 var(--sk-soft);
+  }
+
+  sakuga-tabs.sk-tabs-compact::part(tab) {
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  sakuga-progress.sk-progress-wide {
+    --sk-progress-width: 100%;
+  }
+
+  sakuga-progress.sk-progress-compact::part(progress) {
+    padding-top: 44px;
+  }
+
+  sakuga-progress.sk-progress-compact::part(bar) {
+    height: 26px;
+    border-width: 2.8px;
+    border-radius: 9999px;
+  }
+
+  sakuga-progress.sk-progress-compact::part(label) {
+    margin-top: 34px;
+    font-size: 15px;
+    padding: 2px 10px 3px;
+    border-width: 2px;
+    box-shadow: 3px 3px 0 var(--sk-fill);
+  }
+
+  sakuga-checkbox.sk-check-sm::part(box) {
+    width: 24px;
+    height: 24px;
+    border-width: 2.2px;
+    box-shadow: 2px 3px 0 var(--sk-soft);
+    border-radius: 7px;
+  }
+
+  /* 极淡日系网格纸面背景 */
+  .bg-sakuga-dots {
+    background-image: radial-gradient(color-mix(in srgb, var(--sk-soft) 42%, transparent) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+
   .mask-linear-fade {
-    /* mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent); */
-    /* 既然只要能看见中间就行，两端淡出 */
-    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-            mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  }
+
+  .animate-marquee-track {
+    display: inline-block;
+    animation: scroll-marquee 12s linear infinite;
+  }
+
+  .animate-cursor {
+    animation: blink-cursor 1.05s step-end infinite;
+  }
+
+  .animate-comic-pop {
+    animation: comic-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    transform-origin: left bottom;
+  }
+
+  @keyframes comic-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.76) translate(-6px, 8px) rotate(-3deg);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(1.04) translate(0, -1px) rotate(0.6deg);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translate(0, 0) rotate(0deg);
+    }
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--sk-soft);
+    border-radius: 9999px;
+  }
+
+  /* 代码块精致风格 */
+  .prose pre {
+    position: relative;
+    border: 1.5px solid var(--sk-border-subtle);
+    border-radius: 1rem;
+    box-shadow: 0 10px 24px -12px rgba(29, 26, 74, 0.22);
+  }
+
+  .code-copy-btn {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.65rem;
+    padding: 0.26rem 0.68rem;
+    border-radius: 0.55rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    background: rgba(255, 255, 255, 0.14);
+    color: #f1f0ff;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .code-copy-btn:hover {
+    background: var(--sk-acc);
+    border-color: var(--sk-acc);
+    color: #ffffff;
+  }
+
+  .code-copy-btn.copied {
+    background: var(--sk-pri);
+    border-color: var(--sk-pri);
+    color: #ffffff;
   }
 }

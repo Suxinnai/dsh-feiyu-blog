@@ -1,90 +1,110 @@
 ---
-import { Calendar, Tag, ArrowRight } from "lucide-react";
-import type { CollectionEntry } from "astro:content";
+import { Calendar, Clock, ArrowUpRight, Layers } from "lucide-react";
+import { formatDateCN, getReadingStats, type BlogPost } from "../lib/posts";
 
 interface Props {
-    post: CollectionEntry<"blog">;
+    post: BlogPost;
 }
 
 const { post } = Astro.props;
-const formattedDate = post.data.pubDate.toLocaleDateString("zh-CN", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-});
+const formattedDate = formatDateCN(post.data.pubDate);
+const { minutes } = getReadingStats(post.body);
+const postHref = `/blog/${post.id}/`;
 ---
 
-<article
-    class="group relative flex flex-col bg-white dark:bg-[#1e1e1e] border-2 border-anime-dark dark:border-white/10 rounded-xl overflow-hidden shadow-comic dark:shadow-none hover:shadow-comic-hover hover:-translate-y-1 transition-all duration-300"
->
-    <!-- 图片区域链接到全文 -->
+<article class="card-sk group relative flex flex-col overflow-hidden h-full">
+    <!-- 封面图 -->
     <a
-        href={`/blog/${post.slug}/`}
-        class="relative aspect-[16/10] overflow-hidden border-b-2 border-anime-dark dark:border-white/5 block"
+        href={postHref}
+        class="relative aspect-[16/10] overflow-hidden block bg-[var(--sk-card-muted)]"
     >
-        <div
-            class="absolute inset-0 bg-anime-dark/0 group-hover:bg-anime-dark/10 transition-colors z-10"
-        >
-        </div>
         <img
             src={post.data.coverImage}
             alt={post.data.title}
-            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            loading="lazy"
+            class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
+
+        <!-- 轻盈标签 -->
+        <div
+            class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none"
+        >
+            {
+                post.data.series ? (
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--sk-pri)]/92 backdrop-blur-sm text-white text-[11px] font-semibold rounded-full shadow-xs">
+                        <Layers className="w-3 h-3" />
+                        <span>{post.data.series}</span>
+                    </span>
+                ) : (
+                    <span />
+                )
+            }
+
+            {
+                post.data.tags[0] && (
+                    <span class="px-2.5 py-1 bg-[var(--sk-card)]/90 backdrop-blur-sm text-[var(--sk-ink)] text-[11px] font-semibold rounded-full border border-[var(--sk-border-subtle)] shadow-xs">
+                        #{post.data.tags[0]}
+                    </span>
+                )
+            }
+        </div>
     </a>
 
-    <!-- 标签浮动层 (绝对定位但允许点击) -->
-    <div class="absolute top-3 right-3 z-20 flex gap-2 pointer-events-auto">
-        {
-            post.data.tags.slice(0, 1).map((tag) => (
-                <a
-                    href={`/tags/${tag}`}
-                    class="px-3 py-1 bg-anime-yellow text-anime-dark border border-anime-dark text-xs font-display font-bold shadow-comic-sm -rotate-2 hover:rotate-0 hover:scale-110 transition-transform cursor-pointer relative z-30"
-                >
-                    #{tag}
-                </a>
-            ))
-        }
-    </div>
-
-    <div
-        class="p-5 flex flex-col flex-grow relative bg-white dark:bg-[#1e1e1e] transition-colors duration-300"
-    >
-        <!-- 装饰性半调背景 -->
+    <!-- 正文区 -->
+    <div class="p-5 sm:p-6 flex flex-col flex-grow relative">
         <div
-            class="absolute top-0 right-0 w-16 h-16 opacity-10 dark:opacity-5 pointer-events-none"
-            style="background-image: radial-gradient(#2B2D42 1px, transparent 1px); background-size: 4px 4px;"
+            class="flex items-center gap-2.5 text-xs text-[var(--sk-dim)] font-mono font-bold mb-3"
         >
+            <span class="inline-flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
+                <time datetime={post.data.pubDate.toISOString()}>
+                    {formattedDate}
+                </time>
+            </span>
+            <span class="opacity-40">/</span>
+            <span class="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                {minutes} min
+            </span>
         </div>
 
-        <div
-            class="flex items-center gap-2 text-xs text-anime-dark/60 dark:text-gray-400 font-bold mb-3"
-        >
-            <Calendar className="w-3.5 h-3.5" />
-            <time>{formattedDate}</time>
-        </div>
-
-        <!-- 标题链接到全文 -->
-        <a href={`/blog/${post.slug}/`}>
+        <a href={postHref} class="block">
             <h3
-                class="text-xl font-display text-anime-dark dark:text-white font-bold leading-tight mb-3 line-clamp-2 group-hover:text-anime-pink transition-colors"
+                class="text-lg sm:text-xl font-black text-[var(--sk-ink)] leading-snug mb-2.5 line-clamp-2 group-hover:text-[var(--sk-pri)] transition-colors"
             >
                 {post.data.title}
             </h3>
         </a>
 
         <p
-            class="text-anime-dark/70 dark:text-gray-400 text-sm line-clamp-2 mb-4 flex-grow font-body"
+            class="text-[var(--sk-dim)] text-sm line-clamp-2 mb-5 flex-grow leading-relaxed font-medium"
         >
             {post.data.description}
         </p>
 
-        <div class="mt-auto flex items-center justify-end">
+        <div
+            class="mt-auto pt-3.5 border-t-2 border-dashed border-[var(--sk-border-subtle)] flex items-center justify-between gap-2"
+        >
+            <div class="flex flex-wrap gap-1.5 overflow-hidden max-h-6">
+                {
+                    post.data.tags.slice(0, 3).map((tag) => (
+                        <a
+                            href={`/tags/${encodeURIComponent(tag)}`}
+                            class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--sk-card-muted)] text-[var(--sk-dim)] hover:text-[var(--sk-acc)] transition-colors"
+                        >
+                            #{tag}
+                        </a>
+                    ))
+                }
+            </div>
             <a
-                href={`/blog/${post.slug}/`}
-                class="inline-flex items-center text-sm font-bold text-anime-blue dark:text-anime-blue group-hover:underline decoration-2 underline-offset-4"
+                href={postHref}
+                class="inline-flex items-center gap-1 text-xs font-mono font-black text-[var(--sk-pri)] group-hover:text-[var(--sk-acc)] transition-colors flex-shrink-0"
             >
-                READ MORE <ArrowRight className="ml-1 w-4 h-4" />
+                READ
+                <ArrowUpRight
+                    className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+                />
             </a>
         </div>
     </div>

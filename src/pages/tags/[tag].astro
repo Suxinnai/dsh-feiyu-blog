@@ -1,20 +1,18 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import BlogCard from "../../components/BlogCard.astro";
-import { getCollection } from "astro:content";
+import { getPublishedPosts, type BlogPost } from "../../lib/posts";
 import { Tag as TagIcon, ArrowLeft } from "lucide-react";
 
 export const prerender = true;
 
 export async function getStaticPaths() {
-    const allPosts = await getCollection("blog");
-    const uniqueTags = [
-        ...new Set(allPosts.map((post) => post.data.tags).flat()),
-    ];
+    const allPosts = await getPublishedPosts();
+    const uniqueTags = [...new Set(allPosts.flatMap((post) => post.data.tags))];
 
     return uniqueTags.map((tag) => {
         const filteredPosts = allPosts.filter((post) =>
-            post.data.tags.includes(tag),
+            post.data.tags.includes(tag)
         );
         return {
             params: { tag },
@@ -23,39 +21,41 @@ export async function getStaticPaths() {
     });
 }
 
+interface Props {
+    posts: BlogPost[];
+}
+
 const { tag } = Astro.params;
 const { posts } = Astro.props;
 ---
 
-<BaseLayout title={`Tag: ${tag}`} description={`Posts tagged with ${tag}`}>
-    <section class="container-custom py-20">
+<BaseLayout title={`标签: #${tag}`} description={`包含标签 #${tag} 的所有文章`}>
+    <section class="container-custom py-10 md:py-16">
         <div class="mb-12">
             <a
                 href="/blog"
-                class="inline-flex items-center text-sm font-bold text-anime-dark/60 hover:text-anime-pink mb-6 transition-colors"
+                class="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--sk-dim)] hover:text-[var(--sk-ink)] mb-6 transition-colors group"
             >
-                <ArrowLeft className="w-4 h-4 mr-1" /> Back to Blog
+                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                返回日志列表
             </a>
 
             <div class="flex items-center gap-4">
-                <div
-                    class="w-16 h-16 bg-anime-yellow border-2 border-anime-dark rounded-full flex items-center justify-center shadow-comic animate-bounce-slow"
-                >
-                    <TagIcon className="w-8 h-8 text-anime-dark" />
+                <div class="w-14 h-14 rounded-2xl bg-[var(--sk-acc)] border-[2.6px] border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] flex items-center justify-center text-white">
+                    <TagIcon className="w-7 h-7" />
                 </div>
                 <div>
-                    <h1 class="text-4xl font-display font-bold text-anime-dark">
+                    <h1 class="text-3xl md:text-4xl font-display font-black italic text-[var(--sk-ink)]">
                         #{tag}
                     </h1>
-                    <p class="text-anime-dark/60 font-bold">
-                        {posts.length}
-                        {posts.length === 1 ? "Post" : "Posts"} Found
+                    <p class="text-[var(--sk-dim)] font-mono font-bold text-xs mt-1">
+                        {posts.length} STORIES FOUND
                     </p>
                 </div>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
             {posts.map((post) => <BlogCard post={post} />)}
         </div>
     </section>

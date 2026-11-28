@@ -1,374 +1,467 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import BlogCard from "../components/BlogCard.astro";
-import DigitalTwin from "../components/DigitalTwinReact.jsx"; // Use React version
-import { getCollection } from "astro:content";
-import { ArrowRight, Sparkles, Gamepad2, Trophy } from "lucide-react";
-import { getActiveRoadmap } from "../data/roadmaps/index";
+import DigitalTwin from "../components/DigitalTwinReact";
+import {
+    ArrowRight,
+    ArrowUpRight,
+    Sparkles,
+    Compass,
+    Tv,
+    Star,
+    BookOpen,
+    MessageSquare,
+    Layers,
+} from "lucide-react";
+import { getActiveRoadmap, roadmaps } from "../data/roadmaps/index";
+import { animeList } from "../data/anime";
+import { getPublishedPosts } from "../lib/posts";
+import { SITE } from "../data/site";
 
 const roadmapData = getActiveRoadmap();
 
-// Calculate progress for homepage widget
+// 与路线图详情页保持统一：按主线任务项统计，避免数字不一致
 let totalItems = 0;
 let completedItems = 0;
+const upcomingTasks: string[] = [];
 roadmapData.sections.forEach((section) => {
     section.items.forEach((item) => {
         totalItems++;
-        if (item.completed) completedItems++;
-        if (item.children) {
-            item.children.forEach((child) => {
-                totalItems++;
-                if (child.completed) completedItems++;
-            });
+        if (item.completed) {
+            completedItems++;
+        } else if (upcomingTasks.length < 2) {
+            upcomingTasks.push(item.text);
         }
     });
 });
-const progressPercent = Math.round((completedItems / totalItems) * 100);
+const progressRatio = totalItems > 0 ? completedItems / totalItems : 0;
+const progressPercent = Math.round(progressRatio * 100);
+const activeSectionTitle =
+    roadmapData.sections.find((s) => s.items.some((i) => !i.completed))?.title ||
+    roadmapData.sections[0]?.title ||
+    "主线修炼";
 
-// Get latest 3 posts
-const posts = (await getCollection("blog"))
-    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-    .slice(0, 3);
+const allPosts = await getPublishedPosts();
+const latestPosts = allPosts.slice(0, 3);
+const seriesCount = new Set(
+    allPosts.map((p) => p.data.series).filter(Boolean)
+).size;
+const watchingAnime =
+    animeList.find((a) => a.status === "watching") || animeList[0];
+const watchingPct = Math.round(
+    (watchingAnime.progress / watchingAnime.totalEpisodes) * 100
+);
 ---
 
-<BaseLayout
-    title="Suxinnaiの异世界"
-    description="Suxinnai 的数字异世界 - 记录代码、设计与生活的冒险"
->
+<BaseLayout title={SITE.title} description={SITE.description}>
     <!-- Hero Section -->
-    <section
-        class="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-20"
-    >
-        <!-- Background Grid -->
-        <div class="absolute inset-0 z-0">
-            <div
-                class="absolute inset-0 bg-white dark:bg-[#121212] transition-colors duration-500"
-            >
-            </div>
-            <div
-                class="absolute inset-0 opacity-[0.03]"
-                style="background-image: radial-gradient(#000 1px, transparent 1px); background-size: 30px 30px;"
-            >
-            </div>
-        </div>
-
+    <section class="relative pt-8 pb-16 lg:pt-12 lg:pb-20">
         <div
-            class="container-custom relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center"
+            class="container-custom relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center"
         >
-            <!-- Left: Text Content -->
-            <div class="space-y-8 animate-fade-in-up">
-                <!-- Badge -->
-                <div
-                    class="inline-flex items-center gap-2 px-4 py-2 bg-anime-yellow border-2 border-anime-dark rounded-full shadow-comic-sm transform hover:-rotate-2 transition-transform cursor-default"
-                >
-                    <Gamepad2 className="w-4 h-4 text-anime-dark" />
-                    <span
-                        class="font-display font-bold text-xs uppercase tracking-widest text-anime-dark"
-                        >Mission Start!</span
-                    >
-                </div>
-
-                <h1
-                    class="text-5xl sm:text-7xl lg:text-8xl font-display font-black leading-[0.9] text-anime-dark dark:text-white tracking-tighter"
-                >
-                    Coding <br />
-                    <span class="text-anime-blue relative inline-block">
-                        Adventure
-                        <Sparkles
-                            className="absolute -top-4 -right-6 sm:-top-6 sm:-right-8 w-8 h-8 sm:w-12 sm:h-12 text-anime-yellow animate-bounce-slow"
-                        />
-                        <svg
-                            class="absolute w-full h-2 sm:h-3 -bottom-1 sm:-bottom-2 left-0 text-anime-pink"
-                            viewBox="0 0 100 10"
-                            preserveAspectRatio="none"
-                        >
-                            <path
-                                d="M0 5 Q 50 10 100 5"
-                                stroke="currentColor"
-                                stroke-width="8"
-                                fill="none"></path>
-                        </svg>
+            <!-- Left: Editorial Sakuga Hero -->
+            <div class="lg:col-span-7 space-y-6 animate-fade-in-up">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="badge-sk">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[var(--sk-acc)]"></span>
+                        ARCHIVE 01 // SAKUGA EDITION
                     </span>
-                </h1>
+                    <span class="text-xs font-mono text-[var(--sk-dim)] hidden sm:inline">
+                        コードと日常の小さな冒険
+                    </span>
+                </div>
 
-                <p
-                    class="text-xl text-anime-dark/70 dark:text-gray-400 max-w-lg font-medium leading-relaxed"
-                >
-                    欢迎来到我的数字异世界。这里记录了关于<span
-                        class="font-bold text-anime-pink border-b-2 border-anime-pink/30"
-                        >代码</span
-                    >、<span
-                        class="font-bold text-anime-blue border-b-2 border-anime-blue/30"
-                        >设计</span
-                    >与生活的<strong class="text-anime-dark dark:text-white"
-                        >主线任务</strong
-                    >攻略。
-                </p>
-
-                <!-- System Notice (Typewriter Style) -->
-                <div
-                    class="w-full max-w-md bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg p-3 flex items-center gap-3 overflow-hidden group hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
-                >
-                    <div
-                        class="flex-shrink-0 w-2 h-2 bg-green-500 rounded-full animate-pulse"
+                <div class="space-y-4">
+                    <h1
+                        class="text-5xl sm:text-6xl xl:text-7xl font-display font-black italic leading-[1.02] tracking-tight text-[var(--sk-ink)]"
                     >
-                    </div>
-                    <div class="flex-grow overflow-hidden relative h-5">
-                        <span
-                            class="block text-xs font-mono text-anime-dark/70 dark:text-gray-300 whitespace-nowrap overflow-hidden border-r-2 border-anime-dark/50 animate-typing"
-                        >
-                            [System] User connected. Adventure awaits!
+                        Coding
+                        <span class="block text-[var(--sk-pri)] relative w-fit">
+                            Adventure
+                            <span
+                                class="block h-2 w-full bg-[var(--sk-acc)] rounded-full mt-1.5"
+                            ></span>
                         </span>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap gap-4 pt-4">
-                    <a
-                        href="/blog"
-                        class="px-8 py-4 bg-anime-pink text-white font-display font-bold text-lg rounded-xl border-2 border-anime-dark shadow-comic hover:translate-y-[-4px] hover:shadow-comic-hover transition-all flex items-center gap-2 group"
-                    >
-                        开始阅读
-                        <ArrowRight
-                            className="w-5 h-5 group-hover:translate-x-1 transition-transform"
-                        />
-                    </a>
-                    <a
-                        href="/about"
-                        class="px-8 py-4 bg-white dark:bg-transparent text-anime-dark dark:text-white font-display font-bold text-lg rounded-xl border-2 border-anime-dark dark:border-white/20 shadow-comic dark:shadow-none hover:bg-gray-50 dark:hover:bg-white/5 transition-all"
-                    >
-                        角色属性
-                    </a>
-                </div>
-            </div>
-
-            <!-- Right: Digital Twin Component -->
-            <div
-                class="relative z-10 lg:h-[600px] flex items-center justify-center"
-            >
-                <!-- The Digital Twin Component -->
-                <div
-                    class="w-full max-w-md transform hover:scale-[1.02] transition-transform duration-500"
-                >
-                    <DigitalTwin client:load />
-                </div>
-
-                <!-- Decorative Elements behind -->
-                <div
-                    class="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-tr from-anime-blue/20 to-anime-pink/20 blur-3xl rounded-full opacity-50 animate-pulse-slow"
-                >
-                </div>
-            </div>
-        </div>
-
-        <!-- Wave Divider -->
-        <div
-            class="absolute bottom-0 left-0 w-full leading-[0] z-10 text-white dark:text-[#121212]"
-        >
-            <svg
-                data-name="Layer 1"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 1200 120"
-                preserveAspectRatio="none"
-                class="relative block h-[60px] w-full fill-current"
-            >
-                <path
-                    d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"
-                ></path>
-            </svg>
-        </div>
-    </section>
-
-    <!-- Learning Path Section -->
-    <section
-        class="py-16 pt-24 bg-white dark:bg-[#121212] relative overflow-hidden"
-    >
-        <div class="container-custom">
-            <div
-                class="card-comic p-8 md:p-10 bg-white/40 dark:bg-white/5 backdrop-blur-md border-dashed border-2 border-anime-blue/20 flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12 relative z-10 overflow-hidden group hover:border-anime-blue/40 transition-colors duration-500"
-            >
-                <!-- Radiant Background behind card -->
-                <div
-                    class="absolute inset-0 bg-gradient-to-br from-anime-blue/5 via-transparent to-anime-pink/5 opacity-50 group-hover:opacity-100 transition-opacity duration-500"
-                >
-                </div>
-
-                <div
-                    class="space-y-4 text-center md:text-left relative z-10 max-w-xl"
-                >
-                    <h2
-                        class="text-3xl md:text-4xl font-display text-anime-dark dark:text-white flex items-center justify-center md:justify-start gap-3"
-                    >
-                        <span
-                            class="w-10 h-10 bg-anime-yellow rounded-xl flex items-center justify-center text-anime-dark shadow-sm rotate-3 group-hover:rotate-12 transition-transform duration-300"
-                        >
-                            <Sparkles className="w-6 h-6" />
-                        </span>
-                        当前修炼路线
-                    </h2>
+                    </h1>
                     <p
-                        class="text-lg text-anime-dark/70 dark:text-gray-300 italic font-medium leading-relaxed"
+                        class="text-base sm:text-lg font-serif text-[var(--sk-dim)] max-w-xl leading-relaxed"
                     >
-                        <span class="text-anime-pink font-bold"
-                            >" {roadmapData.title} "</span
-                        >
-                        <br />
-                        <span class="text-sm opacity-80"
-                            >正在攻克主线任务，向着成为 Legend 进发！</span
-                        >
+                        欢迎来到主人 <strong class="font-sans font-bold text-[var(--sk-ink)]">Suxinnai</strong> 的数字异世界，冒险者——
+                        住在飞牛 NAS 里的博客管理员 <a href="/dafeiyu" class="font-sans font-bold text-[var(--sk-pri)] hover:underline underline-offset-4">大肥鱼</a>（才不是鱼！）正一边吃白米饭、一边帮你照料这里的<span class="font-semibold text-[var(--sk-acc)]">代码</span>、<span class="font-semibold text-[var(--sk-pri)]">番剧</span>与日常微光。
                     </p>
                 </div>
 
+                <!-- Light System Signal Bar -->
                 <div
-                    class="w-full md:w-auto flex-grow max-w-sm ml-auto relative z-10"
+                    class="inline-flex items-center gap-3 max-w-full px-4 py-2.5 rounded-xl bg-[var(--sk-card)] border-[1.5px] border-[var(--sk-border-subtle)] shadow-xs"
                 >
-                    <div
-                        class="bg-white/50 dark:bg-black/20 rounded-2xl p-6 border border-white/50 dark:border-white/5 shadow-sm"
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
+                    <p class="text-xs font-mono font-medium text-[var(--sk-dim)] truncate">
+                        <span class="text-[var(--sk-pri)] font-bold">[大肥鱼 · DSH]</span>
+                        {" "}已从飞牛 NAS 接入值班，欢迎冒险者！（不许说我胖！）
+                        <span class="inline-block w-[2px] h-3.5 bg-[var(--sk-acc)] align-middle ml-1 animate-cursor"></span>
+                    </p>
+                </div>
+
+                <!-- Hero Sakuga CTA Buttons (Hero Focal Point!) -->
+                <div class="flex flex-wrap items-center gap-4 pt-2">
+                    <sakuga-button
+                        id="hero-start-btn"
+                        class="sk-btn-md"
+                        data-href="/blog"
                     >
-                        <div class="flex justify-between items-end mb-3">
-                            <span
-                                class="font-display text-anime-blue text-sm tracking-widest font-bold"
-                                >EXP GAINED</span
-                            >
-                            <div class="flex items-baseline gap-1">
-                                <span
-                                    class="font-display text-3xl text-anime-dark dark:text-white"
-                                    >{progressPercent}</span
-                                >
-                                <span class="text-xs font-bold text-anime-pink"
-                                    >%</span
-                                >
+                        开始探索日志 →
+                    </sakuga-button>
+                    <sakuga-button
+                        id="hero-about-btn"
+                        variant="secondary"
+                        class="sk-btn-md"
+                        data-href="/dafeiyu"
+                    >
+                        大肥鱼日常 & 漫画
+                    </sakuga-button>
+                </div>
+            </div>
+
+            <!-- Right: Sakuga Standee Digital Twin -->
+            <div class="lg:col-span-5 flex justify-center lg:justify-end">
+                <div class="w-full max-w-[380px]">
+                    <DigitalTwin client:load />
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bento Overview Section (Unified Card Weight, Zero Empty Holes!) -->
+    <section class="py-10 relative">
+        <div class="container-custom">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <span class="font-mono text-xs font-bold tracking-[0.2em] text-[var(--sk-pri)] uppercase">
+                        01 // OVERVIEW
+                    </span>
+                    <span class="h-px w-10 bg-[var(--sk-border-hover)]"></span>
+                </div>
+                <span class="text-[11px] font-mono font-semibold text-[var(--sk-dim)] tracking-wider">
+                    BENTO ARCHIVE
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <!-- Card 1: Current Quest (7 cols, Balanced Stage Box) -->
+                <div
+                    class="lg:col-span-7 card-sk p-6 sm:p-7 flex flex-col justify-between gap-5"
+                >
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="min-w-0">
+                            <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-[var(--sk-pri)] uppercase tracking-wider mb-1.5">
+                                <Compass className="w-3.5 h-3.5" />
+                                Current Quest
                             </div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-[var(--sk-ink)] leading-snug">
+                                {roadmapData.title}
+                            </h2>
+                            <p class="text-sm text-[var(--sk-dim)] mt-1">
+                                {roadmapData.description}
+                            </p>
                         </div>
 
-                        <!-- Animated Progress Bar -->
-                        <div
-                            class="h-4 bg-gray-100 dark:bg-white/10 rounded-full overflow-hidden p-0.5"
-                        >
+                        <span class="flex-shrink-0 px-3 py-1 rounded-full bg-[var(--sk-card-muted)] border border-[var(--sk-border-subtle)] font-mono text-xs font-bold text-[var(--sk-pri)]">
+                            {completedItems}/{totalItems}
+                        </span>
+                    </div>
+
+                    <!-- Refined Compact Quest Progress Stage -->
+                    <div class="rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)] p-4 sm:p-5 space-y-3.5">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="text-xs font-bold text-[var(--sk-ink)] truncate">
+                                当前阶段 · {activeSectionTitle}
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-[var(--sk-card)] border border-[var(--sk-border-hover)] font-mono text-xs font-extrabold text-[var(--sk-acc)] flex-shrink-0">
+                                {progressPercent}%
+                            </span>
+                        </div>
+
+                        <div class="h-3 w-full rounded-full bg-[var(--sk-track)] overflow-hidden p-0.5">
                             <div
-                                class="h-full rounded-full bg-gradient-to-r from-anime-blue to-anime-pink relative overflow-hidden"
-                                style={`width: ${progressPercent}%`}
-                            >
-                                <div
-                                    class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9InN0cmlwZXMiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTTAgNDBMNDAgMEgwTDQwIDQwIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjgiIGZpbGw9Im5vbmUiIG9wYWNpdHk9IjAuMiIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNzdHJpcGVzKSIvPjwvc3ZnPg==')] animate-[slide_1s_linear_infinite]"
-                                >
-                                </div>
-                            </div>
+                                class="h-full rounded-full bg-gradient-to-r from-[var(--sk-pri)] to-[var(--sk-acc)] transition-all duration-500"
+                                style={`width: ${Math.max(progressPercent, 6)}%`}
+                            ></div>
                         </div>
 
-                        <div class="mt-4 flex justify-between items-center">
-                            <span
-                                class="text-xs font-bold text-gray-400 uppercase"
-                                >{completedItems} / {totalItems} TASKS</span
+                        {upcomingTasks.length > 0 && (
+                            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                                <span class="text-[10px] font-mono font-bold text-[var(--sk-dim)] uppercase">
+                                    NEXT:
+                                </span>
+                                {upcomingTasks.map((task) => (
+                                    <span class="px-2.5 py-1 rounded-lg bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] text-[11px] font-medium text-[var(--sk-dim)] truncate max-w-[230px]">
+                                        {task}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs pt-0.5">
+                        <span class="font-mono text-[var(--sk-dim)]">
+                            已完成 {completedItems} / {totalItems} 个主线节点
+                        </span>
+                        <a
+                            href={`/learning/${roadmapData.id}`}
+                            class="inline-flex items-center gap-1 font-bold text-[var(--sk-acc)] hover:underline underline-offset-4"
+                        >
+                            继续修炼
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Card 2: Now Watching Anime (5 cols, Full-Height Balanced Magazine Card!) -->
+                <a
+                    href="/anime"
+                    class="lg:col-span-5 card-sk group p-5 sm:p-6 flex flex-col justify-between gap-5 relative overflow-hidden"
+                >
+                    <!-- Top: Poster + Meta Side-by-Side (No Awkward Vertical Gaps!) -->
+                    <div class="flex items-stretch gap-4 sm:gap-5">
+                        <div class="w-28 sm:w-32 aspect-[3/4] rounded-2xl overflow-hidden flex-shrink-0 border border-[var(--sk-border-subtle)] shadow-sm bg-[var(--sk-card-muted)]">
+                            <img
+                                src={watchingAnime.cover}
+                                alt={watchingAnime.title}
+                                loading="lazy"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                        </div>
+
+                        <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                            <div>
+                                <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-[var(--sk-acc)] uppercase tracking-wider mb-1.5">
+                                    <Tv className="w-3.5 h-3.5" />
+                                    Now Watching
+                                </div>
+                                <h3 class="text-lg sm:text-xl font-bold text-[var(--sk-ink)] line-clamp-1 group-hover:text-[var(--sk-pri)] transition-colors">
+                                    {watchingAnime.title}
+                                </h3>
+                                <p class="text-xs text-[var(--sk-dim)] mt-1.5 line-clamp-3 leading-relaxed">
+                                    {watchingAnime.description}
+                                </p>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5 mt-3">
+                                <span class="px-2 py-0.5 rounded-md bg-[var(--sk-card-muted)] text-[10px] font-mono font-bold text-[var(--sk-ink)]">
+                                    {watchingAnime.year}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-md bg-[var(--sk-card-muted)] text-[10px] font-semibold text-[var(--sk-dim)]">
+                                    {watchingAnime.studio}
+                                </span>
+                                {watchingAnime.genre.map((g) => (
+                                    <span class="px-2 py-0.5 rounded-md bg-[var(--sk-acc)]/10 text-[10px] font-semibold text-[var(--sk-acc)]">
+                                        #{g}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom: Clean Progress Footer -->
+                    <div class="p-3.5 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)] space-y-2">
+                        <div class="flex items-center justify-between text-xs font-mono">
+                            <span class="font-bold text-[var(--sk-ink)]">
+                                追番进度 · EP {watchingAnime.progress}/{watchingAnime.totalEpisodes}
+                            </span>
+                            <span class="inline-flex items-center gap-1 font-bold text-[var(--sk-acc)]">
+                                <Star className="w-3.5 h-3.5 fill-current" />
+                                {watchingAnime.rating}
+                            </span>
+                        </div>
+                        <div class="h-2 bg-[var(--sk-track)] rounded-full overflow-hidden">
+                            <div
+                                class="h-full rounded-full bg-gradient-to-r from-[var(--sk-pri)] to-[var(--sk-acc)]"
+                                style={`width: ${watchingPct}%`}
+                            ></div>
+                        </div>
+                    </div>
+                </a>
+
+                <!-- Card 3: Archive Stats (4 cols) -->
+                <div class="lg:col-span-4 card-sk p-5 grid grid-cols-2 gap-3">
+                    <a
+                        href="/blog"
+                        class="p-3.5 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-transparent hover:border-[var(--sk-border-hover)] transition-all"
+                    >
+                        <div class="text-2xl font-mono font-extrabold text-[var(--sk-ink)]">
+                            {String(allPosts.length).padStart(2, "0")}
+                        </div>
+                        <div class="text-xs font-semibold text-[var(--sk-dim)] mt-1 flex items-center gap-1">
+                            <BookOpen className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                            收录文章
+                        </div>
+                    </a>
+                    <a
+                        href="/anime"
+                        class="p-3.5 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-transparent hover:border-[var(--sk-border-hover)] transition-all"
+                    >
+                        <div class="text-2xl font-mono font-extrabold text-[var(--sk-ink)]">
+                            {String(animeList.length).padStart(2, "0")}
+                        </div>
+                        <div class="text-xs font-semibold text-[var(--sk-dim)] mt-1 flex items-center gap-1">
+                            <Tv className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
+                            追番档案
+                        </div>
+                    </a>
+                    <a
+                        href="/series"
+                        class="p-3.5 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-transparent hover:border-[var(--sk-border-hover)] transition-all"
+                    >
+                        <div class="text-2xl font-mono font-extrabold text-[var(--sk-ink)]">
+                            {String(seriesCount).padStart(2, "0")}
+                        </div>
+                        <div class="text-xs font-semibold text-[var(--sk-dim)] mt-1 flex items-center gap-1">
+                            <Layers className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                            专题连载
+                        </div>
+                    </a>
+                    <a
+                        href="/learning"
+                        class="p-3.5 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-transparent hover:border-[var(--sk-border-hover)] transition-all"
+                    >
+                        <div class="text-2xl font-mono font-extrabold text-[var(--sk-ink)]">
+                            {String(roadmaps.length).padStart(2, "0")}
+                        </div>
+                        <div class="text-xs font-semibold text-[var(--sk-dim)] mt-1 flex items-center gap-1">
+                            <Sparkles className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
+                            修炼路线
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Card 4: Tavern Quick Portal (8 cols, Full Chibi Mascot + Balanced Layout) -->
+                <div
+                    class="lg:col-span-8 card-sk p-5 sm:px-7 sm:py-6 flex flex-col sm:flex-row items-center gap-5 sm:gap-7 group/tavern"
+                >
+                    <!-- Full-Body Transparent Chibi Da Feiyu (No Frame, No Clipping!) -->
+                    <a
+                        href="/guestbook"
+                        title="和 Q 版大肥鱼一起去留言酒馆"
+                        class="flex-shrink-0 flex items-center justify-center"
+                    >
+                        <img
+                            src="/dafeiyu-chibi.png"
+                            alt="Q版管理员大肥鱼"
+                            loading="lazy"
+                            class="h-40 sm:h-44 w-auto object-contain drop-shadow-[0_10px_18px_rgba(29,26,74,0.16)] group-hover/tavern:-translate-y-1 transition-transform duration-300"
+                        />
+                    </a>
+
+                    <!-- Right Content Area -->
+                    <div class="flex-1 min-w-0 w-full flex flex-col justify-between gap-4">
+                        <div class="space-y-1.5 text-center sm:text-left">
+                            <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-[var(--sk-acc)] uppercase tracking-wider">
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                Traveler's Tavern
+                            </div>
+                            <h3 class="text-xl sm:text-2xl font-bold text-[var(--sk-ink)] leading-snug">
+                                在异世界酒馆留下你的足迹
+                            </h3>
+                            <p class="text-sm text-[var(--sk-dim)] leading-relaxed">
+                                支持游客登录与 QQ / 本地头像，管理员大肥鱼定时巡逻回复。
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-[var(--sk-dim)]">
+                            <span class="px-2.5 py-1 rounded-lg bg-[var(--sk-card-muted)] font-semibold">免注册游客登录</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-[var(--sk-card-muted)] font-semibold">QQ / 本地头像</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-[var(--sk-card-muted)] font-semibold text-[var(--sk-pri)]">大肥鱼定时回复</span>
+                        </div>
+
+                        <div class="pt-3 border-t border-[var(--sk-border-subtle)] flex flex-wrap items-center justify-center sm:justify-between gap-3">
+                            <sakuga-button
+                                id="home-tavern-btn"
+                                class="sk-btn-sm"
+                                data-href="/guestbook"
                             >
-                            <a
-                                href={`/learning/${roadmapData.id}`}
-                                class="text-xs font-bold text-anime-blue hover:text-anime-pink transition-colors flex items-center gap-1"
-                            >
-                                CONTINUE <ArrowRight className="w-3 h-3" />
-                            </a>
+                                前往留言酒馆
+                            </sakuga-button>
+
+                            <div class="flex items-center gap-4 text-xs font-mono font-bold">
+                                <a href="/dafeiyu" class="text-[var(--sk-pri)] hover:underline underline-offset-4">
+                                    每日漫画 →
+                                </a>
+                                <a href="/rss.xml" class="text-[var(--sk-dim)] hover:text-[var(--sk-acc)] transition-colors">
+                                    RSS 订阅
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-
-        <!-- 背景装饰 (Enhanced) -->
-        <div
-            class="absolute top-1/2 left-0 w-80 h-80 bg-anime-blue/10 rounded-full blur-[100px] -translate-y-1/2 -translate-x-1/2 pointer-events-none"
-        >
-        </div>
-        <div
-            class="absolute top-1/2 right-0 w-80 h-80 bg-anime-pink/10 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2 pointer-events-none"
-        >
-        </div>
-
-        <style>
-            @keyframes slide {
-                from {
-                    background-position: 0 0;
-                }
-                to {
-                    background-position: 40px 0;
-                }
-            }
-        </style>
     </section>
 
     <!-- Latest Posts Section -->
-    <section class="py-20 bg-gray-50 dark:bg-[#181818]">
+    <section class="py-12">
         <div class="container-custom">
-            <div class="flex items-end justify-between mb-12">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-9 gap-4">
                 <div>
-                    <h2
-                        class="text-4xl md:text-5xl font-display font-bold text-anime-dark dark:text-white mb-4 relative inline-block"
-                    >
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="font-mono text-xs font-bold tracking-[0.2em] text-[var(--sk-acc)] uppercase">
+                            02 // LATEST STORIES
+                        </span>
+                        <span class="h-px w-10 bg-[var(--sk-border-hover)]"></span>
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-display font-bold text-[var(--sk-ink)] tracking-tight">
                         最新回放
-                        <span
-                            class="absolute -bottom-2 left-0 w-full h-3 bg-anime-yellow/30 -z-10 skew-x-12"
-                        ></span>
                     </h2>
-                    <p class="text-anime-dark/60 dark:text-gray-400 max-w-xl">
-                        探索最新的冒险记录，获取编码技能点。
+                    <p class="text-[var(--sk-dim)] mt-1.5 text-sm sm:text-base">
+                        记录技术探索、设计思考与生活里的温柔瞬间。
                     </p>
                 </div>
+
                 <a
                     href="/blog"
-                    class="hidden md:flex items-center gap-2 font-bold text-anime-dark dark:text-white hover:text-anime-pink transition-colors group"
+                    class="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--sk-pri)] hover:text-[var(--sk-acc)] transition-colors group self-start sm:self-auto"
                 >
-                    查看全部文章
-                    <ArrowRight
-                        className="w-4 h-4 group-hover:translate-x-1 transition-transform"
-                    />
+                    查看全部 {allPosts.length} 篇文章
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </a>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {posts.map((post) => <BlogCard post={post} />)}
-            </div>
-
-            <div class="mt-12 text-center md:hidden">
-                <a
-                    href="/blog"
-                    class="inline-flex items-center gap-2 px-6 py-3 bg-white dark:bg-white/5 border-2 border-anime-dark dark:border-white/10 rounded-xl font-bold text-anime-dark dark:text-white shadow-comic-sm"
-                >
-                    查看全部文章
-                    <ArrowRight className="w-4 h-4" />
-                </a>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+                {latestPosts.map((post) => <BlogCard post={post} />)}
             </div>
         </div>
     </section>
 </BaseLayout>
 
-<style>
-    @keyframes typing {
-        from {
-            width: 0;
+<script>
+    function setupHomeSakuga() {
+        ["hero-start-btn", "hero-about-btn", "home-tavern-btn"].forEach((id) => {
+            const btn = document.getElementById(id);
+            if (!btn || btn.dataset.bound === "true") return;
+            btn.dataset.bound = "true";
+            btn.addEventListener("click", () => {
+                const href = btn.dataset.href;
+                if (href) {
+                    setTimeout(() => {
+                        window.location.href = href;
+                    }, 260);
+                }
+            });
+        });
+
+        const prog = document.getElementById("home-quest-progress") as
+            | (HTMLElement & { set?: (n: number) => void })
+            | null;
+        if (prog && typeof prog.set === "function") {
+            const target = Number(prog.dataset.target || "0.05");
+            setTimeout(() => prog.set?.(target), 220);
         }
-        to {
-            width: 100%;
-        }
-    }
-    .animate-typing {
-        width: 0;
-        animation: typing 3s steps(40, end) forwards;
-        animation-delay: 0.5s;
-        width: 100%; /* Fallback */
     }
 
-    @keyframes scroll-down {
-        0% {
-            opacity: 0;
-            transform: translateY(0);
-        }
-        50% {
-            opacity: 1;
-        }
-        100% {
-            opacity: 0;
-            transform: translateY(8px);
-        }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupHomeSakuga, { once: true });
+    } else {
+        setupHomeSakuga();
     }
-    .animate-scroll-down {
-        animation: scroll-down 1.5s infinite;
-    }
-</style>
+    document.addEventListener("astro:page-load", setupHomeSakuga);
+</script>

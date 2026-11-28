@@ -1,0 +1,34 @@
+{
+  "name": "dsh-feiyu-blog",
+  "version": "1.0.0",
+  "description": "连接 DeepSeek Harness (大肥鱼) 与个人博客 Suxinnai.World：实时同步大肥鱼 DSH/QQ 心情与日记，绑定主人 QQ 管理博客留言/公告，并赋予大肥鱼自主值班管理权限。",
+  "license": "MIT",
+  "author": "Suxinnai",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "dafeiyu",
+    "blog",
+    "qq"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

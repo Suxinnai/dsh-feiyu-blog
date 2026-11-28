@@ -1,7 +1,10 @@
 # build output
 dist/
+.vercel/
 # generated types
 .astro/
+# local comments storage
+data/
 
 # dependencies
 node_modules/
