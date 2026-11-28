@@ -13,55 +13,57 @@ import {
 } from "lucide-react";
 import {
     formatDateCN,
+    getPostBySlug,
     getPublishedPosts,
     getReadingStats,
     type BlogPost,
 } from "../../lib/posts";
+import { renderDynamicMarkdown } from "../../lib/markdown";
 
-export const prerender = true;
+export const prerender = false;
 
-export async function getStaticPaths() {
-    const posts = await getPublishedPosts();
-    return posts.map((post, index) => {
-        let prevPost: BlogPost | null = null;
-        let nextPost: BlogPost | null = null;
-
-        if (post.data.series) {
-            const seriesPosts = posts
-                .filter((p) => p.data.series === post.data.series)
-                .sort((a, b) => {
-                    const orderA = a.data.seriesOrder ?? Number.MAX_SAFE_INTEGER;
-                    const orderB = b.data.seriesOrder ?? Number.MAX_SAFE_INTEGER;
-                    if (orderA !== orderB) return orderA - orderB;
-                    return a.data.pubDate.valueOf() - b.data.pubDate.valueOf();
-                });
-            const sIdx = seriesPosts.findIndex((p) => p.id === post.id);
-            prevPost = sIdx > 0 ? seriesPosts[sIdx - 1] : null;
-            nextPost = sIdx < seriesPosts.length - 1 ? seriesPosts[sIdx + 1] : null;
-        } else {
-            prevPost = index < posts.length - 1 ? posts[index + 1] : null;
-            nextPost = index > 0 ? posts[index - 1] : null;
-        }
-
-        return {
-            params: { slug: post.id },
-            props: { post, prevPost, nextPost },
-        };
-    });
-}
-
-interface Props {
-    post: BlogPost;
-    prevPost: BlogPost | null;
-    nextPost: BlogPost | null;
-}
-
-const { post, prevPost, nextPost } = Astro.props;
+const rawSlug = Astro.params.slug || "";
+const post = await getPostBySlug(rawSlug);
 if (!post) {
     return Astro.redirect("/404");
 }
 
-const { Content, headings } = await render(post);
+const allPosts = await getPublishedPosts();
+let prevPost: BlogPost | null = null;
+let nextPost: BlogPost | null = null;
+
+if (post.data.series) {
+    const seriesPosts = allPosts
+        .filter((p) => p.data.series === post.data.series)
+        .sort((a, b) => {
+            const orderA = a.data.seriesOrder ?? Number.MAX_SAFE_INTEGER;
+            const orderB = b.data.seriesOrder ?? Number.MAX_SAFE_INTEGER;
+            if (orderA !== orderB) return orderA - orderB;
+            return a.data.pubDate.valueOf() - b.data.pubDate.valueOf();
+        });
+    const sIdx = seriesPosts.findIndex((p) => p.id === post.id);
+    prevPost = sIdx > 0 ? seriesPosts[sIdx - 1] : null;
+    nextPost = sIdx >= 0 && sIdx < seriesPosts.length - 1 ? seriesPosts[sIdx + 1] : null;
+} else {
+    const idx = allPosts.findIndex((p) => p.id === post.id);
+    prevPost = idx >= 0 && idx < allPosts.length - 1 ? allPosts[idx + 1] : null;
+    nextPost = idx > 0 ? allPosts[idx - 1] : null;
+}
+
+let StaticContent: Awaited<ReturnType<typeof render>>["Content"] | null = null;
+let dynamicHtml = "";
+let headings: Array<{ depth: number; slug: string; text: string }> = [];
+
+if (post.source === "static" && post.staticEntry) {
+    const rendered = await render(post.staticEntry);
+    StaticContent = rendered.Content;
+    headings = rendered.headings;
+} else {
+    const rendered = renderDynamicMarkdown(post.body);
+    dynamicHtml = rendered.html;
+    headings = rendered.headings;
+}
+
 const formattedDate = formatDateCN(post.data.pubDate);
 const { totalWords, minutes } = getReadingStats(post.body);
 
@@ -210,7 +212,7 @@ const tocIndentMap: Record<number, string> = {
                         id="article-prose"
                         class="prose prose-base sm:prose-lg prose-slate dark:prose-invert prose-headings:font-display prose-headings:font-black prose-headings:scroll-mt-24 prose-a:text-[var(--sk-pri)] prose-a:font-bold hover:prose-a:text-[var(--sk-acc)] prose-img:rounded-xl prose-img:border-2 prose-img:border-[var(--sk-ink)] prose-blockquote:border-l-4 prose-blockquote:border-[var(--sk-acc)] prose-blockquote:bg-[var(--sk-card-muted)] prose-blockquote:py-1.5 prose-blockquote:px-4 sm:prose-blockquote:px-5 prose-blockquote:rounded-r-xl break-words max-w-none"
                     >
-                        <Content />
+                        {StaticContent ? <StaticContent /> : <Fragment set:html={dynamicHtml} />}
                     </div>
                 </div>
 

@@ -5,6 +5,8 @@ import {
   type DeviceStatus,
   type FeiyuEmotionDims,
   type FeiyuLiveState,
+  type FeiyuScene,
+  type FeiyuTravelInfo,
 } from '../../../lib/status-store';
 
 export const prerender = false;
@@ -49,10 +51,45 @@ function sanitizeDims(raw?: Record<string, unknown>): FeiyuEmotionDims {
   return result;
 }
 
+const VALID_SCENES = new Set<FeiyuScene>([
+  'private_chat',
+  'group_chat',
+  'travel',
+  'selfie',
+  'comic',
+  'social_study',
+  'blog_duty',
+  'diary',
+  'slacking',
+]);
+
+function sanitizeTravel(raw: unknown): FeiyuTravelInfo | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const destination = String(obj.destination || '').trim().slice(0, 48);
+  if (!destination) return undefined;
+  return {
+    destination,
+    day: Math.max(1, Math.min(30, Math.floor(Number(obj.day) || 1))),
+    plannedDays: Math.max(1, Math.min(30, Math.floor(Number(obj.plannedDays) || 3))),
+    why: obj.why ? String(obj.why).trim().slice(0, 120) : undefined,
+    mood: obj.mood ? String(obj.mood).trim().slice(0, 48) : undefined,
+  };
+}
+
 function sanitizeFeiyu(raw: unknown): FeiyuLiveState | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const obj = raw as Record<string, unknown>;
   const score = Number(obj.moodScore);
+  const sceneRaw = String(obj.scene || '').trim() as FeiyuScene;
+  const scene = VALID_SCENES.has(sceneRaw) ? sceneRaw : undefined;
+  const activeChatRaw = String(obj.activeChat || '').trim();
+  const activeChat =
+    activeChatRaw === 'private' || activeChatRaw === 'group' || activeChatRaw === 'idle'
+      ? activeChatRaw
+      : undefined;
+  const travel = sanitizeTravel(obj.travel);
+
   return {
     moodScore: Number.isFinite(score)
       ? Math.max(0, Math.min(100, Math.round(score * 10) / 10))
@@ -60,6 +97,10 @@ function sanitizeFeiyu(raw: unknown): FeiyuLiveState | undefined {
     dims: sanitizeDims(obj.dims as Record<string, unknown> | undefined),
     innerThought: String(obj.innerThought || '').trim().slice(0, 220),
     activity: String(obj.activity || '待命中').trim().slice(0, 48),
+    ...(scene ? { scene } : {}),
+    ...(obj.sceneDetail ? { sceneDetail: String(obj.sceneDetail).trim().slice(0, 120) } : {}),
+    ...(activeChat ? { activeChat } : {}),
+    ...(travel ? { travel } : {}),
     sessionsOnline: Math.max(0, Math.min(99, Math.floor(Number(obj.sessionsOnline) || 0))),
     dshHealthy: obj.dshHealthy !== false,
     updatedAt: Number(obj.updatedAt) || Date.now(),

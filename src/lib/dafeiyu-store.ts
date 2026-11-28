@@ -28,10 +28,14 @@ export interface FeiyuFeedData {
 export interface DafeiyuStore {
   get(): Promise<FeiyuFeedData>;
   merge(patch: Partial<FeiyuFeedData>): Promise<FeiyuFeedData>;
+  saveComicImage(day: string, page: number, dataUrl: string): Promise<void>;
+  getComicImage(day: string, page: number): Promise<string | null>;
 }
 
 const FEED_KEY = 'dafeiyu_feed_v1';
+const comicImageKey = (day: string, page: number) => `dafeiyu_comic_img:${day}:p${page}`;
 const LOCAL_FEED_FILE = path.join(process.cwd(), 'data', 'dafeiyu-feed.json');
+const LOCAL_COMIC_IMG_DIR = path.join(process.cwd(), 'data', 'comic-images');
 
 const SEED_FEED: FeiyuFeedData = {
   updatedAt: Number((seedData as FeiyuFeedData).updatedAt) || Date.now(),
@@ -90,6 +94,28 @@ const localFeedStore: DafeiyuStore = {
     }
     return next;
   },
+  async saveComicImage(day, page, dataUrl) {
+    try {
+      await fs.mkdir(LOCAL_COMIC_IMG_DIR, { recursive: true });
+      await fs.writeFile(
+        path.join(LOCAL_COMIC_IMG_DIR, `${day}-p${page}.txt`),
+        dataUrl,
+        'utf-8'
+      );
+    } catch {
+      // ignore on read-only fs
+    }
+  },
+  async getComicImage(day, page) {
+    try {
+      return await fs.readFile(
+        path.join(LOCAL_COMIC_IMG_DIR, `${day}-p${page}.txt`),
+        'utf-8'
+      );
+    } catch {
+      return null;
+    }
+  },
 };
 
 function createRestRedisFeedStore(baseUrl: string, token: string): DafeiyuStore {
@@ -118,7 +144,7 @@ function createRestRedisFeedStore(baseUrl: string, token: string): DafeiyuStore 
       const next: FeiyuFeedData = {
         updatedAt: Date.now(),
         diaries: mergeByDay(current.diaries, patch.diaries, 30),
-        comics: mergeByDay(current.comics, patch.comics, 20),
+        comics: mergeByDay(current.comics, patch.comics, 24),
       };
       const res = await fetch(`${endpoint}/set/${encodeURIComponent(FEED_KEY)}`, {
         method: 'POST',
@@ -130,6 +156,27 @@ function createRestRedisFeedStore(baseUrl: string, token: string): DafeiyuStore 
       });
       if (!res.ok) throw new Error(`Redis SET failed: ${res.status}`);
       return next;
+    },
+    async saveComicImage(day, page, dataUrl) {
+      const key = comicImageKey(day, page);
+      const res = await fetch(`${endpoint}/set/${encodeURIComponent(key)}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'text/plain; charset=utf-8',
+        },
+        body: dataUrl,
+      });
+      if (!res.ok) throw new Error(`Redis SET comic image failed: ${res.status}`);
+    },
+    async getComicImage(day, page) {
+      const key = comicImageKey(day, page);
+      const res = await fetch(`${endpoint}/get/${encodeURIComponent(key)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return null;
+      const json = (await res.json()) as { result?: string | null };
+      return typeof json.result === 'string' ? json.result : null;
     },
   };
 }

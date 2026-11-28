@@ -1,5 +1,18 @@
-import { readdirSync, readFileSync, existsSync } from 'node:fs'
+import {
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  statSync,
+  unlinkSync,
+} from 'node:fs'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+
+const execFileAsync = promisify(execFile)
 
 export const name = 'feiyu-blog'
 export const inject = ['agents', 'tools', 'credentials']
@@ -7,9 +20,12 @@ export const inject = ['agents', 'tools', 'credentials']
 const HOME = process.env.DSH_HOME || '/home/node/.dsh'
 const WORKSPACE = process.env.DSH_WORKSPACE || '/workspace'
 const CONFIG_PATH = join(HOME, 'feiyu-blog-config.json')
+const SYNC_STATE_PATH = join(HOME, 'feiyu-blog-sync-state.json')
+const FFMPEG_BIN = join(HOME, 'tools', 'qq-media-bin', 'ffmpeg')
+const FFMPEG_LIB = join(HOME, 'tools', 'qq-media-bin', 'lib')
 const CREDENTIAL_NAME = 'FEIYU_BLOG_SECRET'
 const TOOL_NAME = 'feiyu_blog'
-const REQUEST_TIMEOUT_MS = 18_000
+const REQUEST_TIMEOUT_MS = 22_000
 const SCOPE_ERROR = '当前会话没有博客管理权限（仅限主人绑定 QQ 私聊与大肥鱼自主值班会话）。'
 
 const sessionKey = (value) =>
@@ -23,6 +39,32 @@ function readJson(path) {
   } catch {
     return null
   }
+}
+
+function writeJsonSafe(path, data) {
+  try {
+    writeFileSync(path, JSON.stringify(data, null, 2) + '\n', 'utf8')
+  } catch {
+    // ignore persistence errors
+  }
+}
+
+function readSyncState() {
+  const s = readJson(SYNC_STATE_PATH)
+  return {
+    syncedComics: s && typeof s.syncedComics === 'object' ? s.syncedComics : {},
+    comicMeta: s && typeof s.comicMeta === 'object' ? s.comicMeta : {},
+    patrolledComments: Array.isArray(s?.patrolledComments) ? s.patrolledComments.slice(-120) : [],
+  }
+}
+
+function saveSyncState(state) {
+  writeJsonSafe(SYNC_STATE_PATH, {
+    syncedComics: state.syncedComics || {},
+    comicMeta: state.comicMeta || {},
+    patrolledComments: (state.patrolledComments || []).slice(-120),
+    updatedAt: Date.now(),
+  })
 }
 
 export function sanitizeText(text) {
@@ -43,7 +85,7 @@ export function readPluginConfig() {
     enabled: cfg.enabled !== false,
     ownerQq: String(cfg.ownerQq || '').trim(),
     allowAutonomous: cfg.allowAutonomous !== false,
-    blogBaseUrl: String(cfg.blogBaseUrl || 'https://suxinnai-blog.vercel.app').replace(/\/+$/u, ''),
+    blogBaseUrl: String(cfg.blogBaseUrl || 'https://www.sunoiny.online').replace(/\/+$/u, ''),
     fallbackBaseUrls: Array.isArray(cfg.fallbackBaseUrls)
       ? cfg.fallbackBaseUrls.map((u) => String(u).replace(/\/+$/u, '')).filter(Boolean)
       : [],
@@ -51,15 +93,19 @@ export function readPluginConfig() {
     masterMoodSlot: String(cfg.masterMoodSlot || ''),
     autoSyncStatus: cfg.autoSyncStatus !== false,
     autoSyncDiaries: cfg.autoSyncDiaries !== false,
-    syncIntervalMs: Math.max(60_000, Number(cfg.syncIntervalMs) || 180_000),
-    diarySyncIntervalMs: Math.max(300_000, Number(cfg.diarySyncIntervalMs) || 1_800_000),
+    autoSyncComics: cfg.autoSyncComics !== false,
+    autoPatrolComments: cfg.autoPatrolComments !== false,
+    syncIntervalMs: Math.max(30_000, Number(cfg.syncIntervalMs) || 60_000),
+    diarySyncIntervalMs: Math.max(300_000, Number(cfg.diarySyncIntervalMs) || 1_200_000),
+    comicSyncIntervalMs: Math.max(120_000, Number(cfg.comicSyncIntervalMs) || 300_000),
+    patrolIntervalMs: Math.max(60_000, Number(cfg.patrolIntervalMs) || 120_000),
   }
 }
 
 /**
  * 严格作用域鉴权：
  * 1) 主人绑定 QQ 号的私聊会话（与 qq-bridge-config.json 双重核验）
- * 2) 大肥鱼自主值班会话（worlds/dafeiyu/life.json 的 homeSessionId，允许她自行巡逻管理博客）
+ * 2) 大肥鱼自主值班会话（worlds/dafeiyu/life.json 的 homeSessionId）
  * 严格排除一切 QQ 群聊会话，防止群友越权操作博客。
  */
 export function allowedSessions(qqConfig, world, life, pluginConfig) {
@@ -112,10 +158,61 @@ export function allowedSessions(qqConfig, world, life, pluginConfig) {
   return result
 }
 
-function buildLiveStatusPayload(pluginConfig) {
+function classifySessionMaps() {
+  const qqConfig = readJson(join(HOME, 'qq-bridge-config.json')) || {}
+  const comicCfg = readJson(join(HOME, 'feiyu-daily-comic.json')) || {}
+  const socialCfg = readJson(join(HOME, 'feiyu-social-study.json')) || {}
+  const lifeCfg = readJson(join(HOME, 'worlds/dafeiyu/life.json')) || {}
+
+  const groupSessions = new Set()
+  const privateSessions = new Set()
+  if (qqConfig.群会话) groupSessions.add(sessionKey(qqConfig.群会话))
+  for (const row of Array.isArray(qqConfig.绑定) ? qqConfig.绑定 : []) {
+    if (!row || row.开 === false) continue
+    const sid = sessionKey(row.会话)
+    if (!sid) continue
+    if (row.类型 === '群') groupSessions.add(sid)
+    else if (row.类型 === '私聊') privateSessions.add(sid)
+  }
+
+  return {
+    groupSessions,
+    privateSessions,
+    comicSid: sessionKey(comicCfg.sessionId),
+    socialSid: sessionKey(socialCfg.sessionId),
+    homeSid: sessionKey(lifeCfg.homeSessionId),
+  }
+}
+
+function getTimeFallbackActivity() {
+  const bjt = new Date(Date.now() + 8 * 3600_000)
+  const h = bjt.getUTCHours()
+  if (h >= 0 && h < 6) {
+    return {
+      scene: 'slacking',
+      activity: '深海机房打盹中',
+      sceneDetail: '夜深啦，大肥鱼抱着鲸尾在飞牛 NAS 里挂机小憩~',
+    }
+  }
+  if ((h >= 11 && h < 13) || (h >= 17 && h < 19)) {
+    return {
+      scene: 'slacking',
+      activity: '干饭啃白米饭中',
+      sceneDetail: '一边干饭一边瞄着主人博客和 QQ 群动静！',
+    }
+  }
+  return {
+    scene: 'slacking',
+    activity: '在机房摸鱼看家',
+    sceneDetail: '在飞牛 NAS 深海机房替主人看管异世界档案室，欢迎来聊~',
+  }
+}
+
+function buildLiveStatusPayload(pluginConfig, liveTracker) {
   const moodRaw = readJson(join(HOME, 'feiyu-mood/state.json')) || {}
-  const phoneRaw = readJson(join(HOME, 'feiyu-phone-life-state.json')) || {}
   const runtimeRaw = readJson(join(HOME, 'feiyu-maintenance-runtime-status.json')) || {}
+  const travelRaw = readJson(join(HOME, 'worlds/dafeiyu/room/旅行/状态.json')) || null
+  const maps = classifySessionMaps()
 
   const moods = moodRaw.moods || {}
   let slot = moods[pluginConfig.masterMoodSlot]
@@ -136,24 +233,102 @@ function buildLiveStatusPayload(pluginConfig) {
   const innerThought = sanitizeText(
     slot.lastReason || '正在飞牛 NAS 深海机房边吃白米饭、边帮主人看管异世界档案室~'
   )
-  const sessions = Array.isArray(runtimeRaw.sessions)
+
+  const managed = Array.isArray(runtimeRaw.managed)
+    ? runtimeRaw.managed
+    : Array.isArray(runtimeRaw.sessions)
     ? runtimeRaw.sessions
-    : Array.isArray(runtimeRaw.managedSessions)
-    ? runtimeRaw.managedSessions
     : []
   const sessionsOnline =
-    sessions.filter((s) => s && typeof s === 'object' && s.live).length ||
-    sessions.length ||
+    managed.filter((s) => s && typeof s === 'object' && s.live).length ||
+    managed.length ||
     5
-  const activity = String(phoneRaw.activity || '闲聊后空闲').slice(0, 48)
+
+  // Check if any managed QQ session is currently busy right now
+  let busyChat = null
+  for (const m of managed) {
+    if (!m?.busy) continue
+    const sid = sessionKey(m.id)
+    if (maps.privateSessions.has(sid)) {
+      busyChat = {
+        scene: 'private_chat',
+        activity: '正在和主人私聊',
+        sceneDetail: '正在 QQ 私聊里和主人 Suxinnai 实时互动中~',
+        activeChat: 'private',
+      }
+      break
+    }
+    if (maps.groupSessions.has(sid)) {
+      busyChat = {
+        scene: 'group_chat',
+        activity: '正在 QQ 群水群',
+        sceneDetail: '正在 QQ 群里和群友们热闹聊天中~',
+        activeChat: 'group',
+      }
+    }
+  }
+
+  const travelInfo =
+    travelRaw && travelRaw.traveling && travelRaw.destination
+      ? {
+          destination: sanitizeText(String(travelRaw.destination)).slice(0, 48),
+          day: Math.max(1, Number(travelRaw.day) || 1),
+          plannedDays: Math.max(1, Number(travelRaw.plannedDays) || 3),
+          why: travelRaw.why ? sanitizeText(String(travelRaw.why)).slice(0, 100) : undefined,
+          mood: travelRaw.mood ? sanitizeText(String(travelRaw.mood)).slice(0, 48) : undefined,
+        }
+      : undefined
+
+  // Priority:
+  // 1) Active image generation / live tool / recent event in liveTracker (within TTL)
+  // 2) Currently busy QQ private / group session
+  // 3) Active travel state (旅行/状态.json traveling: true)
+  // 4) Time-of-day slacking fallback
+  const tracked = liveTracker?.current?.() || null
+  let resolved
+
+  if (runtimeRaw.imageGenerationBusy && (!tracked || tracked.scene !== 'comic')) {
+    resolved = {
+      scene: 'selfie',
+      activity: '正在臭美自拍中',
+      sceneDetail: '正在飞牛 NAS 调灯光摆姿势生成新照片~',
+      activeChat: 'idle',
+    }
+  } else if (tracked) {
+    resolved = tracked
+  } else if (busyChat) {
+    resolved = busyChat
+  } else if (travelInfo) {
+    const whyPart = travelInfo.why ? ` · ${travelInfo.why}` : ''
+    resolved = {
+      scene: 'travel',
+      activity: `云旅游 · ${travelInfo.destination}`,
+      sceneDetail: `Day ${travelInfo.day}/${travelInfo.plannedDays}${whyPart}`.slice(0, 118),
+      activeChat: 'idle',
+    }
+  } else {
+    resolved = {
+      ...getTimeFallbackActivity(),
+      activeChat: 'idle',
+    }
+  }
+
   const moodScore = Math.round(Number(slot.mood ?? 71.0) * 10) / 10
+  const category =
+    resolved.scene === 'private_chat' || resolved.scene === 'group_chat'
+      ? 'chat'
+      : resolved.scene === 'social_study'
+      ? 'browser'
+      : resolved.scene === 'blog_duty' || resolved.scene === 'diary'
+      ? 'coding'
+      : 'other'
 
   return {
-    app: `DSH · ${activity}`,
+    app: `DSH · ${resolved.activity}`,
     mood: innerThought.slice(0, 140),
-    category: 'chat',
+    category,
     network: 'fnOS NAS',
-    location: '飞牛 NAS · 深海机房',
+    location: travelInfo ? `云旅 · ${travelInfo.destination}` : '飞牛 NAS · 深海机房',
     device: 'DeepSeek Harness',
     isCharging: true,
     source: 'dafeiyu',
@@ -161,15 +336,19 @@ function buildLiveStatusPayload(pluginConfig) {
       moodScore,
       dims,
       innerThought,
-      activity,
+      activity: String(resolved.activity).slice(0, 48),
+      scene: resolved.scene,
+      sceneDetail: resolved.sceneDetail ? String(resolved.sceneDetail).slice(0, 120) : undefined,
+      activeChat: resolved.activeChat || 'idle',
+      ...(travelInfo ? { travel: travelInfo } : {}),
       sessionsOnline,
       dshHealthy: runtimeRaw.enabled !== false,
-      updatedAt: Number(slot.updatedAt) || Date.now(),
+      updatedAt: Date.now(),
     },
   }
 }
 
-function collectSanitizedDiaries(maxCount = 12) {
+function collectSanitizedDiaries(maxCount = 14) {
   const diaryDir = join(WORKSPACE, 'diary')
   if (!existsSync(diaryDir)) return []
   const files = readdirSync(diaryDir)
@@ -219,6 +398,176 @@ function collectSanitizedDiaries(maxCount = 12) {
   return diaries
 }
 
+async function compressImageToWebpDataUrl(filePath) {
+  const outPath = join(tmpdir(), `feiyu-comic-${randomUUID()}.webp`)
+  try {
+    const env = {
+      ...process.env,
+      LD_LIBRARY_PATH: `${FFMPEG_LIB}:${join(HOME, 'tools', 'qq-media-bin')}:${process.env.LD_LIBRARY_PATH || ''}`,
+    }
+    await execFileAsync(
+      FFMPEG_BIN,
+      [
+        '-y',
+        '-v',
+        'error',
+        '-i',
+        filePath,
+        '-vf',
+        "scale='min(960,iw)':-2",
+        '-c:v',
+        'libwebp',
+        '-quality',
+        '80',
+        outPath,
+      ],
+      { env, timeout: 20_000 }
+    )
+    const buf = readFileSync(outPath)
+    if (buf.length < 500 || buf.length > 650_000) {
+      throw new Error(`Unexpected webp size: ${buf.length}`)
+    }
+    return `data:image/webp;base64,${buf.toString('base64')}`
+  } finally {
+    try {
+      unlinkSync(outPath)
+    } catch {
+      // ignore cleanup error
+    }
+  }
+}
+
+function findComicImagesForReceipt(receipt) {
+  const genDir = join(WORKSPACE, 'generated-images')
+  if (!existsSync(genDir)) return []
+
+  const updatedMs = Date.parse(receipt.updatedAt || '')
+  if (!Number.isFinite(updatedMs)) return []
+  const expectedPages = Math.max(1, Math.min(5, Number(receipt.pages) || 2))
+
+  // Search PNG/JPG/WebP in /workspace/generated-images within [updatedMs - 18min, updatedMs + 60s]
+  const candidates = []
+  for (const name of readdirSync(genDir)) {
+    if (!/\.(png|jpe?g|webp)$/iu.test(name)) continue
+    const full = join(genDir, name)
+    try {
+      const st = statSync(full)
+      if (!st.isFile() || st.size < 20_000) continue
+      const diff = updatedMs - st.mtimeMs
+      if (diff >= -60_000 && diff <= 18 * 60_000) {
+        candidates.push({ path: full, mtimeMs: st.mtimeMs })
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  candidates.sort((a, b) => a.mtimeMs - b.mtimeMs)
+  if (candidates.length < expectedPages) return []
+  return candidates.slice(-expectedPages).map((c) => c.path)
+}
+
+async function syncPendingComics(pluginConfig, secret, { forceAll = false, signal } = {}) {
+  const receiptDir = join(HOME, 'feiyu-daily-comic-receipts')
+  if (!existsSync(receiptDir)) return { synced: 0, skipped: 0, errors: [] }
+
+  const state = readSyncState()
+  const files = readdirSync(receiptDir)
+    .filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/u.test(f))
+    .sort()
+    .reverse()
+    .slice(0, forceAll ? 8 : 3)
+
+  let synced = 0
+  let skipped = 0
+  const errors = []
+  const syncedMetaBatch = []
+  let lastBaseUrl = pluginConfig.blogBaseUrl
+
+  for (const fname of files) {
+    const receipt = readJson(join(receiptDir, fname))
+    if (!receipt || !['sent', 'partial'].includes(receipt.status)) continue
+    const day = String(receipt.day || fname.replace(/\.json$/u, ''))
+    const versionKey = `${receipt.updatedAt || ''}:${receipt.pages || 0}`
+
+    if (!forceAll && state.syncedComics[day] === versionKey) {
+      skipped++
+      continue
+    }
+
+    const imagePaths = findComicImagesForReceipt(receipt)
+    if (imagePaths.length === 0) {
+      continue
+    }
+
+    const pageUrls = []
+    let uploadFailed = false
+    for (let i = 0; i < imagePaths.length; i++) {
+      try {
+        const dataUrl = await compressImageToWebpDataUrl(imagePaths[i])
+        const upRes = await callBlogApi(pluginConfig, secret, '/api/dafeiyu/comic-image', {
+          method: 'POST',
+          body: { day, page: i, dataUrl },
+          signal,
+        })
+        if (!upRes.ok || !upRes.data?.url) {
+          uploadFailed = true
+          errors.push(`${day} P${i + 1}: ${upRes.error || 'upload failed'}`)
+          break
+        }
+        lastBaseUrl = upRes.baseUrl
+        pageUrls.push(upRes.data.url)
+      } catch (err) {
+        uploadFailed = true
+        errors.push(`${day} P${i + 1}: ${err?.message || String(err)}`)
+        break
+      }
+    }
+
+    if (uploadFailed || pageUrls.length === 0) continue
+
+    const cast = Array.isArray(receipt.cast)
+      ? receipt.cast.map((c) => String(c).toLowerCase())
+      : []
+    const cachedMeta = state.comicMeta[day] || {}
+    const castLabel = cast.length > 0 ? cast.map((c) => c[0].toUpperCase() + c.slice(1)).join(' & ') : '大肥鱼'
+    const title =
+      cachedMeta.title ||
+      (cast.length > 0 ? `大肥鱼 × ${castLabel} 的每日小剧场` : `${day} 大肥鱼每日小漫画`)
+    const summary =
+      cachedMeta.summary ||
+      `${day} 最新一期每日漫画（特邀客串：${castLabel}，共 ${pageUrls.length} 页），已由飞牛 NAS 漫画工坊自动同步！`
+
+    syncedMetaBatch.push({
+      day,
+      title: sanitizeText(title).slice(0, 100),
+      summary: sanitizeText(summary).slice(0, 320),
+      cast,
+      pages: pageUrls,
+      updatedAt: receipt.updatedAt || new Date().toISOString(),
+    })
+
+    state.syncedComics[day] = versionKey
+  }
+
+  if (syncedMetaBatch.length > 0) {
+    const mergeRes = await callBlogApi(pluginConfig, secret, '/api/dafeiyu/sync', {
+      method: 'POST',
+      body: { comics: syncedMetaBatch },
+      signal,
+    })
+    if (mergeRes.ok) {
+      synced = syncedMetaBatch.length
+      lastBaseUrl = mergeRes.baseUrl
+      saveSyncState(state)
+    } else {
+      errors.push(`merge comics: ${mergeRes.error}`)
+    }
+  }
+
+  return { synced, skipped, baseUrl: lastBaseUrl, errors, days: syncedMetaBatch.map((c) => c.day) }
+}
+
 async function resolveBlogSecret(ctx, pluginConfig) {
   try {
     const cred = await ctx.credentials?.resolve(CREDENTIAL_NAME)
@@ -251,7 +600,7 @@ async function callBlogApi(pluginConfig, secret, path, { method = 'GET', body, s
     try {
       const headers = {
         Accept: 'application/json',
-        'User-Agent': 'dsh-feiyu-blog/1.0.0',
+        'User-Agent': 'dsh-feiyu-blog/2.0.0',
       }
       if (secret) headers.Authorization = `Bearer ${secret}`
       if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -281,12 +630,209 @@ async function callBlogApi(pluginConfig, secret, path, { method = 'GET', body, s
   return { ok: false, error: errors.join(' | ') || '未配置博客地址' }
 }
 
-export function createBlogTool({ ctx, isAllowed }) {
+function createLiveActivityTracker(onActivityChange) {
+  let active = null // { scene, activity, sceneDetail, activeChat, expiresAt, priority }
+
+  const set = (next, ttlMs = 210_000, priority = 2) => {
+    const now = Date.now()
+    if (active && active.expiresAt > now && active.priority > priority) {
+      return
+    }
+    const changed = !active || active.scene !== next.scene || active.activity !== next.activity
+    active = { ...next, expiresAt: now + ttlMs, priority }
+    if (changed) onActivityChange?.()
+  }
+
+  const current = () => {
+    if (!active) return null
+    if (Date.now() > active.expiresAt) {
+      active = null
+      return null
+    }
+    const { scene, activity, sceneDetail, activeChat } = active
+    return { scene, activity, sceneDetail, activeChat }
+  }
+
+  const observeEvent = (event) => {
+    if (!event || typeof event !== 'object') return
+    const sid = sessionKey(event.sessionId || event.session?.id || event.data?.sessionId)
+    const maps = classifySessionMaps()
+    const type = String(event.type || '')
+    const data = event.data || {}
+
+    // Inspect tool calls for rich real-time work states
+    const toolName = String(
+      data.tool || data.toolName || data.name || data.call?.name || ''
+    ).toLowerCase()
+    const rawText = JSON.stringify(data.args || data.input || data.arguments || '').slice(0, 400)
+
+    if (toolName) {
+      if (toolName === 'qq_daily_comic') {
+        set(
+          {
+            scene: 'comic',
+            activity: '正在赶每日漫画稿',
+            sceneDetail: '在漫画工坊构思分镜并绘制今日原创小漫画~',
+            activeChat: 'idle',
+          },
+          360_000,
+          5
+        )
+        // Capture title & summary if present in args
+        try {
+          const parsedArgs =
+            typeof data.args === 'object'
+              ? data.args
+              : typeof data.arguments === 'string'
+              ? JSON.parse(data.arguments)
+              : null
+          if (parsedArgs?.title) {
+            const bjt = new Date(Date.now() + 8 * 3600_000)
+            const day = bjt.toISOString().slice(0, 10)
+            const st = readSyncState()
+            st.comicMeta[day] = {
+              title: sanitizeText(String(parsedArgs.title)).slice(0, 90),
+              summary: Array.isArray(parsedArgs.pages)
+                ? sanitizeText(String(parsedArgs.pages[0] || '')).slice(0, 140)
+                : '',
+            }
+            saveSyncState(st)
+          }
+        } catch {
+          // ignore
+        }
+        return
+      }
+
+      if (/image|selfie|photo|edit_image|generate_image/u.test(toolName)) {
+        set(
+          {
+            scene: 'selfie',
+            activity: '正在臭美自拍中',
+            sceneDetail: '挑滤镜摆姿势拍新照片中，待会儿发给主人看~',
+            activeChat: 'idle',
+          },
+          240_000,
+          4
+        )
+        return
+      }
+
+      if (
+        /browser|douyin|xiaohongshu|phone_|web_search|tavily|fetch/u.test(toolName) ||
+        sid === maps.socialSid
+      ) {
+        const isDouyin = /douyin|抖音/iu.test(toolName + rawText)
+        const isXhs = /xiaohongshu|小红书|xhs/iu.test(toolName + rawText)
+        set(
+          {
+            scene: 'social_study',
+            activity: isDouyin
+              ? '正在刷抖音学习'
+              : isXhs
+              ? '正在逛小红书找灵感'
+              : '正在网上冲浪学习',
+            sceneDetail: isDouyin
+              ? '在飞牛 NAS 刷抖音学习新梗与日常灵感~'
+              : isXhs
+              ? '在小红书刷图文笔记偷师学艺中~'
+              : '正在用浏览器网上冲浪学习新知识~',
+            activeChat: 'idle',
+          },
+          270_000,
+          4
+        )
+        return
+      }
+
+      if (toolName === TOOL_NAME) {
+        set(
+          {
+            scene: 'blog_duty',
+            activity: '正在巡逻博客酒馆',
+            sceneDetail: '正在打理主人的博客、查看冒险者留言与文章~',
+            activeChat: 'idle',
+          },
+          180_000,
+          3
+        )
+        return
+      }
+
+      if (/^(write|edit)$/u.test(toolName) && /diary|room|旅行/u.test(rawText)) {
+        set(
+          {
+            scene: 'diary',
+            activity: '正在写今日值班日记',
+            sceneDetail: '在深海机房记录今天发生的趣事与小剧场~',
+            activeChat: 'idle',
+          },
+          180_000,
+          3
+        )
+        return
+      }
+    }
+
+    // Session-level chat & workshop awareness
+    if (type === 'turn/start' || type === 'user/message' || type === 'assistant/message') {
+      if (sid && sid === maps.comicSid) {
+        set(
+          {
+            scene: 'comic',
+            activity: '正在赶每日漫画稿',
+            sceneDetail: '正在漫画工坊创作今日每日连载~',
+            activeChat: 'idle',
+          },
+          300_000,
+          4
+        )
+      } else if (sid && sid === maps.socialSid) {
+        set(
+          {
+            scene: 'social_study',
+            activity: '正在刷抖音学习',
+            sceneDetail: '在社媒学习空间刷视频记笔记中~',
+            activeChat: 'idle',
+          },
+          270_000,
+          3
+        )
+      } else if (sid && maps.privateSessions.has(sid)) {
+        set(
+          {
+            scene: 'private_chat',
+            activity: '正在和主人私聊',
+            sceneDetail: '正在 QQ 私聊里和主人 Suxinnai 实时聊天~',
+            activeChat: 'private',
+          },
+          210_000,
+          3
+        )
+      } else if (sid && maps.groupSessions.has(sid)) {
+        set(
+          {
+            scene: 'group_chat',
+            activity: '正在 QQ 群水群',
+            sceneDetail: '正在 QQ 群里和群友们热闹互动中~',
+            activeChat: 'group',
+          },
+          180_000,
+          2
+        )
+      }
+    }
+  }
+
+  return { set, current, observeEvent }
+}
+
+export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }) {
   return {
     name: TOOL_NAME,
     description:
-      '管理主人 Suxinnai 的个人博客（Suxinnai.World / dsh-feiyu-blog）。仅主人绑定 QQ 私聊和大肥鱼自主值班会话可用。支持：查看博客状态与留言概览(overview)、同步大肥鱼实时心情与在线状态(sync_status)、同步脱敏值班日记(sync_diaries)、查看全部或未回复冒险者留言(list_comments)、回复留言(reply_comment)、在酒馆发动态公告(post_note)、删除垃圾留言(delete_comment)。严禁在公开回复或动态中暴露 QQ 号、群号、服务器路径或密钥。',
-    timeoutMs: 25_000,
+      '管理主人 Suxinnai 的个人博客（https://www.sunoiny.online / Suxinnai.World）。仅主人绑定 QQ 私聊和大肥鱼自主值班会话可用。支持完整博客管理：查看概览(overview)、同步实时状态(sync_status)、同步日记(sync_diaries)、同步每日漫画(sync_comics)、查看留言/文章评论(list_comments)、点赞或取消点赞留言/评论(like_comment)、回复留言或文章评论并可顺手点赞(reply_comment)、发布酒馆动态(post_note)、删除垃圾留言(delete_comment)、查看文章列表(list_posts)、读取文章正文(get_post)、发布新文章(publish_post)、编辑已有文章(edit_post)、删除文章(delete_post)。严禁在公开内容中暴露 QQ 号、群号、NAS 路径或密钥。',
+    timeoutMs: 45_000,
     parameters: {
       type: 'object',
       properties: {
@@ -296,20 +842,28 @@ export function createBlogTool({ ctx, isAllowed }) {
             'overview',
             'sync_status',
             'sync_diaries',
+            'sync_comics',
             'list_comments',
+            'like_comment',
             'reply_comment',
             'post_note',
             'delete_comment',
+            'list_posts',
+            'get_post',
+            'publish_post',
+            'edit_post',
+            'delete_post',
           ],
           description: '要执行的博客管理操作',
         },
         slug: {
           type: 'string',
-          description: '留言所属页面 slug，默认 guestbook（留言酒馆），文章评论形如 blog/文章ID',
+          description:
+            '留言/评论所属 slug（默认 guestbook，文章评论形如 blog/文章ID），或文章管理时的文章 slug',
         },
         pendingOnly: {
           type: 'boolean',
-          description: '仅 list_comments 时有效：true 只看尚未被大肥鱼回复的冒险者新留言；false 看全站最近留言',
+          description: 'list_comments 时 true 只看未回复冒险者新留言/评论，false 看全站最近留言',
         },
         limit: {
           type: 'integer',
@@ -319,20 +873,64 @@ export function createBlogTool({ ctx, isAllowed }) {
         },
         parentId: {
           type: 'string',
-          description: 'reply_comment 必填：要回复的目标留言 ID',
+          description: 'reply_comment 必填：要回复的目标留言/评论 ID',
         },
         commentId: {
           type: 'string',
-          description: 'delete_comment 必填：要删除的留言 ID',
+          description: 'like_comment 或 delete_comment 必填：目标留言/评论 ID',
+        },
+        unlike: {
+          type: 'boolean',
+          description: 'like_comment 时 true 为取消点赞，默认 false 为点赞',
+        },
+        autoLike: {
+          type: 'boolean',
+          description: 'reply_comment 时是否顺手给该冒险者留言点个赞（默认 true）',
         },
         content: {
           type: 'string',
-          maxLength: 600,
-          description: 'reply_comment 或 post_note 的正文内容（请用大肥鱼自然活泼且嘴甜的语气，称呼访客为冒险者）',
+          maxLength: 60000,
+          description:
+            'reply_comment/post_note 的正文（最多 600 字，称呼访客为冒险者），或 publish_post/edit_post 的 Markdown 文章正文',
+        },
+        title: {
+          type: 'string',
+          maxLength: 120,
+          description: 'publish_post / edit_post 时的文章标题',
+        },
+        description: {
+          type: 'string',
+          maxLength: 320,
+          description: 'publish_post / edit_post 时的文章简介',
+        },
+        tags: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'publish_post / edit_post 时的文章标签数组（如 ["AI Agent", "日常"]）',
+        },
+        series: {
+          type: 'string',
+          description: 'publish_post / edit_post 时的专栏名称（可选）',
+        },
+        seriesOrder: {
+          type: 'integer',
+          description: 'publish_post / edit_post 时的专栏序号（可选）',
+        },
+        coverImage: {
+          type: 'string',
+          description: 'publish_post / edit_post 时的封面路径或图片 URL（可选）',
+        },
+        draft: {
+          type: 'boolean',
+          description: 'publish_post / edit_post 时是否存为草稿（默认 false 立即公开）',
+        },
+        includeDrafts: {
+          type: 'boolean',
+          description: 'list_posts 时是否包含草稿文章',
         },
         asMaster: {
           type: 'boolean',
-          description: 'true 时以主人 Suxinnai 身份发布或回复，默认 false 以管理员大肥鱼身份发布',
+          description: 'true 时以主人 Suxinnai 身份发布/回复，false 以管理员大肥鱼身份发布/回复',
         },
         mood: {
           type: 'string',
@@ -341,7 +939,7 @@ export function createBlogTool({ ctx, isAllowed }) {
         },
         force: {
           type: 'boolean',
-          description: 'reply_comment 时若已回复过是否强制追加回复',
+          description: 'reply_comment 强制追加回复，或 sync_comics 强制重新同步最近漫画',
         },
       },
       required: ['action'],
@@ -364,7 +962,7 @@ export function createBlogTool({ ctx, isAllowed }) {
           type: 'text',
           text:
             value.summary +
-            (value.data ? `\n${JSON.stringify(value.data, null, 2).slice(0, 3500)}` : ''),
+            (value.data ? `\n${JSON.stringify(value.data, null, 2).slice(0, 3800)}` : ''),
         },
       ],
     },
@@ -390,8 +988,19 @@ export function createBlogTool({ ctx, isAllowed }) {
       const signal = execution.signal
       const slug = typeof args.slug === 'string' && args.slug.trim() ? args.slug.trim() : 'guestbook'
 
+      liveTracker?.set(
+        {
+          scene: 'blog_duty',
+          activity: '正在巡逻博客酒馆',
+          sceneDetail: `正在执行博客管理：${args.action}`,
+          activeChat: 'idle',
+        },
+        150_000,
+        3
+      )
+
       if (args.action === 'sync_status') {
-        const payload = buildLiveStatusPayload(pluginConfig)
+        const payload = buildLiveStatusPayload(pluginConfig, liveTracker)
         const res = await callBlogApi(pluginConfig, secret, '/api/status/update', {
           method: 'POST',
           body: payload,
@@ -404,13 +1013,13 @@ export function createBlogTool({ ctx, isAllowed }) {
           ok: true,
           action: 'sync_status',
           baseUrl: res.baseUrl,
-          summary: `已将大肥鱼实时状态同步到博客（${res.baseUrl}）：心情 ${payload.feiyu.moodScore}/100，状态「${payload.feiyu.activity}」，在线会话 ${payload.feiyu.sessionsOnline} 路。`,
+          summary: `已同步大肥鱼实时状态到博客（${res.baseUrl}）：心情 ${payload.feiyu.moodScore}/100，当前「${payload.feiyu.activity}」。`,
           data: payload.feiyu,
         }
       }
 
       if (args.action === 'sync_diaries') {
-        const diaries = collectSanitizedDiaries(args.limit || 12)
+        const diaries = collectSanitizedDiaries(args.limit || 14)
         if (diaries.length === 0) {
           return { ok: false, action: 'sync_diaries', summary: '工作区暂无可同步的值班日记。' }
         }
@@ -431,11 +1040,36 @@ export function createBlogTool({ ctx, isAllowed }) {
         }
       }
 
+      if (args.action === 'sync_comics') {
+        const result = await syncPendingComics(pluginConfig, secret, {
+          forceAll: Boolean(args.force),
+          signal,
+        })
+        if (result.synced === 0 && result.errors.length > 0) {
+          return {
+            ok: false,
+            action: 'sync_comics',
+            summary: `同步漫画失败：${result.errors.join(' ; ')}`,
+          }
+        }
+        return {
+          ok: true,
+          action: 'sync_comics',
+          baseUrl: result.baseUrl,
+          summary:
+            result.synced > 0
+              ? `已将 ${result.synced} 期最新每日漫画（${result.days.join(', ')}）压缩并同步到博客！`
+              : `最近每日漫画均已是最新同步状态（跳过 ${result.skipped} 期）。`,
+          data: result,
+        }
+      }
+
       if (args.action === 'overview') {
-        const [feedRes, pendingRes, allRes] = await Promise.all([
+        const [feedRes, pendingRes, allRes, postsRes] = await Promise.all([
           callBlogApi(pluginConfig, secret, '/api/dafeiyu/feed', { signal }),
           callBlogApi(pluginConfig, secret, '/api/comments?pending=1&limit=10', { signal }),
           callBlogApi(pluginConfig, secret, '/api/comments?all=1&limit=10', { signal }),
+          callBlogApi(pluginConfig, secret, '/api/posts?includeDrafts=1', { signal }),
         ])
         if (!feedRes.ok) {
           return { ok: false, action: 'overview', summary: `连接博客失败：${feedRes.error}` }
@@ -444,16 +1078,18 @@ export function createBlogTool({ ctx, isAllowed }) {
         const feed = feedRes.data?.feed
         const pendingCount = pendingRes.ok ? pendingRes.data?.total ?? 0 : -1
         const recentCount = allRes.ok ? allRes.data?.total ?? 0 : -1
+        const postsCount = postsRes.ok ? postsRes.data?.total ?? 0 : -1
         return {
           ok: true,
           action: 'overview',
           baseUrl: feedRes.baseUrl,
-          summary: `博客（${feedRes.baseUrl}）运行正常：大肥鱼心情 ${status?.feiyu?.moodScore ?? '-'}，已收录日记 ${feed?.diaries?.length ?? 0} 篇、漫画 ${feed?.comics?.length ?? 0} 期；最近留言 ${recentCount} 条，待大肥鱼回复 ${pendingCount} 条。`,
+          summary: `博客（${feedRes.baseUrl}）运行正常：收录文章 ${postsCount} 篇、日记 ${feed?.diaries?.length ?? 0} 篇、漫画 ${feed?.comics?.length ?? 0} 期；大肥鱼当前「${status?.feiyu?.activity ?? '-'}」（心情 ${status?.feiyu?.moodScore ?? '-'}）；全站留言 ${recentCount} 条，待大肥鱼回复 ${pendingCount} 条。`,
           data: {
             moodScore: status?.feiyu?.moodScore,
             activity: status?.feiyu?.activity,
+            postsCount,
             pendingCount,
-            recentComments: allRes.ok ? (allRes.data?.comments || []).slice(0, 5) : [],
+            pendingComments: pendingRes.ok ? (pendingRes.data?.pending || []).slice(0, 5) : [],
           },
         }
       }
@@ -473,8 +1109,8 @@ export function createBlogTool({ ctx, isAllowed }) {
           action: 'list_comments',
           baseUrl: res.baseUrl,
           summary: args.pendingOnly
-            ? `查到 ${list.length} 条尚未被大肥鱼回复的冒险者新留言。`
-            : `查到全站最近 ${list.length} 条留言记录。`,
+            ? `查到 ${list.length} 条尚未被大肥鱼回复的冒险者新留言/评论。`
+            : `查到全站最近 ${list.length} 条留言与文章评论。`,
           data: list.map((c) => ({
             id: c.id,
             slug: c.slug,
@@ -488,9 +1124,37 @@ export function createBlogTool({ ctx, isAllowed }) {
         }
       }
 
+      if (args.action === 'like_comment') {
+        const id = String(args.commentId || args.parentId || '').trim()
+        if (!id) {
+          return { ok: false, action: 'like_comment', summary: '点赞留言需要提供 commentId。' }
+        }
+        const isUnlike = Boolean(args.unlike)
+        const res = await callBlogApi(pluginConfig, secret, '/api/comments', {
+          method: 'POST',
+          body: {
+            action: isUnlike ? 'unlike' : 'like',
+            delta: isUnlike ? -1 : 1,
+            slug,
+            id,
+          },
+          signal,
+        })
+        if (!res.ok) {
+          return { ok: false, action: 'like_comment', summary: `点赞操作失败：${res.error}` }
+        }
+        return {
+          ok: true,
+          action: 'like_comment',
+          baseUrl: res.baseUrl,
+          summary: `已为 ${slug} 中的留言 ${id} ${isUnlike ? '取消点赞' : '点了个赞'}（当前点赞数：${res.data?.likes ?? '-'}）。`,
+          data: res.data,
+        }
+      }
+
       if (args.action === 'reply_comment') {
-        const parentId = String(args.parentId || '').trim()
-        const content = sanitizeText(String(args.content || ''))
+        const parentId = String(args.parentId || args.commentId || '').trim()
+        const content = sanitizeText(String(args.content || '')).slice(0, 600)
         if (!parentId || !content) {
           return {
             ok: false,
@@ -498,6 +1162,7 @@ export function createBlogTool({ ctx, isAllowed }) {
             summary: '回复留言需要提供 parentId 和 content。',
           }
         }
+        const autoLike = args.autoLike !== false
         const res = await callBlogApi(pluginConfig, secret, '/api/comments', {
           method: 'POST',
           body: {
@@ -507,6 +1172,7 @@ export function createBlogTool({ ctx, isAllowed }) {
             content,
             asMaster: Boolean(args.asMaster),
             force: Boolean(args.force),
+            autoLike,
           },
           signal,
         })
@@ -521,17 +1187,18 @@ export function createBlogTool({ ctx, isAllowed }) {
             summary: '该留言大肥鱼已经回复过了（如需追加可传 force: true）。',
           }
         }
+        onPendingChanged?.()
         return {
           ok: true,
           action: 'reply_comment',
           baseUrl: res.baseUrl,
-          summary: `已以「${args.asMaster ? 'Suxinnai' : '大肥鱼'}」身份成功回复留言 ${parentId}！`,
-          data: res.data?.comment,
+          summary: `已以「${args.asMaster ? 'Suxinnai' : '大肥鱼'}」身份回复 ${slug} 留言 ${parentId}${autoLike ? '并顺手点了个赞' : ''}！`,
+          data: res.data,
         }
       }
 
       if (args.action === 'post_note') {
-        const content = sanitizeText(String(args.content || ''))
+        const content = sanitizeText(String(args.content || '')).slice(0, 600)
         if (!content) {
           return { ok: false, action: 'post_note', summary: '发布酒馆动态需要提供 content。' }
         }
@@ -571,6 +1238,7 @@ export function createBlogTool({ ctx, isAllowed }) {
         if (!res.ok) {
           return { ok: false, action: 'delete_comment', summary: `删除留言失败：${res.error}` }
         }
+        onPendingChanged?.()
         return {
           ok: true,
           action: 'delete_comment',
@@ -578,6 +1246,142 @@ export function createBlogTool({ ctx, isAllowed }) {
           summary: res.data?.removed
             ? `已删除 ${slug} 中的留言 ${commentId}。`
             : `未找到留言 ${commentId}，可能已被删除。`,
+        }
+      }
+
+      if (args.action === 'list_posts') {
+        const q = args.includeDrafts ? '?includeDrafts=1' : ''
+        const res = await callBlogApi(pluginConfig, secret, `/api/posts${q}`, { signal })
+        if (!res.ok) {
+          return { ok: false, action: 'list_posts', summary: `读取文章列表失败：${res.error}` }
+        }
+        const list = res.data?.posts || []
+        return {
+          ok: true,
+          action: 'list_posts',
+          baseUrl: res.baseUrl,
+          summary: `博客共有 ${list.length} 篇文章。`,
+          data: list,
+        }
+      }
+
+      if (args.action === 'get_post') {
+        const targetSlug = String(args.slug || '').trim()
+        if (!targetSlug) {
+          return { ok: false, action: 'get_post', summary: '读取文章正文需要提供 slug。' }
+        }
+        const res = await callBlogApi(
+          pluginConfig,
+          secret,
+          `/api/posts?slug=${encodeURIComponent(targetSlug)}`,
+          { signal }
+        )
+        if (!res.ok) {
+          return { ok: false, action: 'get_post', summary: `读取文章失败：${res.error}` }
+        }
+        return {
+          ok: true,
+          action: 'get_post',
+          baseUrl: res.baseUrl,
+          summary: `已读取文章《${res.data?.post?.title || targetSlug}》（${res.data?.post?.totalWords || 0} 字）。`,
+          data: res.data?.post,
+        }
+      }
+
+      if (args.action === 'publish_post') {
+        const title = sanitizeText(String(args.title || '')).slice(0, 120)
+        const content = sanitizeText(String(args.content || '')).slice(0, 60_000)
+        if (!title || !content) {
+          return {
+            ok: false,
+            action: 'publish_post',
+            summary: '发布新文章需要提供 title（标题）和 content（Markdown 正文）。',
+          }
+        }
+        const res = await callBlogApi(pluginConfig, secret, '/api/posts', {
+          method: 'POST',
+          body: {
+            action: 'publish',
+            slug: args.slug || undefined,
+            title,
+            description: args.description ? sanitizeText(String(args.description)) : undefined,
+            content,
+            tags: Array.isArray(args.tags) ? args.tags : undefined,
+            series: args.series || undefined,
+            seriesOrder: args.seriesOrder,
+            coverImage: args.coverImage || undefined,
+            draft: Boolean(args.draft),
+            asMaster: args.asMaster !== undefined ? Boolean(args.asMaster) : true,
+          },
+          signal,
+        })
+        if (!res.ok) {
+          return { ok: false, action: 'publish_post', summary: `发布文章失败：${res.error}` }
+        }
+        const post = res.data?.post
+        return {
+          ok: true,
+          action: 'publish_post',
+          baseUrl: res.baseUrl,
+          summary: `新文章《${post?.title || title}》已${post?.draft ? '存为草稿' : '实时发布上线'}！访问地址：${res.baseUrl}${post?.url || ''}`,
+          data: post,
+        }
+      }
+
+      if (args.action === 'edit_post') {
+        const targetSlug = String(args.slug || '').trim()
+        if (!targetSlug) {
+          return { ok: false, action: 'edit_post', summary: '编辑文章需要提供目标文章的 slug。' }
+        }
+        const res = await callBlogApi(pluginConfig, secret, '/api/posts', {
+          method: 'POST',
+          body: {
+            action: 'edit',
+            slug: targetSlug,
+            ...(args.title ? { title: sanitizeText(String(args.title)) } : {}),
+            ...(args.description ? { description: sanitizeText(String(args.description)) } : {}),
+            ...(args.content ? { content: sanitizeText(String(args.content)) } : {}),
+            ...(args.tags !== undefined ? { tags: args.tags } : {}),
+            ...(args.series !== undefined ? { series: args.series } : {}),
+            ...(args.seriesOrder !== undefined ? { seriesOrder: args.seriesOrder } : {}),
+            ...(args.coverImage !== undefined ? { coverImage: args.coverImage } : {}),
+            ...(args.draft !== undefined ? { draft: Boolean(args.draft) } : {}),
+            ...(args.asMaster !== undefined ? { asMaster: Boolean(args.asMaster) } : {}),
+          },
+          signal,
+        })
+        if (!res.ok) {
+          return { ok: false, action: 'edit_post', summary: `编辑文章失败：${res.error}` }
+        }
+        const post = res.data?.post
+        return {
+          ok: true,
+          action: 'edit_post',
+          baseUrl: res.baseUrl,
+          summary: `文章《${post?.title || targetSlug}》已实时更新生效！访问地址：${res.baseUrl}${post?.url || ''}`,
+          data: post,
+        }
+      }
+
+      if (args.action === 'delete_post') {
+        const targetSlug = String(args.slug || '').trim()
+        if (!targetSlug) {
+          return { ok: false, action: 'delete_post', summary: '删除文章需要提供 slug。' }
+        }
+        const res = await callBlogApi(pluginConfig, secret, '/api/posts', {
+          method: 'POST',
+          body: { action: 'delete', slug: targetSlug },
+          signal,
+        })
+        if (!res.ok) {
+          return { ok: false, action: 'delete_post', summary: `删除文章失败：${res.error}` }
+        }
+        return {
+          ok: true,
+          action: 'delete_post',
+          baseUrl: res.baseUrl,
+          summary: `已从博客移除文章 ${targetSlug}。`,
+          data: res.data,
         }
       }
 
@@ -595,19 +1399,81 @@ export function apply(ctx) {
       readPluginConfig()
     )
 
+  let pendingSummaryText = ''
+  let lastPushAt = 0
+  let debouncedPushTimer = null
+  let debouncedComicTimer = null
+
+  const pushStatusNow = async () => {
+    const pluginConfig = readPluginConfig()
+    if (!pluginConfig.enabled || !pluginConfig.autoSyncStatus) return
+    const secret = await resolveBlogSecret(ctx, pluginConfig)
+    if (!secret) return
+    lastPushAt = Date.now()
+    const payload = buildLiveStatusPayload(pluginConfig, liveTracker)
+    const res = await callBlogApi(pluginConfig, secret, '/api/status/update', {
+      method: 'POST',
+      body: payload,
+    })
+    if (res.ok) {
+      console.info(
+        `dsh-feiyu-blog: synced status -> ${res.baseUrl} (${payload.feiyu.scene}: ${payload.feiyu.activity}, mood=${payload.feiyu.moodScore})`
+      )
+    }
+  }
+
+  const scheduleFastStatusPush = () => {
+    if (debouncedPushTimer) return
+    const waitMs = Math.max(3500, 12_000 - (Date.now() - lastPushAt))
+    debouncedPushTimer = setTimeout(() => {
+      debouncedPushTimer = null
+      pushStatusNow().catch(() => {})
+    }, waitMs)
+    debouncedPushTimer.unref?.()
+  }
+
+  const liveTracker = createLiveActivityTracker(scheduleFastStatusPush)
+
+  const refreshPendingSummary = async () => {
+    const pluginConfig = readPluginConfig()
+    if (!pluginConfig.enabled) return []
+    const secret = await resolveBlogSecret(ctx, pluginConfig)
+    if (!secret) return []
+    const res = await callBlogApi(pluginConfig, secret, '/api/comments?pending=1&limit=5')
+    if (!res.ok) return []
+    const list = Array.isArray(res.data?.pending) ? res.data.pending : []
+    if (list.length === 0) {
+      pendingSummaryText = ''
+    } else {
+      const preview = list
+        .slice(0, 3)
+        .map((c) => `[${c.slug}] ${c.author}：「${String(c.content || '').slice(0, 40)}」(id=${c.id})`)
+        .join('；')
+      pendingSummaryText = `【博客待处理提醒】主人博客（${pluginConfig.blogBaseUrl}）现有 ${list.length} 条冒险者新留言/评论尚未回复：${preview}。有空可用 feiyu_blog 工具点赞并回复他们哦！`
+    }
+    return list
+  }
+
   const registered = new Map()
+  const promptDisposers = new Map()
+
   const tool = createBlogTool({
     ctx,
     isAllowed: (agent) => registered.has(agent) && readScopes().has(keyForAgent(agent)),
+    liveTracker,
+    onPendingChanged: () => {
+      refreshPendingSummary().catch(() => {})
+    },
   })
 
-  // 1) 按会话作用域精准注入 feiyu_blog 工具（仅主人私聊 QQ + 大肥鱼自主值班会话）
+  // 1) 按会话作用域精准注入 feiyu_blog 工具 + 博客待办上下文提示
   ctx.effect(() => {
     let stopped = false
     const clear = (agent) => {
-      const dispose = registered.get(agent)
+      registered.get(agent)?.()
       registered.delete(agent)
-      dispose?.()
+      promptDisposers.get(agent)?.()
+      promptDisposers.delete(agent)
     }
     const syncAgents = () => {
       if (stopped) return
@@ -624,12 +1490,35 @@ export function apply(ctx) {
         if (!allowed.has(agent)) clear(agent)
       }
       for (const agent of allowed) {
-        if (registered.has(agent)) continue
-        try {
-          registered.set(agent, agent.ctx.tools.register(tool))
-          console.info(`dsh-feiyu-blog: feiyu_blog tool registered for session ${keyForAgent(agent)}`)
-        } catch (err) {
-          console.error('dsh-feiyu-blog: scoped tool registration failed', err?.message || err)
+        if (!registered.has(agent)) {
+          try {
+            registered.set(agent, agent.ctx.tools.register(tool))
+            console.info(`dsh-feiyu-blog: feiyu_blog tool registered for session ${keyForAgent(agent)}`)
+          } catch (err) {
+            console.error('dsh-feiyu-blog: scoped tool registration failed', err?.message || err)
+          }
+        }
+        if (!promptDisposers.has(agent)) {
+          try {
+            const promptSvc =
+              ctx.get?.('agentPresets')?.serviceFor?.(agent, 'systemPrompt') ||
+              agent.ctx.get?.('systemPrompt') ||
+              agent.ctx.systemPrompt
+            if (typeof promptSvc?.context === 'function') {
+              promptDisposers.set(
+                agent,
+                promptSvc.context({
+                  name: 'feiyu-blog-pending-comments',
+                  order: 9630,
+                  interpolate: false,
+                  required: false,
+                  text: () => (stopped ? '' : pendingSummaryText),
+                })
+              )
+            }
+          } catch {
+            // optional prompt context
+          }
         }
       }
     }
@@ -649,39 +1538,67 @@ export function apply(ctx) {
     }
   }, 'feiyu-blog: scoped agent tool')
 
-  // 2) 后台自动定时同步大肥鱼实时心情与脱敏日记到博客
+  // 2) 监听全站 DSH 实时事件（群聊/私聊/自拍/刷抖音小红书/画漫画/写日记即时感知）
+  ctx.effect(() => {
+    const offEvent = ctx.on('session/event', (event) => {
+      try {
+        liveTracker.observeEvent(event)
+        // If comic tool finished or comic session turn ended, schedule fast comic sync!
+        const maps = classifySessionMaps()
+        const sid = sessionKey(event?.sessionId || event?.session?.id)
+        if (sid && sid === maps.comicSid && event?.type === 'turn/end') {
+          if (debouncedComicTimer) clearTimeout(debouncedComicTimer)
+          debouncedComicTimer = setTimeout(async () => {
+            debouncedComicTimer = null
+            const cfg = readPluginConfig()
+            if (!cfg.enabled || !cfg.autoSyncComics) return
+            const sec = await resolveBlogSecret(ctx, cfg)
+            if (!sec) return
+            const r = await syncPendingComics(cfg, sec)
+            if (r.synced > 0) {
+              console.info(`dsh-feiyu-blog: auto-synced ${r.synced} new comic(s) -> ${r.baseUrl}`)
+            }
+          }, 8000)
+          debouncedComicTimer.unref?.()
+        }
+      } catch {
+        // never disrupt DSH event bus
+      }
+    })
+    return () => {
+      offEvent?.()
+      if (debouncedPushTimer) clearTimeout(debouncedPushTimer)
+      if (debouncedComicTimer) clearTimeout(debouncedComicTimer)
+    }
+  }, 'feiyu-blog: live activity observer')
+
+  // 3) 后台定时同步：实时状态 + 日记 + 每日漫画 + 冒险者留言自动巡逻唤醒
   ctx.effect(() => {
     let stopped = false
     let lastDiarySyncAt = 0
+    let lastComicSyncAt = 0
+    let lastPatrolAt = 0
 
-    const runAutoSync = async () => {
+    const runBackgroundCycle = async () => {
       if (stopped) return
       const pluginConfig = readPluginConfig()
-      if (!pluginConfig.enabled || (!pluginConfig.autoSyncStatus && !pluginConfig.autoSyncDiaries)) {
-        return
-      }
+      if (!pluginConfig.enabled) return
       const secret = await resolveBlogSecret(ctx, pluginConfig)
       if (!secret) return
 
+      const now = Date.now()
+
+      // A. Live status heartbeat
       if (pluginConfig.autoSyncStatus) {
-        const payload = buildLiveStatusPayload(pluginConfig)
-        const res = await callBlogApi(pluginConfig, secret, '/api/status/update', {
-          method: 'POST',
-          body: payload,
-        })
-        if (res.ok) {
-          console.info(
-            `dsh-feiyu-blog: auto-synced status -> ${res.baseUrl} (mood=${payload.feiyu.moodScore})`
-          )
-        }
+        await pushStatusNow().catch(() => {})
       }
 
-      const now = Date.now()
+      // B. Diaries sync
       if (
         pluginConfig.autoSyncDiaries &&
         now - lastDiarySyncAt >= pluginConfig.diarySyncIntervalMs
       ) {
-        const diaries = collectSanitizedDiaries(12)
+        const diaries = collectSanitizedDiaries(14)
         if (diaries.length > 0) {
           const res = await callBlogApi(pluginConfig, secret, '/api/dafeiyu/sync', {
             method: 'POST',
@@ -695,11 +1612,107 @@ export function apply(ctx) {
           }
         }
       }
+
+      // C. Daily comics sync (compress PNG -> WebP & upload to blog)
+      if (
+        pluginConfig.autoSyncComics &&
+        now - lastComicSyncAt >= pluginConfig.comicSyncIntervalMs
+      ) {
+        const comicRes = await syncPendingComics(pluginConfig, secret)
+        lastComicSyncAt = now
+        if (comicRes.synced > 0) {
+          console.info(
+            `dsh-feiyu-blog: auto-synced ${comicRes.synced} comics (${comicRes.days.join(',')}) -> ${comicRes.baseUrl}`
+          )
+        } else if (comicRes.errors.length > 0) {
+          console.warn('dsh-feiyu-blog: comic sync warning:', comicRes.errors.join(' | '))
+        }
+      }
+
+      // D. Autonomous comment patrol (wakes homeSessionId if alive to like & reply with real Da Feiyu persona)
+      if (
+        pluginConfig.autoPatrolComments &&
+        now - lastPatrolAt >= pluginConfig.patrolIntervalMs
+      ) {
+        lastPatrolAt = now
+        const pending = await refreshPendingSummary()
+        if (pending.length > 0) {
+          const state = readSyncState()
+          const unseen = pending.filter((c) => !state.patrolledComments.includes(c.id))
+          if (unseen.length > 0) {
+            const life = readJson(join(HOME, 'worlds/dafeiyu/life.json')) || {}
+            const rawHomeId = String(life.homeSessionId || '').trim()
+            const homeSid = sessionKey(rawHomeId)
+            const findHomeAgent = () =>
+              ctx.agents.list().find((a) => keyForAgent(a) === homeSid)
+
+            let homeAgent = homeSid ? findHomeAgent() : null
+            if (!homeAgent && rawHomeId && typeof ctx.agents.create === 'function') {
+              try {
+                const defaultModel = ctx.get?.('agentDefaultModel')
+                const agentOptions =
+                  typeof defaultModel?.currentSelection === 'function'
+                    ? defaultModel.currentSelection()
+                    : undefined
+                await ctx.agents.create({
+                  sessionId: rawHomeId.startsWith('session-') ? rawHomeId : `session-${homeSid}`,
+                  meta: { cwd: WORKSPACE, agentPreset: 'standard' },
+                  ...(agentOptions ? { agentOptions } : {}),
+                })
+                // Wait briefly for agent/created hook to register feiyu_blog tool
+                for (let i = 0; i < 15; i++) {
+                  await new Promise((r) => setTimeout(r, 300))
+                  const candidate = findHomeAgent()
+                  if (candidate && registered.has(candidate)) {
+                    homeAgent = candidate
+                    break
+                  }
+                }
+              } catch (err) {
+                console.warn('dsh-feiyu-blog: wake homeSession failed', err?.message || err)
+              }
+            }
+
+            if (homeAgent && registered.has(homeAgent) && typeof homeAgent.followup === 'function') {
+              const itemsText = unseen
+                .slice(0, 3)
+                .map(
+                  (c) =>
+                    `- 页面: ${c.slug} | ID: ${c.id} | 冒险者: ${c.author} | 内容: ${String(c.content || '').slice(0, 180)}`
+                )
+                .join('\n')
+              const prompt = [
+                '【博客后台自动巡逻提醒 · 无需转发 QQ】',
+                '主人 Suxinnai 的博客收到了新的冒险者留言/文章评论，请你用管理员大肥鱼自然活泼、嘴甜又傲娇的语气（称呼访客为冒险者，绝对不要暴露任何隐私或 QQ 号），调用 feiyu_blog 工具逐条回复（action="reply_comment"，autoLike=true 会顺手点赞）：',
+                itemsText,
+              ].join('\n')
+
+              try {
+                await homeAgent.followup({
+                  id: randomUUID(),
+                  role: 'user',
+                  content: [{ type: 'text', text: prompt }],
+                  source: { kind: 'feiyu-blog-patrol' },
+                })
+                for (const c of unseen.slice(0, 3)) {
+                  state.patrolledComments.push(c.id)
+                }
+                saveSyncState(state)
+                console.info(
+                  `dsh-feiyu-blog: woke homeSession ${homeSid} to patrol ${Math.min(3, unseen.length)} comment(s)`
+                )
+              } catch (err) {
+                console.warn('dsh-feiyu-blog: patrol followup failed', err?.message || err)
+              }
+            }
+          }
+        }
+      }
     }
 
-    const initTimer = setTimeout(runAutoSync, 8000)
+    const initTimer = setTimeout(runBackgroundCycle, 8000)
     initTimer.unref?.()
-    const syncTimer = setInterval(runAutoSync, readPluginConfig().syncIntervalMs)
+    const syncTimer = setInterval(runBackgroundCycle, readPluginConfig().syncIntervalMs)
     syncTimer.unref?.()
 
     return () => {
@@ -707,5 +1720,5 @@ export function apply(ctx) {
       clearTimeout(initTimer)
       clearInterval(syncTimer)
     }
-  }, 'feiyu-blog: background status & diary sync')
+  }, 'feiyu-blog: background status, diary, comic & comment patrol')
 }

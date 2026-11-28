@@ -14,11 +14,34 @@ export interface FeiyuEmotionDims {
   angry?: number;
 }
 
+export type FeiyuScene =
+  | 'private_chat'
+  | 'group_chat'
+  | 'travel'
+  | 'selfie'
+  | 'comic'
+  | 'social_study'
+  | 'blog_duty'
+  | 'diary'
+  | 'slacking';
+
+export interface FeiyuTravelInfo {
+  destination: string;
+  day: number;
+  plannedDays: number;
+  why?: string;
+  mood?: string;
+}
+
 export interface FeiyuLiveState {
   moodScore: number;
   dims: FeiyuEmotionDims;
   innerThought: string;
   activity: string;
+  scene?: FeiyuScene;
+  sceneDetail?: string;
+  activeChat?: 'private' | 'group' | 'idle';
+  travel?: FeiyuTravelInfo;
   sessionsOnline: number;
   dshHealthy: boolean;
   updatedAt: number;

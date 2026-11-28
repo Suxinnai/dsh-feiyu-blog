@@ -2,14 +2,98 @@ import React, { useEffect, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
+  BookOpen,
+  Camera,
   ChevronDown,
+  Coffee,
+  Compass,
   Heart,
+  MessageCircle,
   Monitor,
   Music,
+  Palette,
+  PenTool,
   Server,
+  Smartphone,
   Sparkles,
+  Users,
 } from 'lucide-react';
-import type { DeviceStatus, FeiyuEmotionDims } from '../lib/status-store';
+import type { DeviceStatus, FeiyuEmotionDims, FeiyuScene } from '../lib/status-store';
+
+const SCENE_STYLE: Record<
+  FeiyuScene,
+  {
+    dot: string;
+    ping: string;
+    badge: string;
+    label: string;
+    Icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  private_chat: {
+    dot: 'bg-[#ff6eb4]',
+    ping: 'bg-[#ff6eb4]',
+    badge: 'text-[#ff9ccc]',
+    label: '私聊中',
+    Icon: MessageCircle,
+  },
+  group_chat: {
+    dot: 'bg-[#8f8df7]',
+    ping: 'bg-[#8f8df7]',
+    badge: 'text-[#c4c1ff]',
+    label: '群聊中',
+    Icon: Users,
+  },
+  travel: {
+    dot: 'bg-teal-400',
+    ping: 'bg-teal-400',
+    badge: 'text-teal-300',
+    label: '云旅游',
+    Icon: Compass,
+  },
+  selfie: {
+    dot: 'bg-amber-400',
+    ping: 'bg-amber-400',
+    badge: 'text-amber-300',
+    label: '自拍中',
+    Icon: Camera,
+  },
+  comic: {
+    dot: 'bg-violet-400',
+    ping: 'bg-violet-400',
+    badge: 'text-violet-300',
+    label: '画漫画',
+    Icon: Palette,
+  },
+  social_study: {
+    dot: 'bg-sky-400',
+    ping: 'bg-sky-400',
+    badge: 'text-sky-300',
+    label: '刷网学习',
+    Icon: Smartphone,
+  },
+  blog_duty: {
+    dot: 'bg-indigo-400',
+    ping: 'bg-indigo-400',
+    badge: 'text-indigo-300',
+    label: '巡逻博客',
+    Icon: BookOpen,
+  },
+  diary: {
+    dot: 'bg-purple-400',
+    ping: 'bg-purple-400',
+    badge: 'text-purple-300',
+    label: '写日记',
+    Icon: PenTool,
+  },
+  slacking: {
+    dot: 'bg-emerald-400',
+    ping: 'bg-emerald-400',
+    badge: 'text-emerald-300',
+    label: '摸鱼看家',
+    Icon: Coffee,
+  },
+};
 
 const INITIAL_STATUS: DeviceStatus = {
   network: 'fnOS NAS',
@@ -143,6 +227,11 @@ export default function DigitalTwinReact() {
   const moodScore = data.feiyu?.moodScore ?? 71.3;
   const sessionsOnline = data.feiyu?.sessionsOnline || 5;
   const activityLabel = data.feiyu?.activity || (data.isOffline ? '替主人看家中' : data.app || '在线中');
+  const sceneKey: FeiyuScene = data.feiyu?.scene || 'slacking';
+  const sceneMeta = SCENE_STYLE[sceneKey] || SCENE_STYLE.slacking;
+  const SceneIcon = sceneMeta.Icon;
+  const sceneDetail = data.feiyu?.sceneDetail;
+  const travelInfo = data.feiyu?.travel;
   const activeEmotions = getActiveEmotions(data.feiyu?.dims);
 
   const rawThought = data.feiyu?.innerThought || data.mood || '';
@@ -202,14 +291,18 @@ export default function DigitalTwinReact() {
                 : 'w-[198px] xs:w-[218px] rounded-[18px] px-3 sm:px-3.5 py-1.5 hover:scale-[1.02]'
             }`}
           >
-            {/* 紧凑态：灵动岛单行核心遥测 */}
+            {/* 紧凑态：灵动岛单行核心遥测（按当前场景动态切换图标与呼吸色） */}
             <div className="flex items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2 min-w-0">
-                {/* 灵动呼吸绿点 + 迷你波形 */}
+              <div className="flex items-center gap-1.5 min-w-0">
                 <span className="relative flex h-2 w-2 flex-shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                  <span
+                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${sceneMeta.ping}`}
+                  />
+                  <span
+                    className={`relative inline-flex rounded-full h-2 w-2 ${sceneMeta.dot}`}
+                  />
                 </span>
+                <SceneIcon className={`w-3 h-3 flex-shrink-0 ${sceneMeta.badge}`} />
                 <span className="text-[11px] font-bold tracking-tight truncate">
                   {activityLabel}
                 </span>
@@ -229,7 +322,7 @@ export default function DigitalTwinReact() {
               </div>
             </div>
 
-            {/* 展开态：NAS 机房信息 + 活跃情绪胶囊 */}
+            {/* 展开态：实时场景详情 + NAS 机房信息 + 活跃情绪胶囊 */}
             <div
               className={`grid transition-all duration-300 ease-out ${
                 islandOpen ? 'grid-rows-[1fr] opacity-100 mt-2.5 pt-2 border-t border-white/12' : 'grid-rows-[0fr] opacity-0'
@@ -241,8 +334,20 @@ export default function DigitalTwinReact() {
                     <Server className="w-3 h-3 text-[#b8b3ff]" />
                     fnOS NAS · DSH {sessionsOnline} 路在线
                   </span>
-                  <span className="text-emerald-300 font-bold">HEALTHY</span>
+                  <span className={`font-bold ${sceneMeta.badge}`}>{sceneMeta.label}</span>
                 </div>
+
+                {(sceneDetail || travelInfo) && (
+                  <div className="px-2.5 py-1.5 rounded-xl bg-white/8 text-[10.5px] leading-relaxed text-white/88 flex items-start gap-1.5">
+                    <SceneIcon className={`w-3 h-3 mt-0.5 flex-shrink-0 ${sceneMeta.badge}`} />
+                    <span className="line-clamp-2">
+                      {sceneDetail ||
+                        (travelInfo
+                          ? `正在「${travelInfo.destination}」云旅游（第 ${travelInfo.day}/${travelInfo.plannedDays} 天）`
+                          : '')}
+                    </span>
+                  </div>
+                )}
 
                 {activeEmotions.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">

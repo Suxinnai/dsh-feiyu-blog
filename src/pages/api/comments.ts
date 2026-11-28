@@ -233,7 +233,11 @@ export const POST: APIRoute = async ({ request }) => {
         createdAt: Date.now(),
       };
       await store.add(reply);
-      return new Response(JSON.stringify({ comment: reply }), {
+      let parentLikes: number | null = null;
+      if (body.autoLike) {
+        parentLikes = await store.like(slug, parentId, 1);
+      }
+      return new Response(JSON.stringify({ comment: reply, parentLikes }), {
         status: 201,
         headers: { 'Content-Type': 'application/json' },
       });

@@ -307,6 +307,11 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                   <span className="opacity-35">·</span>
                   <span>归属主人 Suxinnai</span>
                 </div>
+                {feiyu?.sceneDetail && (
+                  <p className="text-[11.5px] text-[var(--sk-pri)] font-medium mt-1 line-clamp-1">
+                    {feiyu.sceneDetail}
+                  </p>
+                )}
               </div>
             </div>
 
