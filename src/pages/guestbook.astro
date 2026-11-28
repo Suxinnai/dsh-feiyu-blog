@@ -1,237 +1,105 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { MessageSquare, Heart, Sparkles } from "lucide-react";
+import CommentBoard from "../components/CommentBoard";
+import { ArrowUpRight, MessageSquare, Sparkles } from "lucide-react";
 ---
 
 <BaseLayout
-    title="留言板 | Guestbook"
-    description="留下你的足迹，开启一场不期而遇的对话。"
+    title="留言酒馆"
+    description="在 Suxinnai 的异世界留言酒馆留下你的足迹，与大肥鱼和冒险者们互动。"
 >
-    <div class="container-custom py-10 relative">
-        <!-- Decoration Background -->
-        <div
-            class="absolute top-0 right-0 w-64 h-64 bg-anime-pink/5 blur-3xl -z-10 rounded-full"
-        >
-        </div>
-        <div
-            class="absolute bottom-20 left-0 w-80 h-80 bg-anime-blue/5 blur-3xl -z-10 rounded-full"
-        >
-        </div>
-
-        <header class="mb-12 relative">
-            <div
-                class="inline-flex items-center gap-2 px-3 py-1 bg-anime-pink/10 text-anime-pink rounded-full text-xs font-bold mb-4 border border-anime-pink/20"
-            >
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>GUESTBOOK</span>
-            </div>
+    <div class="container-custom py-8 md:py-12">
+        <header class="mb-8 space-y-2.5 max-w-2xl">
+            <span class="badge-sk">
+                <MessageSquare className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
+                GUESTBOOK // ISEKAI TAVERN
+            </span>
             <h1
-                class="text-4xl md:text-5xl font-display font-black text-anime-dark dark:text-white mb-4 tracking-tight"
+                class="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-[var(--sk-ink)] tracking-tight"
             >
-                冒险者的<span class="text-anime-blue">留言板</span>
+                冒险者的<span class="text-[var(--sk-pri)]">留言酒馆</span>
             </h1>
-            <p
-                class="text-anime-dark/60 dark:text-gray-400 max-w-2xl text-lg leading-relaxed"
-            >
-                在这里留下你的足迹，无论是吐槽、鼓励、还是简单的"打卡"，都会成为这个异世界最珍贵的存档。✨
+            <p class="text-[var(--sk-dim)] text-sm sm:text-base leading-relaxed font-serif">
+                在这里留下你的足迹——无论是吐槽、安利还是路过打卡，投递时都会触发日漫手绘冲击特效，管理员大肥鱼也会定时巡逻来回复你。
             </p>
         </header>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
-            <!-- Left: Message Area -->
-            <div class="lg:col-span-2 space-y-8">
-                <div
-                    class="bg-white dark:bg-[#1a1a1a] rounded-[2rem] border-2 border-anime-dark dark:border-white/10 p-4 md:p-8 shadow-comic dark:shadow-none"
-                >
-                    <!-- Giscus Comments -->
-                    <div id="giscus-container" class="giscus"></div>
-                </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            <div class="lg:col-span-8">
+                <CommentBoard
+                    client:load
+                    slug="guestbook"
+                    title="异世界酒馆留言簿"
+                    subtitle="支持游客登录 · QQ / 自定义头像 · 投递触发 ドン!"
+                    placeholder="路过的冒险者，写下今天的心情、番剧安利，或跟主人和大肥鱼打个招呼吧..."
+                    showMoodPicker={true}
+                />
             </div>
 
-            <!-- Right: Rules & Stats -->
-            <div class="space-y-6">
-                <!-- Rules Card -->
-                <div
-                    class="bg-anime-yellow/10 border-2 border-anime-dark dark:border-anime-yellow/20 rounded-2xl p-6 relative overflow-hidden group"
-                >
-                    <div
-                        class="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform"
-                    >
-                        <Sparkles
-                            className="w-12 h-12 text-anime-dark dark:text-anime-yellow"
+            <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+                <!-- 合并精简版：异世界酒馆档案 & 贴士卡（左右视觉高度均衡） -->
+                <div class="card-sk p-5 sm:p-6 space-y-5">
+                    <div class="flex items-center gap-3">
+                        <img
+                            src="/dafeiyu-avatar.png"
+                            alt="管理员大肥鱼"
+                            class="w-11 h-11 rounded-xl border-2 border-[var(--sk-ink)] shadow-[2px_3px_0_var(--sk-soft)] bg-[#eef2ff] object-cover flex-shrink-0"
                         />
-                    </div>
-                    <h3
-                        class="font-display font-bold text-lg text-anime-dark dark:text-white mb-4 flex items-center gap-2"
-                    >
-                        留言须知
-                    </h3>
-                    <ul
-                        class="space-y-3 text-sm text-anime-dark/70 dark:text-gray-300 font-medium"
-                    >
-                        <li class="flex items-start gap-2">
-                            <span class="text-anime-pink">#</span>
-                            <span>使用 GitHub 账号登录后即可留言。</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <span class="text-anime-pink">#</span>
-                            <span>支持 Markdown 语法，可以添加表情回应。</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <span class="text-anime-pink">#</span>
-                            <span>请保持礼貌与友善，共建美好社区。</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <!-- Connect Card -->
-                <div
-                    class="bg-white dark:bg-white/5 border-2 border-anime-dark dark:border-white/10 rounded-2xl p-6 shadow-comic-sm dark:shadow-none"
-                >
-                    <h3
-                        class="font-display font-bold text-lg text-anime-dark dark:text-white mb-4 flex items-center gap-2"
-                    >
-                        关于本站
-                        <Heart
-                            className="w-4 h-4 text-anime-pink fill-current"
-                        />
-                    </h3>
-                    <div class="space-y-4">
-                        <div
-                            class="p-4 bg-anime-pink/5 rounded-xl border border-anime-pink/20"
-                        >
-                            <p
-                                class="text-sm text-anime-dark/80 dark:text-gray-300 leading-relaxed"
-                            >
-                                欢迎来到我的<span
-                                    class="font-bold text-anime-pink"
-                                    >异世界存档点</span
-                                >！这里每一条留言都是一段珍贵的记忆。如果你也喜欢二次元，不妨留下你的
-                                ID 吧！✨
+                        <div class="min-w-0">
+                            <h3 class="font-display font-bold text-sm text-[var(--sk-ink)]">
+                                异世界酒馆指南
+                            </h3>
+                            <p class="text-[11px] font-mono text-[var(--sk-dim)] whitespace-nowrap">
+                                Suxinnai · 管理员大肥鱼
                             </p>
                         </div>
+                    </div>
 
-                        <div class="grid grid-cols-2 gap-3">
-                            <div
-                                class="p-2 bg-gray-50 dark:bg-white/5 rounded-lg text-center"
-                            >
-                                <span class="block text-xs text-gray-400 mb-1"
-                                    >管理员</span
-                                >
-                                <span
-                                    class="font-bold text-anime-dark dark:text-white"
-                                    >Suxinnai</span
-                                >
-                            </div>
-                            <div
-                                class="p-2 bg-gray-50 dark:bg-white/5 rounded-lg text-center"
-                            >
-                                <span class="block text-xs text-gray-400 mb-1"
-                                    >坐标</span
-                                >
-                                <span class="font-bold text-anime-blue"
-                                    >异世界</span
-                                >
-                            </div>
+                    <ul class="space-y-2.5 text-xs sm:text-[13px] text-[var(--sk-dim)] leading-relaxed">
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-[var(--sk-acc)] font-mono font-bold mt-0.5">01</span>
+                            <span>点击右上角<strong class="text-[var(--sk-ink)]">游客登录</strong>，即可用 QQ 号拉取头像、上传本地图片或选矢量徽章。</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-[var(--sk-pri)] font-mono font-bold mt-0.5">02</span>
+                            <span>支持分类标签、日系颜文字、点赞爆发特效与楼中楼回复。</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="text-[var(--sk-acc)] font-mono font-bold mt-0.5">03</span>
+                            <span>大肥鱼会定时从飞牛 NAS 巡逻回复冒险者（温馨提醒：绝对不许说她胖）。</span>
+                        </li>
+                    </ul>
+
+                    <a
+                        href="/dafeiyu"
+                        class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[var(--sk-card-muted)]/80 hover:bg-[var(--sk-pri)]/12 text-xs font-bold text-[var(--sk-ink)] hover:text-[var(--sk-pri)] transition-colors group"
+                    >
+                        <span class="inline-flex items-center gap-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
+                            去看看大肥鱼的日记与每日漫画
+                        </span>
+                        <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                    </a>
+                </div>
+
+                <!-- 轻盈 16:9 风景纪念卡 -->
+                <div class="card-sk p-2 group overflow-hidden">
+                    <div class="relative rounded-2xl overflow-hidden aspect-[16/9]">
+                        <img
+                            src="/车站2.png"
+                            alt="异世界车站风景"
+                            loading="lazy"
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                        />
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#1d1a4a]/75 via-transparent to-transparent"></div>
+                        <div class="absolute bottom-3 inset-x-4 text-center">
+                            <p class="text-xs font-serif text-white/95">
+                                “每一次相遇，都是久别重逢。”
+                            </p>
                         </div>
                     </div>
                 </div>
-
-                <!-- Decoration Image -->
-                <div
-                    class="relative group rounded-3xl overflow-hidden border-2 border-anime-dark shadow-comic dark:shadow-none transform rotate-1 hover:rotate-0 transition-transform duration-500"
-                >
-                    <img
-                        src="/车站2.png"
-                        alt="Decoration"
-                        class="w-full h-auto"
-                    />
-                    <div
-                        class="absolute inset-0 bg-gradient-to-t from-anime-dark/60 to-transparent"
-                    >
-                    </div>
-                    <div class="absolute bottom-4 left-4 right-4 text-center">
-                        <p class="text-xs text-white/80 font-medium italic">
-                            "每一次相遇，都是久别重逢。"
-                        </p>
-                    </div>
-                </div>
-            </div>
+            </aside>
         </div>
     </div>
 </BaseLayout>
-
-<script>
-    // 动态加载 Giscus 并根据主题切换
-    function loadGiscus() {
-        const container = document.getElementById("giscus-container");
-        if (!container) return;
-
-        // 清空容器
-        container.innerHTML = "";
-
-        // 检测当前主题
-        const isDarkMode = document.documentElement.classList.contains("dark");
-        const theme = isDarkMode ? "dark" : "light";
-
-        // 构建自定义 CSS 的绝对路径 (Vercel 部署后生效)
-        const customThemeUrl = `${window.location.origin}/giscus.css`;
-
-        // 创建 script 标签
-        const script = document.createElement("script");
-        script.src = "https://giscus.app/client.js";
-        script.setAttribute("data-repo", "Suxinnai/ANIME");
-        script.setAttribute("data-repo-id", "R_kgDOQrIARw");
-        script.setAttribute("data-category", "Announcements");
-        script.setAttribute("data-category-id", "DIC_kwDOQrIAR84C0ClQ");
-        script.setAttribute("data-mapping", "pathname");
-        script.setAttribute("data-strict", "0");
-        script.setAttribute("data-reactions-enabled", "1");
-        script.setAttribute("data-emit-metadata", "0");
-        script.setAttribute("data-input-position", "top");
-        script.setAttribute("data-theme", customThemeUrl);
-        script.setAttribute("data-lang", "zh-CN");
-        script.setAttribute("crossorigin", "anonymous");
-        script.async = true;
-
-        container.appendChild(script);
-    }
-
-    // 初始加载
-    loadGiscus();
-
-    // 监听主题切换
-    const observer = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-            if (mutation.attributeName === "class") {
-                const customThemeUrl = `${window.location.origin}/giscus.css`;
-                const iframe = document.querySelector("iframe.giscus-frame");
-                if (iframe && iframe instanceof HTMLIFrameElement) {
-                    iframe.contentWindow?.postMessage(
-                        { giscus: { setConfig: { theme: customThemeUrl } } },
-                        "https://giscus.app",
-                    );
-                }
-            }
-        });
-    });
-
-    observer.observe(document.documentElement, { attributes: true });
-</script>
-
-<style>
-    .container-custom {
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 0 1rem;
-    }
-
-    /* Giscus 容器样式优化 */
-    .giscus {
-        min-height: 300px;
-    }
-
-    .giscus-frame {
-        width: 100% !important;
-    }
-</style>

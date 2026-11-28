@@ -1,343 +1,387 @@
 ---
-import { Menu, Sun, Moon, Zap, ChevronDown } from "lucide-react";
-import { getCollection } from "astro:content";
+import { Menu, X, Sun, Moon, ChevronDown, Shuffle } from "lucide-react";
+import { getPublishedPosts } from "../lib/posts";
+import GuestAuthButton from "./GuestAuthButton";
 
-// Primary nav items - always visible
 const primaryNav = [
     { name: "首页", href: "/", alt: "Home" },
-    { name: "博客", href: "/blog", alt: "Blog" },
+    { name: "文章", href: "/blog", alt: "Posts" },
     { name: "追番", href: "/anime", alt: "Anime" },
-    { name: "专栏", href: "/series", alt: "Series" },
+    { name: "大肥鱼", href: "/dafeiyu", alt: "Feiyu" },
 ];
 
-// Secondary nav items - hidden in "More" dropdown
 const secondaryNav = [
-    { name: "学习", href: "/learning", alt: "Learning" },
-    { name: "留言板", href: "/guestbook", alt: "Guestbook" },
-    { name: "关于", href: "/about", alt: "About" },
+    { name: "专栏连载", href: "/series", alt: "Series" },
+    { name: "学习路线", href: "/learning", alt: "Roadmaps" },
+    { name: "留言酒馆", href: "/guestbook", alt: "Guestbook" },
+    { name: "角色档案", href: "/about", alt: "Profile" },
 ];
 
-// Combined for mobile menu
 const allNavItems = [...primaryNav, ...secondaryNav];
+const allPosts = await getPublishedPosts();
+const allPostIds = allPosts.map((post) => post.id);
 
-// Get all posts for the "Random Adventure" button
-const allPosts = await getCollection("blog");
-const allSlugs = allPosts.map((post) => post.slug);
+const isPathActive = (href: string) =>
+    href === "/"
+        ? Astro.url.pathname === "/"
+        : Astro.url.pathname.startsWith(href);
+
+const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
 ---
 
-<header
-    class="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
-    id="main-header"
->
-    <div
-        class="absolute inset-0 bg-white/80 dark:bg-[#121212]/90 backdrop-blur-md border-b border-gray-100 dark:border-white/5 shadow-sm transition-colors duration-500"
-    >
-    </div>
-
+<header class="fixed top-0 left-0 right-0 z-50 nav-sk" id="main-header">
     <nav
-        class="container-custom h-20 flex items-center justify-between relative z-10"
+        class="container-custom h-16 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-4 relative"
+        aria-label="主导航"
     >
-        <!-- Logo Area -->
-        <a href="/" class="flex items-center gap-3 group">
+        <!-- Left: Brand Logo -->
+        <a href="/" class="flex items-center gap-2.5 group justify-self-start">
             <div
-                class="relative w-10 h-10 md:w-11 md:h-11 rounded-full overflow-hidden bg-white shadow-sm ring-2 ring-gray-100 dark:ring-white/10 group-hover:scale-110 group-hover:ring-anime-pink/30 transition-all duration-300"
+                class="relative w-9 h-9 rounded-xl overflow-hidden bg-[var(--sk-card)] border-2 border-[var(--sk-ink)] shadow-[2px_3px_0_var(--sk-soft)] group-hover:-translate-y-0.5 transition-transform duration-200 flex-shrink-0"
             >
                 <img
-                    src="/mascot.png"
-                    alt="Mascot"
+                    src="/logo.png"
+                    alt="Suxinnai.World Logo"
                     class="w-full h-full object-cover"
                 />
             </div>
-            <div class="flex flex-col">
+            <div class="flex flex-col leading-none">
                 <span
-                    class="font-display font-bold text-xl text-anime-dark dark:text-white tracking-tight group-hover:text-anime-pink transition-colors"
+                    class="font-display font-extrabold text-[17px] text-[var(--sk-ink)] tracking-tight"
                 >
-                    ANIME<span class="text-anime-blue">.LOG</span>
+                    Suxinnai<span class="text-[var(--sk-acc)]">.World</span>
+                </span>
+                <span
+                    class="text-[9px] font-mono font-semibold tracking-[0.16em] text-[var(--sk-dim)] uppercase mt-0.5"
+                >
+                    Isekai Archive
                 </span>
             </div>
         </a>
 
-        <!-- Desktop Nav -->
-        <div class="hidden md:flex items-center gap-3">
-            <!-- Nav Pill Container -->
-            <div
-                class="flex items-center bg-gray-100/80 dark:bg-white/5 backdrop-blur-sm border border-black/5 dark:border-white/10 rounded-full p-1.5 transition-colors mr-2"
-            >
-                {
-                    primaryNav.map((item) => {
-                        const isActive =
-                            item.href === "/"
-                                ? Astro.url.pathname === "/"
-                                : Astro.url.pathname.startsWith(item.href);
-                        return (
-                            <a
-                                href={item.href}
-                                class:list={[
-                                    "relative px-4 py-1.5 rounded-full font-bold text-sm transition-all duration-200",
-                                    isActive
-                                        ? "bg-white dark:bg-white/10 text-anime-blue shadow-sm"
-                                        : "text-gray-600 dark:text-gray-400 hover:text-anime-dark dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-white/5",
-                                ]}
-                            >
-                                {item.name}
-                                {isActive && (
-                                    <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-anime-blue rounded-full" />
-                                )}
-                            </a>
-                        );
-                    })
-                }
+        <!-- Center: Balanced Floating Pill Nav (Desktop) -->
+        <div
+            class="hidden md:flex items-center gap-0.5 p-1 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)] justify-self-center"
+        >
+            {
+                primaryNav.map((item) => {
+                    const active = isPathActive(item.href);
+                    return (
+                        <a
+                            href={item.href}
+                            aria-current={active ? "page" : undefined}
+                            class:list={[
+                                "px-3.5 py-1.5 rounded-xl text-[13.5px] transition-all duration-150 whitespace-nowrap",
+                                active
+                                    ? "bg-[var(--sk-card)] text-[var(--sk-pri)] font-bold shadow-[0_2px_8px_-2px_rgba(90,79,216,0.18)]"
+                                    : "text-[var(--sk-dim)] font-semibold hover:text-[var(--sk-ink)]",
+                            ]}
+                        >
+                            {item.name}
+                        </a>
+                    );
+                })
+            }
 
-                <!-- More Dropdown -->
-                <div class="relative" id="more-dropdown-container">
-                    <button
-                        id="more-dropdown-btn"
-                        class:list={[
-                            "flex items-center gap-1 px-3 py-1.5 rounded-full font-bold text-sm transition-all duration-200",
-                            secondaryNav.some((item) =>
-                                item.href === "/"
-                                    ? Astro.url.pathname === "/"
-                                    : Astro.url.pathname.startsWith(item.href),
-                            )
-                                ? "bg-white dark:bg-white/10 text-anime-blue shadow-sm"
-                                : "text-gray-600 dark:text-gray-400 hover:text-anime-dark dark:hover:text-white hover:bg-gray-200/50 dark:hover:bg-white/5",
-                        ]}
-                    >
-                        更多
-                        <ChevronDown
-                            className="w-4 h-4 transition-transform"
-                            id="more-chevron"
-                        />
-                    </button>
-
-                    <!-- Dropdown Panel -->
-                    <div
-                        id="more-dropdown-panel"
-                        class="hidden absolute top-full right-0 mt-2 w-40 bg-white dark:bg-zinc-900 rounded-xl shadow-lg border border-gray-100 dark:border-white/10 py-2 z-50 animate-fade-in"
-                    >
-                        {
-                            secondaryNav.map((item) => {
-                                const isActive =
-                                    item.href === "/"
-                                        ? Astro.url.pathname === "/"
-                                        : Astro.url.pathname.startsWith(
-                                              item.href,
-                                          );
-                                return (
-                                    <a
-                                        href={item.href}
-                                        class:list={[
-                                            "block px-4 py-2 text-sm font-medium transition-colors",
-                                            isActive
-                                                ? "bg-anime-blue/5 text-anime-blue"
-                                                : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-anime-dark dark:hover:text-white",
-                                        ]}
-                                    >
-                                        <span class="flex items-center justify-between">
-                                            {item.name}
-                                            <span class="text-[10px] opacity-40">
-                                                {item.alt}
-                                            </span>
-                                        </span>
-                                    </a>
-                                );
-                            })
-                        }
-                    </div>
-                </div>
-            </div>
-
-            <!-- Theme & Random Buttons -->
-            <div
-                class="flex items-center gap-2 pl-2 border-l border-gray-200 dark:border-white/10"
-            >
+            <!-- More Dropdown -->
+            <div class="relative" id="more-dropdown-container">
                 <button
-                    id="theme-toggle"
-                    class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 text-gray-600 dark:text-gray-400 transition-colors group"
-                    aria-label="切换主题"
+                    type="button"
+                    id="more-dropdown-btn"
+                    aria-expanded="false"
+                    aria-controls="more-dropdown-panel"
+                    class:list={[
+                        "flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-[13.5px] transition-all duration-150 cursor-pointer whitespace-nowrap",
+                        isSecondaryActive
+                            ? "bg-[var(--sk-card)] text-[var(--sk-pri)] font-bold shadow-[0_2px_8px_-2px_rgba(90,79,216,0.18)]"
+                            : "text-[var(--sk-dim)] font-semibold hover:text-[var(--sk-ink)]",
+                    ]}
                 >
-                    <div class="relative w-5 h-5">
-                        <Sun
-                            className="w-5 h-5 absolute inset-0 transition-transform duration-500 rotate-0 dark:rotate-90 dark:opacity-0"
-                        />
-                        <Moon
-                            className="w-5 h-5 absolute inset-0 transition-transform duration-500 -rotate-90 opacity-0 dark:rotate-0 dark:opacity-100"
-                        />
-                    </div>
-                </button>
-
-                <button
-                    id="random-post-btn"
-                    data-slugs={JSON.stringify(allSlugs)}
-                    class="p-2 rounded-full hover:bg-anime-pink/10 text-anime-pink transition-colors group relative"
-                    aria-label="随机冒险"
-                >
-                    <Zap
-                        className="w-5 h-5 fill-current group-hover:scale-110 transition-transform"
+                    探索
+                    <ChevronDown
+                        className="w-3.5 h-3.5 transition-transform duration-200"
+                        id="more-chevron"
                     />
                 </button>
+
+                <div
+                    id="more-dropdown-panel"
+                    class="hidden absolute top-full right-0 mt-3 w-48 rounded-2xl bg-[var(--sk-card)] border-[1.5px] border-[var(--sk-border-subtle)] shadow-[0_14px_32px_-12px_rgba(29,26,74,0.18)] p-1.5 z-50"
+                >
+                    {
+                        secondaryNav.map((item) => {
+                            const active = isPathActive(item.href);
+                            return (
+                                <a
+                                    href={item.href}
+                                    class:list={[
+                                        "block px-3.5 py-2 rounded-xl text-[13px] font-semibold transition-colors",
+                                        active
+                                            ? "bg-[var(--sk-card-muted)] text-[var(--sk-acc)] font-bold"
+                                            : "text-[var(--sk-ink)] hover:bg-[var(--sk-card-muted)]",
+                                    ]}
+                                >
+                                    <span class="flex items-center justify-between">
+                                        {item.name}
+                                        <span class="text-[10px] font-mono text-[var(--sk-dim)]">
+                                            {item.alt}
+                                        </span>
+                                    </span>
+                                </a>
+                            );
+                        })
+                    }
+                </div>
             </div>
         </div>
 
-        <!-- Mobile Menu Button -->
-        <button
-            class="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
-            id="mobile-menu-button"
-        >
-            <Menu className="w-6 h-6 text-anime-dark dark:text-white" />
-        </button>
-    </nav>
-
-    <!-- Mobile Nav -->
-    <div
-        id="mobile-menu"
-        class="hidden md:hidden absolute top-full left-0 right-0 bg-white dark:bg-[#1a1a1a] border-b border-gray-100 dark:border-white/5 p-4 shadow-lg space-y-2 animate-fade-in origin-top"
-    >
-        {
-            allNavItems.map((item) => {
-                const isActive =
-                    item.href === "/"
-                        ? Astro.url.pathname === "/"
-                        : Astro.url.pathname.startsWith(item.href);
-                return (
-                    <a
-                        href={item.href}
-                        class:list={[
-                            "block px-4 py-3 font-bold rounded-xl transition-all border",
-                            isActive
-                                ? "bg-anime-blue/5 border-anime-blue/20 text-anime-blue"
-                                : "border-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5",
-                        ]}
-                    >
-                        <span class="flex items-center justify-between">
-                            {item.name}
-                            <span class="text-xs font-normal opacity-50">
-                                {item.alt}
-                            </span>
-                        </span>
-                    </a>
-                );
-            })
-        }
-        <div
-            class="grid grid-cols-2 gap-3 pt-4 border-t border-gray-100 dark:border-white/5 mt-2"
-        >
+        <!-- Right: Unified-Height Action Group (Desktop) -->
+        <div class="hidden md:flex items-center gap-2 justify-self-end">
             <button
-                id="mobile-theme-toggle"
-                class="flex items-center justify-center gap-2 p-3 bg-gray-50 dark:bg-white/5 rounded-xl font-bold text-sm text-gray-700 dark:text-gray-300"
+                type="button"
+                id="random-post-btn"
+                data-slugs={JSON.stringify(allPostIds)}
+                title="随机偶遇一篇文章"
+                class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-pri)] text-xs font-bold text-[var(--sk-dim)] transition-all cursor-pointer"
             >
-                <Sun className="w-4 h-4 dark:hidden" />
-                <Moon className="w-4 h-4 hidden dark:block" />
-                切换主题
+                <Shuffle className="w-3.5 h-3.5" />
+                <span>偶遇</span>
             </button>
+
             <button
-                id="mobile-random-btn"
-                class="flex items-center justify-center gap-2 p-3 bg-anime-pink/10 text-anime-pink rounded-xl font-bold text-sm"
+                type="button"
+                id="theme-toggle"
+                class="w-9 h-9 rounded-xl flex items-center justify-center bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] text-[var(--sk-ink)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-pri)] transition-all cursor-pointer"
+                aria-label="切换浅色或暗黑主题"
+                title="切换昼夜模式"
             >
-                <Zap className="w-4 h-4 fill-current" />
-                随机传送
+                <div class="relative w-4 h-4">
+                    <Sun
+                        className="w-4 h-4 absolute inset-0 transition-transform duration-300 rotate-0 dark:rotate-90 dark:opacity-0"
+                    />
+                    <Moon
+                        className="w-4 h-4 absolute inset-0 transition-transform duration-300 -rotate-90 opacity-0 dark:rotate-0 dark:opacity-100"
+                    />
+                </div>
+            </button>
+
+            <div transition:persist="guest-auth-desktop">
+                <GuestAuthButton client:load />
+            </div>
+        </div>
+
+        <!-- Mobile Actions -->
+        <div class="md:hidden flex items-center gap-2">
+            <div transition:persist="guest-auth-mobile">
+                <GuestAuthButton client:load />
+            </div>
+            <button
+                type="button"
+                class="w-9 h-9 rounded-xl flex items-center justify-center bg-[var(--sk-card-muted)] border border-[var(--sk-border-subtle)] text-[var(--sk-ink)] cursor-pointer"
+                id="mobile-menu-button"
+                aria-label="打开菜单"
+                aria-expanded="false"
+                aria-controls="mobile-menu"
+            >
+                <Menu id="mobile-menu-icon-open" className="w-5 h-5" />
+                <X id="mobile-menu-icon-close" className="w-5 h-5 hidden" />
             </button>
         </div>
-    </div>
+
+        <!-- Mobile Nav -->
+        <div
+            id="mobile-menu"
+            class="hidden md:hidden absolute top-full left-4 right-4 mt-2 rounded-2xl bg-[var(--sk-card)] border-[1.5px] border-[var(--sk-border-subtle)] shadow-xl p-3 space-y-1 z-50"
+        >
+            {
+                allNavItems.map((item) => {
+                    const active = isPathActive(item.href);
+                    return (
+                        <a
+                            href={item.href}
+                            class:list={[
+                                "block px-4 py-2.5 font-semibold text-sm rounded-xl transition-colors",
+                                active
+                                    ? "bg-[var(--sk-card-muted)] text-[var(--sk-pri)] font-bold"
+                                    : "text-[var(--sk-ink)] hover:bg-[var(--sk-card-muted)]",
+                            ]}
+                        >
+                            <span class="flex items-center justify-between">
+                                {item.name}
+                                <span class="text-[11px] font-mono text-[var(--sk-dim)]">
+                                    {item.alt}
+                                </span>
+                            </span>
+                        </a>
+                    );
+                })
+            }
+            <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-[var(--sk-border-subtle)] mt-2">
+                <button
+                    type="button"
+                    id="mobile-theme-toggle"
+                    class="flex items-center justify-center gap-2 py-2.5 px-3 bg-[var(--sk-card-muted)] rounded-xl font-semibold text-xs text-[var(--sk-ink)] cursor-pointer"
+                >
+                    <Sun className="w-4 h-4 dark:hidden" />
+                    <Moon className="w-4 h-4 hidden dark:block" />
+                    切换昼夜
+                </button>
+                <button
+                    type="button"
+                    id="mobile-random-btn"
+                    class="flex items-center justify-center gap-2 py-2.5 px-3 bg-[var(--sk-acc)] text-white rounded-xl font-semibold text-xs cursor-pointer"
+                >
+                    <Shuffle className="w-3.5 h-3.5" />
+                    随机偶遇
+                </button>
+            </div>
+        </div>
+    </nav>
 </header>
 
 <script>
+    let headerAbortController: AbortController | null = null;
+
     function setupHeader() {
+        headerAbortController?.abort();
+        headerAbortController = new AbortController();
+        const { signal } = headerAbortController;
+
         const themeToggle = document.getElementById("theme-toggle");
-        const mobileThemeToggle = document.getElementById(
-            "mobile-theme-toggle",
-        );
+        const mobileThemeToggle = document.getElementById("mobile-theme-toggle");
         const mobileMenuButton = document.getElementById("mobile-menu-button");
         const mobileMenu = document.getElementById("mobile-menu");
+        const openIcon = document.getElementById("mobile-menu-icon-open");
+        const closeIcon = document.getElementById("mobile-menu-icon-close");
+        const moreBtn = document.getElementById("more-dropdown-btn");
+        const morePanel = document.getElementById("more-dropdown-panel");
+        const moreChevron = document.getElementById("more-chevron");
 
-        // Random Post Logic
         const randomBtns = [
             document.getElementById("random-post-btn"),
             document.getElementById("mobile-random-btn"),
         ];
 
-        // Theme Logic
-        const toggleTheme = () => {
-            const element = document.documentElement;
-            element.classList.toggle("dark");
-            const isDark = element.classList.contains("dark");
+        const toggleTheme = (e: Event) => {
+            const isDark = document.documentElement.classList.toggle("dark");
             localStorage.setItem("theme", isDark ? "dark" : "light");
+
+            const fx = window.SakugaFX;
+            const target = e.currentTarget as HTMLElement | null;
+            if (fx?.at && fx?.puff && target) {
+                const c = fx.at(target);
+                fx.puff(c.x, c.y, { size: 10, n: 5, life: 0.6 });
+                fx.ticks?.(c.x, c.y - 16, {
+                    dir: -Math.PI / 2,
+                    n: 3,
+                    r: 4,
+                    len: 14,
+                    fan: 0.6,
+                    life: 0.45,
+                });
+            }
+            window.showSakugaToast?.(isDark ? "星夜模式开启" : "白昼纸面模式");
         };
 
-        themeToggle?.addEventListener("click", toggleTheme);
-        mobileThemeToggle?.addEventListener("click", toggleTheme);
+        const closeDropdown = () => {
+            morePanel?.classList.add("hidden");
+            moreChevron?.classList.remove("rotate-180");
+            moreBtn?.setAttribute("aria-expanded", "false");
+        };
 
-        mobileMenuButton?.addEventListener("click", () => {
-            mobileMenu?.classList.toggle("hidden");
-        });
+        const setMobileMenuOpen = (open: boolean) => {
+            mobileMenu?.classList.toggle("hidden", !open);
+            openIcon?.classList.toggle("hidden", open);
+            closeIcon?.classList.toggle("hidden", !open);
+            mobileMenuButton?.setAttribute("aria-expanded", String(open));
+        };
 
-        // Random Adventure Logic
+        themeToggle?.addEventListener("click", toggleTheme, { signal });
+        mobileThemeToggle?.addEventListener("click", toggleTheme, { signal });
+
+        mobileMenuButton?.addEventListener(
+            "click",
+            () => {
+                const isHidden = mobileMenu?.classList.contains("hidden");
+                setMobileMenuOpen(Boolean(isHidden));
+            },
+            { signal }
+        );
+
         randomBtns.forEach((btn) => {
-            if (!btn) return;
-            btn.addEventListener("click", () => {
-                // Get slugs from desktop button data attribute (source of truth)
-                const desktopBtn = document.getElementById("random-post-btn");
-                const slugsFn = desktopBtn?.dataset.slugs;
-
-                if (slugsFn) {
-                    try {
-                        const slugs = JSON.parse(slugsFn);
-                        if (slugs.length > 0) {
-                            const randomSlug =
-                                slugs[Math.floor(Math.random() * slugs.length)];
-                            window.location.href = `/blog/${randomSlug}`;
-                        } else {
-                            alert("暂无冒险可供传送！(No posts found)");
-                        }
-                    } catch (e) {
-                        console.error("Error parsing slugs", e);
+            btn?.addEventListener(
+                "click",
+                (e) => {
+                    const fx = window.SakugaFX;
+                    const target = e.currentTarget as HTMLElement | null;
+                    if (fx?.at && target) {
+                        const c = fx.at(target);
+                        fx.shards?.(c.x, c.y, { n: 6, speed: 140, size: 5, life: 0.55, arc: 6.28, grav: 200 });
                     }
-                } else {
-                    // Fallback if data attribute is missing
+                    const desktopBtn = document.getElementById("random-post-btn");
+                    const raw = desktopBtn?.dataset.slugs;
+                    if (raw) {
+                        try {
+                            const ids = JSON.parse(raw) as string[];
+                            if (ids.length > 0) {
+                                const randomId =
+                                    ids[Math.floor(Math.random() * ids.length)];
+                                setTimeout(() => {
+                                    window.location.href = `/blog/${encodeURIComponent(randomId)}`;
+                                }, 180);
+                                return;
+                            }
+                        } catch (err) {
+                            console.error("Failed to parse post ids", err);
+                        }
+                    }
                     window.location.href = "/blog";
-                }
-            });
-        });
-
-        // More Dropdown Logic
-        const moreBtn = document.getElementById("more-dropdown-btn");
-        const morePanel = document.getElementById("more-dropdown-panel");
-        const moreChevron = document.getElementById("more-chevron");
-
-        moreBtn?.addEventListener("click", (e) => {
-            e.stopPropagation();
-            morePanel?.classList.toggle("hidden");
-            moreChevron?.classList.toggle("rotate-180");
-        });
-
-        // Close dropdown when clicking outside
-        document.addEventListener("click", (e) => {
-            const container = document.getElementById(
-                "more-dropdown-container",
+                },
+                { signal }
             );
-            if (container && !container.contains(e.target as Node)) {
-                morePanel?.classList.add("hidden");
-                moreChevron?.classList.remove("rotate-180");
-            }
         });
+
+        moreBtn?.addEventListener(
+            "click",
+            (e) => {
+                e.stopPropagation();
+                const willOpen = morePanel?.classList.contains("hidden");
+                morePanel?.classList.toggle("hidden", !willOpen);
+                moreChevron?.classList.toggle("rotate-180", Boolean(willOpen));
+                moreBtn.setAttribute("aria-expanded", String(Boolean(willOpen)));
+            },
+            { signal }
+        );
+
+        document.addEventListener(
+            "click",
+            (e) => {
+                const container = document.getElementById(
+                    "more-dropdown-container"
+                );
+                if (container && !container.contains(e.target as Node)) {
+                    closeDropdown();
+                }
+            },
+            { signal }
+        );
+
+        document.addEventListener(
+            "keydown",
+            (e) => {
+                if (e.key === "Escape") {
+                    closeDropdown();
+                    setMobileMenuOpen(false);
+                }
+            },
+            { signal }
+        );
     }
 
-    setupHeader();
-    document.addEventListener("astro:after-swap", setupHeader);
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupHeader, { once: true });
+    } else {
+        setupHeader();
+    }
+    document.addEventListener("astro:page-load", setupHeader);
 </script>
-
-<style>
-    @keyframes fade-in {
-        from {
-            opacity: 0;
-            transform: translateY(-10px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-    .animate-fade-in {
-        animation: fade-in 0.2s ease-out forwards;
-    }
-</style>

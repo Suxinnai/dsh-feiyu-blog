@@ -1,33 +1,128 @@
-
 import type { APIRoute } from 'astro';
-import { kv } from '@vercel/kv';
+import {
+  getStatusStore,
+  type ActivityCategory,
+  type DeviceStatus,
+  type FeiyuEmotionDims,
+  type FeiyuLiveState,
+} from '../../../lib/status-store';
+
+export const prerender = false;
+
+const VALID_CATEGORIES = new Set<ActivityCategory>([
+  'coding',
+  'browser',
+  'chat',
+  'music',
+  'other',
+  'offline',
+]);
+
+function extractToken(request: Request): string | null {
+  const authHeader = request.headers.get('authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  const url = new URL(request.url);
+  return url.searchParams.get('secret');
+}
+
+function sanitizeDims(raw?: Record<string, unknown>): FeiyuEmotionDims {
+  const keys = [
+    'happy',
+    'calm',
+    'sweet',
+    'heartache',
+    'worry',
+    'sad',
+    'jealous',
+    'angry',
+  ] as const;
+  const result: FeiyuEmotionDims = {};
+  if (!raw || typeof raw !== 'object') return result;
+  for (const key of keys) {
+    const val = Number(raw[key]);
+    if (Number.isFinite(val)) {
+      result[key] = Math.max(0, Math.min(100, Math.round(val * 100) / 100));
+    }
+  }
+  return result;
+}
+
+function sanitizeFeiyu(raw: unknown): FeiyuLiveState | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const score = Number(obj.moodScore);
+  return {
+    moodScore: Number.isFinite(score)
+      ? Math.max(0, Math.min(100, Math.round(score * 10) / 10))
+      : 70,
+    dims: sanitizeDims(obj.dims as Record<string, unknown> | undefined),
+    innerThought: String(obj.innerThought || '').trim().slice(0, 220),
+    activity: String(obj.activity || '待命中').trim().slice(0, 48),
+    sessionsOnline: Math.max(0, Math.min(99, Math.floor(Number(obj.sessionsOnline) || 0))),
+    dshHealthy: obj.dshHealthy !== false,
+    updatedAt: Number(obj.updatedAt) || Date.now(),
+  };
+}
 
 export const POST: APIRoute = async ({ request }) => {
-    // 1. 安全验证 (简单版：检查 URL 参数中的 secret)
-    const url = new URL(request.url);
-    const secret = url.searchParams.get('secret');
+  const expectedSecret = import.meta.env.STATUS_SECRET;
 
-    // 建议在环境变量中设置 SECRET，这里演示用简单的硬编码或环境变量
-    const MY_SECRET = import.meta.env.STATUS_SECRET || "sxn_8f3c1a9d2e6b4c7f90a1d3e5b7c9f1a2";
+  if (!expectedSecret) {
+    return new Response(
+      JSON.stringify({ error: 'STATUS_SECRET is not configured on the server' }),
+      { status: 503, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
 
-    if (secret !== MY_SECRET) {
-        return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
-    }
+  const providedToken = extractToken(request);
+  if (!providedToken || providedToken !== expectedSecret) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
 
-    try {
-        // 2. 获取数据并添加时间戳
-        const body = await request.json();
-        const dataToSave = {
-            ...body,
-            lastUpdate: Date.now()
-        };
+  try {
+    const body = (await request.json()) as Partial<DeviceStatus>;
+    const category: ActivityCategory = VALID_CATEGORIES.has(
+      body.category as ActivityCategory
+    )
+      ? (body.category as ActivityCategory)
+      : 'other';
 
-        // 3. 存入 Redis
-        // 将过期时间延长到 24 小时 (86400秒)，以便保留“最后在线”时的设备名和位置
-        await kv.set('my_device_status', dataToSave, { ex: 86400 });
+    const feiyu = sanitizeFeiyu(body.feiyu);
 
-        return new Response(JSON.stringify({ success: true }), { status: 200 });
-    } catch (error) {
-        return new Response(JSON.stringify({ error: 'Internal Server Error' }), { status: 500 });
-    }
+    const dataToSave: DeviceStatus = {
+      app: String(body.app || 'System Idle').slice(0, 120),
+      pkg: body.pkg ? String(body.pkg).slice(0, 200) : undefined,
+      track: body.track ? String(body.track).slice(0, 160) : null,
+      mood: body.mood ? String(body.mood).slice(0, 180) : undefined,
+      category,
+      network: String(body.network || 'Online').slice(0, 40),
+      location: String(body.location || '重庆').slice(0, 60),
+      device: String(body.device || 'Workstation').slice(0, 80),
+      battery: typeof body.battery === 'number' ? body.battery : undefined,
+      isCharging: Boolean(body.isCharging),
+      isOffline: false,
+      lastUpdate: Date.now(),
+      source: body.source === 'dafeiyu' ? 'dafeiyu' : 'pc-sync',
+      ...(feiyu ? { feiyu } : {}),
+    };
+
+    const store = getStatusStore();
+    await store.set(dataToSave, 86_400);
+
+    return new Response(JSON.stringify({ success: true, source: dataToSave.source }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    console.error('[status/update] Failed to persist status:', error);
+    return new Response(JSON.stringify({ error: 'Internal Server Error' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
 };

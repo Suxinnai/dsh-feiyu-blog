@@ -1,86 +1,110 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { roadmaps } from "../../data/roadmaps/index";
-import { Map, Trophy, ArrowRight } from "lucide-react";
+import { roadmaps, type Roadmap } from "../../data/roadmaps/index";
+import { Map, Trophy, ArrowUpRight, Sparkles } from "lucide-react";
 
-const allRoadmaps = roadmaps;
+function calcRoadmapProgress(map: Roadmap) {
+    let total = 0;
+    let completed = 0;
+    map.sections.forEach((section) => {
+        section.items.forEach((item) => {
+            total++;
+            if (item.completed) completed++;
+            item.children?.forEach((child) => {
+                total++;
+                if (child.completed) completed++;
+            });
+        });
+    });
+    return {
+        total,
+        completed,
+        percent: total > 0 ? Math.round((completed / total) * 100) : 0,
+    };
+}
 ---
 
-<BaseLayout title="学习路线图 | Learning" description="系统的技能树点亮计划。">
-    <section class="container-custom py-20">
-        <!-- Header -->
-        <div class="max-w-3xl mb-16">
-            <h1 class="text-4xl md:text-5xl font-display font-bold mb-6 flex items-center gap-4">
-                <Map className="w-10 h-10 text-anime-blue" />
-                学习路线图
+<BaseLayout title="学习路线图" description="系统的技能树点亮计划。">
+    <section class="container-custom py-10 md:py-16">
+        <div class="max-w-3xl mb-12 space-y-3">
+            <span class="badge-sk">
+                <Map className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                SKILL TREE // {roadmaps.length} TRACKS
+            </span>
+            <h1 class="text-4xl md:text-5xl font-display font-bold text-[var(--sk-ink)] tracking-tight">
+                学习<span class="text-[var(--sk-pri)]">路线图</span>
             </h1>
-            <p class="text-xl text-anime-dark/60 dark:text-gray-400 leading-relaxed">
-                选择你的职业进阶路线，点亮技能树，向着 Legend 进发！
+            <p class="text-base sm:text-lg text-[var(--sk-dim)] leading-relaxed font-serif">
+                选择你的职业进阶路线，逐个斩破技能节点，向着 Legend 进发！
             </p>
         </div>
 
-        <!-- Roadmaps Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
-            {allRoadmaps.map((map) => (
-                <a href={`/learning/${map.id}`} class="group block relative h-full">
-                    <div class="bg-white dark:bg-[#1e1e1e] border-2 border-anime-dark dark:border-white/10 rounded-3xl overflow-hidden shadow-comic dark:shadow-none hover:shadow-comic-lg hover:-translate-y-2 transition-all duration-300 h-full flex flex-col">
-                        
-                        <!-- Card Header (Visual) -->
-                        <div class={`
-                            h-32 w-full relative overflow-hidden flex items-center justify-center border-b-2 border-anime-dark dark:border-white/10
-                            ${map.id === 'ai-coding' ? 'bg-anime-blue/10' : 'bg-anime-pink/10'}
-                        `}>
-                            <!-- Background Pattern (Dot Grid) -->
-                            <div class="absolute inset-0 opacity-30" 
-                                style="background-image: radial-gradient(#000 1px, transparent 1px); background-size: 16px 16px;">
-                            </div>
-                            
-                            <!-- Icon -->
-                            <div class={`
-                                w-16 h-16 rounded-2xl flex items-center justify-center border-2 border-anime-dark shadow-sm transform group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 relative z-10
-                                ${map.id === 'ai-coding' ? 'bg-anime-blue text-white' : 'bg-anime-pink text-white'}
-                            `}>
-                                <Trophy className="w-8 h-8" />
-                            </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-7">
+            {
+                roadmaps.map((map) => {
+                    const stats = calcRoadmapProgress(map);
+                    const isBlue = map.id === "ai-coding";
+                    return (
+                        <a
+                            href={`/learning/${map.id}`}
+                            class="card-sk-ink group overflow-hidden flex flex-col h-full"
+                        >
+                            <div class="h-32 w-full relative overflow-hidden flex items-center justify-center bg-[var(--sk-card-muted)] border-b-[2.5px] border-[var(--sk-ink)]">
+                                <div class="absolute inset-0 bg-sakuga-dots opacity-60" />
 
-                            {/* Active Badge */}
-                            {map.isActive && (
-                                <div class="absolute top-4 right-4 bg-anime-yellow border-2 border-anime-dark px-3 py-1 rounded-full text-xs font-bold text-anime-dark shadow-comic-sm animate-bounce-slow">
-                                    CURRENT
+                                <div
+                                    class={`w-16 h-16 rounded-2xl flex items-center justify-center border-[2.6px] border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] transform group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300 relative z-10 text-white ${
+                                        isBlue ? "bg-[var(--sk-pri)]" : "bg-[var(--sk-acc)]"
+                                    }`}
+                                >
+                                    <Trophy className="w-8 h-8" />
                                 </div>
-                            )}
-                        </div>
-                        
-                        <!-- Content Body -->
-                        <div class="p-8 flex-grow flex flex-col bg-white dark:bg-[#1e1e1e] relative">
-                            <h3 class="text-2xl font-display font-bold text-anime-dark dark:text-white mb-3 group-hover:text-anime-pink transition-colors">
-                                {map.title}
-                            </h3>
-                            <p class="text-anime-dark/60 dark:text-gray-400 mb-8 flex-grow leading-relaxed">
-                                {map.description}
-                            </p>
-                            
-                            <!-- Footer / Action -->
-                            <div class="mt-auto pt-6 border-t-2 border-dashed border-gray-100 dark:border-white/5 flex items-center justify-between">
-                                <span class="flex items-center gap-2 text-sm font-bold text-gray-400">
-                                    <Map className="w-4 h-4" />
-                                    {map.sections.length} 个关卡
-                                </span>
 
-                                <span class={`
-                                    px-6 py-2 rounded-xl font-bold text-sm border-2 border-anime-dark flex items-center gap-2 transition-all shadow-comic-sm group-hover:shadow-comic
-                                    ${map.id === 'ai-coding' 
-                                        ? 'bg-anime-blue text-white group-hover:bg-anime-dark' 
-                                        : 'bg-white text-anime-dark hover:bg-gray-50'
-                                    }
-                                `}>
-                                    开始挑战 <ArrowRight className="w-4 h-4" />
-                                </span>
+                                {map.isActive && (
+                                    <span class="absolute top-3.5 right-3.5 inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[var(--sk-acc)] text-white border-2 border-[var(--sk-ink)] shadow-[2px_2px_0_var(--sk-ink)] text-[10px] font-mono font-black">
+                                        <Sparkles className="w-3 h-3" />
+                                        ACTIVE
+                                    </span>
+                                )}
                             </div>
-                        </div>
-                    </div>
-                </a>
-            ))}
+
+                            <div class="p-7 flex-grow flex flex-col">
+                                <h3 class="text-2xl font-black text-[var(--sk-ink)] mb-2.5 group-hover:text-[var(--sk-pri)] transition-colors">
+                                    {map.title}
+                                </h3>
+                                <p class="text-[var(--sk-dim)] mb-6 flex-grow leading-relaxed text-sm sm:text-base font-medium">
+                                    {map.description}
+                                </p>
+
+                                <div class="mb-6 space-y-2">
+                                    <div class="flex justify-between text-xs font-mono font-bold">
+                                        <span class="text-[var(--sk-dim)]">
+                                            {stats.completed} / {stats.total} TASKS
+                                        </span>
+                                        <span class="text-[var(--sk-ink)]">{stats.percent}%</span>
+                                    </div>
+                                    <div class="h-3 bg-[var(--sk-track)] rounded-full border-2 border-[var(--sk-ink)] overflow-hidden">
+                                        <div
+                                            class={`h-full ${isBlue ? "bg-[var(--sk-pri)]" : "bg-[var(--sk-acc)]"}`}
+                                            style={`width: ${Math.max(stats.percent, 4)}%`}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div class="mt-auto pt-4 border-t-2 border-dashed border-[var(--sk-border-subtle)] flex items-center justify-between text-xs font-black">
+                                    <span class="font-mono text-[var(--sk-dim)]">
+                                        {map.sections.length} STAGES
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 text-[var(--sk-acc)] group-hover:translate-x-0.5 transition-transform">
+                                        进入路线图
+                                        <ArrowUpRight className="w-4 h-4" />
+                                    </span>
+                                </div>
+                            </div>
+                        </a>
+                    );
+                })
+            }
         </div>
     </section>
 </BaseLayout>

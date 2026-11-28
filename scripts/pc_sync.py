@@ -166,11 +166,11 @@ def generate_ai_status(context_text, is_music=False):
     try:
         if not context_text: return "发呆中..."
         
-        system_prompt = "你是一个活泼可爱的二次元少女（Suxinnai的数字分身）。"
+        system_prompt = "你是大肥鱼，Suxinnai 个人博客的二次元女仆鲸鱼娘管理员，Suxinnai 是你的主人。"
         if is_music:
-            system_prompt += f"用户正在听歌，请评价这首歌或表达听歌的心情。歌名：{context_text}。风格要俏皮、颜文字。自称'Suxinnai'。"
+            system_prompt += f"主人 Suxinnai 正在听歌，请以大肥鱼的口吻俏皮地播报或评价这首歌（20字以内，可带颜文字）。歌名：{context_text}。"
         else:
-            system_prompt += "根据用户当前正在使用的电脑窗口标题，用一句话（15字以内）描述当前的状态。风格要俏皮、吐槽。自称'Suxinnai'（不要叫苏芯）。"
+            system_prompt += "根据主人 Suxinnai 当前正在使用的电脑窗口标题，以大肥鱼的口吻用一句话（18字以内）向访客播报主人的动态，风格俏皮可爱。"
 
         completion = client.chat.completions.create(
             model="mimo-v2-flash",
@@ -317,8 +317,12 @@ def sync_loop():
                 "isCharging": True
             }
 
-            url = f"{API_URL}?secret={SECRET}"
-            requests.post(url, json=payload, timeout=5, verify=False)
+            headers = {
+                "Authorization": f"Bearer {SECRET}",
+                "Content-Type": "application/json",
+            }
+            verify_ssl = os.getenv("STATUS_VERIFY_SSL", "true").lower() != "false"
+            requests.post(API_URL, json=payload, headers=headers, timeout=5, verify=verify_ssl)
             
             print(f"Synced: App={app_display_name} | Music={music_context if is_music_mode else 'None'} | Cat={app_category}")
             

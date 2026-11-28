@@ -1,5 +1,5 @@
 ---
-import { ViewTransitions } from "astro:transitions";
+import { ClientRouter } from "astro:transitions";
 import SEO from "../components/SEO.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
@@ -15,56 +15,199 @@ const { title, description, image } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="zh-CN" class="scroll-smooth">
+<html lang="zh-CN" class="scroll-smooth min-h-full overflow-x-clip">
     <head>
         <SEO title={title} description={description} image={image} />
-        <ViewTransitions />
+        <ClientRouter />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <!-- 引入 Fredoka One (英文标题), Nunito (正文), ZCOOL KuaiLe (中文手写标题) -->
         <link
-            href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&family=ZCOOL+KuaiLe&display=swap"
+            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;900&family=Noto+Serif+SC:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
             rel="stylesheet"
         />
+
+        <!-- Sakuga VFX 官方单文件 Web Components（按官方规范作为普通脚本加载，共享唯一 Canvas 与时钟） -->
+        <script is:inline src="/sakuga-vfx/button.js"></script>
+        <script is:inline src="/sakuga-vfx/tabs.js"></script>
+        <script is:inline src="/sakuga-vfx/input.js"></script>
+        <script is:inline src="/sakuga-vfx/progress.js"></script>
+        <script is:inline src="/sakuga-vfx/toast.js"></script>
+        <script is:inline src="/sakuga-vfx/tooltip.js"></script>
+        <script is:inline src="/sakuga-vfx/checkbox.js"></script>
+        <script is:inline src="/sakuga-vfx/rating.js"></script>
+
+        <script is:inline>
+            (function () {
+                const LIGHT_PALETTE = {
+                    fill: "#ffffff",
+                    shade: "#b8b3ff",
+                    line: "#5a4fd8",
+                    accent: "#ff5fa8",
+                    ink: "#1d1a4a",
+                    sfx: ["#1d1a4a", "#ffffff"],
+                };
+                const DARK_PALETTE = {
+                    fill: "#25204d",
+                    shade: "#4a419e",
+                    line: "#9c96ff",
+                    accent: "#ff6eb4",
+                    ink: "#f1f0ff",
+                    sfx: ["#f1f0ff", "#1b1738"],
+                };
+
+                function syncSakugaPalette(isDark) {
+                    const fx = window.SakugaFX;
+                    if (!fx || !fx.P) return;
+                    const src = isDark ? DARK_PALETTE : LIGHT_PALETTE;
+                    fx.P.fill = src.fill;
+                    fx.P.shade = src.shade;
+                    fx.P.line = src.line;
+                    fx.P.accent = src.accent;
+                    fx.P.ink = src.ink;
+                    fx.P.sfx = src.sfx.slice();
+                }
+
+                function applyTheme(doc) {
+                    const target = doc || document;
+                    const stored =
+                        typeof localStorage !== "undefined"
+                            ? localStorage.getItem("theme")
+                            : null;
+                    const isDark = stored === "dark";
+                    target.documentElement.classList.toggle("dark", isDark);
+                    syncSakugaPalette(isDark);
+                }
+
+                applyTheme(document);
+
+                window.showSakugaToast = function (msg) {
+                    const toast = document.getElementById("global-sakuga-toast");
+                    if (toast && typeof toast.show === "function") {
+                        toast.show(msg);
+                    }
+                };
+
+                if (!window.__animeThemeInit) {
+                    window.__animeThemeInit = true;
+
+                    // 保留 SakugaFX 全局特效 Canvas 跨越 Astro ClientRouter 页面切换
+                    document.addEventListener("astro:before-swap", (ev) => {
+                        const canvas = document.querySelector("canvas.sakuga-fx");
+                        if (canvas) window.__sakugaCanvas = canvas;
+                        applyTheme(ev.newDocument);
+                    });
+
+                    document.addEventListener("astro:after-swap", () => {
+                        applyTheme(document);
+                        if (
+                            window.__sakugaCanvas &&
+                            !window.__sakugaCanvas.isConnected &&
+                            document.body
+                        ) {
+                            document.body.appendChild(window.__sakugaCanvas);
+                        }
+                    });
+
+                    // 监听 html.dark 变化，实时同步 SakugaFX Canvas 调色板
+                    const obs = new MutationObserver(() => {
+                        syncSakugaPalette(
+                            document.documentElement.classList.contains("dark")
+                        );
+                    });
+                    obs.observe(document.documentElement, {
+                        attributes: true,
+                        attributeFilter: ["class"],
+                    });
+                }
+            })();
+        </script>
     </head>
     <body
-        class="flex flex-col min-h-screen bg-anime-bg text-anime-text overflow-x-hidden selection:bg-anime-pink selection:text-white"
+        class="flex flex-col min-h-dvh bg-[var(--sk-page)] text-[var(--sk-ink)] overflow-x-clip relative"
     >
-        <!-- 背景装饰：半调网点 -->
+        <!-- 克制的日系漫画网点纸面背景 -->
         <div
-            class="fixed inset-0 z-[-1] opacity-[0.03] pointer-events-none"
-            style="background-image: radial-gradient(#2B2D42 1px, transparent 1px); background-size: 20px 20px;"
+            class="fixed inset-0 z-[-1] bg-sakuga-dots opacity-70 pointer-events-none"
+            aria-hidden="true"
         >
         </div>
 
         <Header />
 
-        <main class="flex-grow pt-28 pb-16 px-4">
+        <main class="flex-1 w-full pt-20">
             <slot />
         </main>
 
         <Footer />
 
-        <script is:inline>
-            // 保持暗黑模式逻辑，虽然日系风格通常以亮色为主，但我们保留切换能力
-            // 该逻辑可根据新的设计需求调整，目前先兼容
-            const theme = (() => {
-                if (
-                    typeof localStorage !== "undefined" &&
-                    localStorage.getItem("theme")
-                ) {
-                    return localStorage.getItem("theme");
-                }
-                return "light"; // 默认亮色更符合日系风格
-            })();
+        <!-- 全局 Sakuga Toast（跨越路由持久化，支持 ズザッ 滑入烟尘特效） -->
+        <div
+            class="fixed bottom-6 left-6 z-[90] pointer-events-none [&>sakuga-toast]:pointer-events-auto"
+            transition:persist="sakuga-toast"
+        >
+            <sakuga-toast id="global-sakuga-toast" duration="2.6"></sakuga-toast>
+        </div>
 
-            if (theme === "light") {
-                document.documentElement.classList.remove("dark");
-            } else {
-                document.documentElement.classList.add("dark");
+        <!-- 返回顶部按钮（Sakuga 墨线方块） -->
+        <button
+            id="back-to-top"
+            type="button"
+            aria-label="返回顶部"
+            class="fixed bottom-20 right-6 z-40 w-11 h-11 rounded-xl bg-[var(--sk-card)] border-[2.6px] border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] text-[var(--sk-ink)] flex items-center justify-center opacity-0 translate-y-4 pointer-events-none transition-all duration-200 hover:-translate-y-1 hover:bg-[var(--sk-acc)] hover:text-white cursor-pointer"
+        >
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+                <path d="m18 15-6-6-6 6"></path>
+            </svg>
+        </button>
+
+        <script>
+            let backToTopController: AbortController | null = null;
+
+            function setupBackToTop() {
+                backToTopController?.abort();
+                backToTopController = new AbortController();
+                const { signal } = backToTopController;
+
+                const btn = document.getElementById("back-to-top");
+                if (!btn) return;
+
+                const onScroll = () => {
+                    const show = window.scrollY > 360;
+                    btn.classList.toggle("opacity-0", !show);
+                    btn.classList.toggle("translate-y-4", !show);
+                    btn.classList.toggle("pointer-events-none", !show);
+                };
+
+                onScroll();
+                window.addEventListener("scroll", onScroll, {
+                    passive: true,
+                    signal,
+                });
+                btn.addEventListener(
+                    "click",
+                    () => window.scrollTo({ top: 0, behavior: "smooth" }),
+                    { signal }
+                );
             }
 
-            window.localStorage.setItem("theme", theme);
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", setupBackToTop, {
+                    once: true,
+                });
+            } else {
+                setupBackToTop();
+            }
+            document.addEventListener("astro:page-load", setupBackToTop);
         </script>
     </body>
 </html>

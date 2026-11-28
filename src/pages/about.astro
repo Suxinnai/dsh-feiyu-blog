@@ -1,672 +1,382 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { SITE } from "../data/site";
+import { PROFILE, computeRadarPoints } from "../data/profile";
 import {
-    User,
     Code,
     Zap,
-    Coffee,
-    Terminal,
     Cpu,
-    Heart,
     Laptop,
     Tablet,
     Smartphone,
     Bot,
     Sparkles,
-    Github,
+    Compass,
 } from "lucide-react";
 
-// 技能列表 (根据您的描述修改)
-const skills = [
-    { name: "我啥都不会啊，谁来救救我", icon: "😭", level: "Learning..." },
-];
+const iconMap = {
+    laptop: Laptop,
+    tablet: Tablet,
+    smartphone: Smartphone,
+};
 
-// 工具列表 (新增)
-const tools = [
-    { name: "ChatGPT", icon: Bot, level: "Lv. MAX" },
-    { name: "Gemini", icon: Sparkles, level: "Lv. MAX" },
-];
+const hpPercent = Math.round((PROFILE.hp.current / PROFILE.hp.max) * 100);
+const mpPercent = Math.round((PROFILE.mp.current / PROFILE.mp.max) * 100);
+const radarPolygonPoints = computeRadarPoints(PROFILE.radarStats, 78);
 
-// 装备列表 (小米全家桶)
-const equipment = [
-    { slot: "电脑", name: "Redmi Book Pro 15", icon: Laptop },
-    { slot: "平板", name: "Xiaomi Pad 6S Pro", icon: Tablet },
-    { slot: "手机", name: "Xiaomi 13", icon: Smartphone },
-    { slot: "精神状态", name: "Emo Capybara", image: "/capybara.png" },
+const vertexCoords = PROFILE.radarStats.map((stat, idx) => {
+    const angle = ((idx * 60 - 90) * Math.PI) / 180;
+    const r = (Math.max(10, Math.min(100, stat.value)) / 100) * 78;
+    return {
+        x: (100 + r * Math.cos(angle)).toFixed(1),
+        y: (100 + r * Math.sin(angle)).toFixed(1),
+    };
+});
+
+const labelCoords = [
+    { x: 100, y: 12 },
+    { x: 182, y: 58 },
+    { x: 182, y: 148 },
+    { x: 100, y: 196 },
+    { x: 18, y: 148 },
+    { x: 18, y: 58 },
 ];
 ---
 
-<BaseLayout
-    title="角色属性 | About"
-    description="查看 Suxinnai 的详细属性面板。"
->
-    <section
-        class="container-custom py-20 min-h-[80vh] flex items-center justify-center"
-    >
-        <!-- Main Status Window -->
-        <div
-            class="w-full max-w-5xl bg-white dark:bg-[#1e1e1e] border-4 border-anime-dark dark:border-white/20 rounded-3xl shadow-comic dark:shadow-none p-6 md:p-10 relative overflow-hidden transition-colors duration-500"
-        >
-            <!-- Grid Pattern Background -->
-            <div
-                class="absolute inset-0 opacity-5 pointer-events-none"
-                style="background-image: radial-gradient(#2B2D42 1px, transparent 1px); background-size: 20px 20px;"
-            >
+<BaseLayout title="角色档案" description="查看 Suxinnai 的二次元 RPG 角色设定档案。">
+    <section class="container-custom py-10 md:py-16">
+        <!-- Main Sakuga Cel Character Sheet -->
+        <div class="card-sk-ink max-w-5xl mx-auto overflow-hidden relative">
+            <!-- Top Accent Strip -->
+            <div class="h-1.5 w-full bg-gradient-to-r from-[var(--sk-pri)] via-[var(--sk-acc)] to-[var(--sk-soft)]"></div>
+
+            <!-- Sheet Header -->
+            <div class="px-6 sm:px-10 py-3.5 border-b border-[var(--sk-border-subtle)] flex items-center justify-between text-xs font-mono font-bold">
+                <span class="text-[var(--sk-pri)] tracking-[0.18em]">
+                    CHARACTER ARCHIVE // MASTER
+                </span>
+                <a
+                    href="/dafeiyu"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--sk-card-muted)] border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] text-[11px] font-mono font-bold text-[var(--sk-pri)] transition-colors"
+                >
+                    KEEPER · 大肥鱼 ↗
+                </a>
             </div>
 
-            <!-- Decorative Header Bar -->
-            <div
-                class="absolute top-0 left-0 right-0 h-8 bg-anime-dark dark:bg-white/10 flex items-center px-4 justify-between transition-colors"
-            >
-                <span class="text-white font-display text-xs tracking-widest"
-                    >状态面板 (STATUS)</span
-                >
-                <div class="flex gap-2">
-                    <div
-                        class="w-3 h-3 rounded-full bg-red-400 border border-white/50"
-                    >
-                    </div>
-                    <div
-                        class="w-3 h-3 rounded-full bg-yellow-400 border border-white/50"
-                    >
-                    </div>
-                </div>
-            </div>
+            <div class="p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
+                <!-- Left Column -->
+                <div class="lg:col-span-5 flex flex-col items-center text-center">
+                    <div class="relative w-56 h-56 sm:w-64 sm:h-64 mb-6 group">
+                        <div class="absolute inset-0 border-2 border-dashed border-[var(--sk-soft)] rounded-full animate-spin-slow"></div>
 
-            <div
-                class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-10 relative z-10"
-            >
-                <!-- Left Column: Avatar & Basic Info -->
-                <div
-                    class="lg:col-span-5 flex flex-col items-center text-center"
-                >
-                    <div
-                        class="relative w-64 h-64 md:w-80 md:h-80 mb-6 group cursor-pointer"
-                    >
-                        <!-- Animated Ring -->
-                        <div
-                            class="absolute inset-0 border-4 border-dashed border-anime-pink rounded-full animate-spin-slow opacity-50 dark:opacity-80"
-                        >
-                        </div>
-                        <div
-                            class="absolute inset-2 border-2 border-anime-blue rounded-full"
-                        >
-                        </div>
-
-                        <!-- Avatar Image -->
                         <img
-                            src="/Suxinnai.jpg"
-                            alt="Avatar"
-                            class="absolute inset-4 w-[calc(100%-2rem)] h-[calc(100%-2rem)] object-cover rounded-full border-4 border-anime-dark dark:border-white/20 shadow-inner"
+                            src={PROFILE.avatar}
+                            alt={PROFILE.name}
+                            class="absolute inset-4 w-[calc(100%-2rem)] h-[calc(100%-2rem)] object-cover rounded-full border-[3px] border-[var(--sk-ink)] shadow-[6px_6px_0_var(--sk-soft)]"
                         />
 
-                        <!-- Level Badge -->
-                        <div
-                            class="absolute bottom-4 right-4 bg-anime-yellow text-anime-dark font-display font-bold py-1 px-3 border-2 border-anime-dark rounded-lg shadow-comic-sm z-10 rotate-3 group-hover:rotate-0 transition-transform"
-                        >
-                            Lv. 6
+                        <div class="absolute bottom-3 right-3 px-3 py-1 rounded-xl bg-[var(--sk-acc)] text-white border-2 border-[var(--sk-ink)] shadow-[3px_3px_0_var(--sk-ink)] font-mono font-black text-xs rotate-3 group-hover:rotate-0 transition-transform">
+                            LV.{String(PROFILE.level).padStart(2, "0")}
                         </div>
                     </div>
 
-                    <h1
-                        class="text-4xl font-display font-bold text-anime-dark dark:text-white mb-2"
-                    >
-                        Suxinnai
+                    <h1 class="text-3xl sm:text-4xl font-display font-black italic text-[var(--sk-ink)] tracking-tight">
+                        {PROFILE.name}
                     </h1>
-                    <p
-                        class="text-anime-dark/60 dark:text-gray-400 font-bold font-display uppercase tracking-wider mb-6 flex items-center gap-2"
-                    >
-                        <span
-                            class="w-2 h-2 rounded-full bg-green-400 animate-pulse"
-                        ></span>
-                        职业：无业游民一枚
+                    <p class="text-[var(--sk-dim)] text-sm font-bold mt-1.5 mb-6 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        {PROFILE.role}
                     </p>
 
-                    <!-- HP/MP Bars -->
-                    <div class="w-full space-y-3 max-w-xs mb-6">
-                        <div class="flex items-center gap-3">
-                            <span
-                                class="font-bold text-xs w-6 text-anime-dark dark:text-gray-400"
-                                >HP</span
-                            >
-                            <div
-                                class="flex-grow h-4 bg-gray-200 dark:bg-white/10 rounded-full border border-anime-dark dark:border-white/20 overflow-hidden relative"
-                            >
-                                <div
-                                    class="absolute top-0 left-0 h-full bg-red-400 w-[80%] shadow-[0_0_10px_rgba(248,113,113,0.5)]"
-                                >
-                                </div>
-                                <span
-                                    class="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-white drop-shadow-md"
-                                    >3200 / 4000</span
-                                >
+                    <!-- Cel HP & MP Bars -->
+                    <div class="w-full space-y-3.5 max-w-xs mb-6">
+                        <div>
+                            <div class="flex justify-between text-[11px] font-mono font-black mb-1">
+                                <span class="text-[var(--sk-acc)]">HP</span>
+                                <span class="text-[var(--sk-dim)]">{PROFILE.hp.current} / {PROFILE.hp.max}</span>
+                            </div>
+                            <div class="h-3.5 bg-[var(--sk-track)] rounded-full border-2 border-[var(--sk-ink)] overflow-hidden">
+                                <div class="h-full bg-[var(--sk-acc)]" style={`width: ${hpPercent}%`}></div>
                             </div>
                         </div>
-                        <div class="flex items-center gap-3">
-                            <span
-                                class="font-bold text-xs w-6 text-anime-dark dark:text-gray-400"
-                                >MP</span
-                            >
-                            <div
-                                class="flex-grow h-4 bg-gray-200 dark:bg-white/10 rounded-full border border-anime-dark dark:border-white/20 overflow-hidden relative"
-                            >
-                                <div
-                                    class="absolute top-0 left-0 h-full bg-blue-400 w-[75%] shadow-[0_0_10px_rgba(96,165,250,0.5)]"
-                                >
-                                </div>
-                                <span
-                                    class="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-white drop-shadow-md"
-                                    >7500 / 9999</span
-                                >
+
+                        <div>
+                            <div class="flex justify-between text-[11px] font-mono font-black mb-1">
+                                <span class="text-[var(--sk-pri)]">MP</span>
+                                <span class="text-[var(--sk-dim)]">{PROFILE.mp.current} / {PROFILE.mp.max}</span>
+                            </div>
+                            <div class="h-3.5 bg-[var(--sk-track)] rounded-full border-2 border-[var(--sk-ink)] overflow-hidden">
+                                <div class="h-full bg-[var(--sk-pri)]" style={`width: ${mpPercent}%`}></div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Interactive Sakuga Rating Easter Egg -->
+                    <div class="mb-7 flex flex-col items-center gap-1.5">
+                        <span class="text-[10px] font-mono font-black uppercase tracking-wider text-[var(--sk-dim)]">
+                            Give Suxinnai Stars !
+                        </span>
+                        <sakuga-rating id="about-star-rating" label="角色喜爱度" value="5"></sakuga-rating>
                     </div>
 
                     <!-- Social Links -->
-                    <div
-                        class="flex items-center justify-center gap-3 w-full max-w-xs transition-all"
-                    >
-                        <!-- Twitter -->
+                    <div class="flex items-center justify-center gap-2.5 w-full max-w-xs">
                         <a
-                            href="https://x.com/Suxinnai_"
+                            href={SITE.socials.twitter}
                             target="_blank"
-                            class="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 bg-black text-white rounded-xl border-2 border-transparent hover:border-anime-dark/20 dark:hover:border-white/30 hover:-translate-y-1 shadow-sm hover:shadow-md transition-all text-xs font-bold group"
+                            rel="noopener noreferrer"
+                            class="btn-sk flex-1 py-2 px-3 text-xs"
                         >
-                            <svg
-                                viewBox="0 0 24 24"
-                                fill="currentColor"
-                                class="w-4 h-4"
-                                ><path
-                                    d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
-                                ></path></svg
-                            >
-                            <span class="hidden sm:inline">Twitter</span>
+                            X
                         </a>
-
-                        <!-- GitHub -->
                         <a
-                            href="https://github.com/Suxinnai"
+                            href={SITE.socials.github}
                             target="_blank"
-                            class="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 bg-[#171515] text-white rounded-xl border-2 border-transparent hover:border-anime-dark/20 dark:hover:border-white/30 hover:-translate-y-1 shadow-sm hover:shadow-md transition-all text-xs font-bold group"
+                            rel="noopener noreferrer"
+                            class="btn-sk flex-1 py-2 px-3 text-xs"
                         >
-                            <Github className="w-4 h-4" />
-                            <span class="hidden sm:inline">GitHub</span>
+                            GitHub
                         </a>
-
-                        <!-- 小红书 (Xiaohongshu) -->
                         <a
-                            href="https://www.xiaohongshu.com/user/profile/5f65b0aa0000000001009fd3"
+                            href={SITE.socials.xiaohongshu}
                             target="_blank"
-                            class="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 bg-[#FF2442] text-white rounded-xl border-2 border-transparent hover:border-anime-dark/20 dark:hover:border-white/30 hover:-translate-y-1 shadow-sm hover:shadow-md transition-all text-xs font-bold relative overflow-hidden group"
+                            rel="noopener noreferrer"
+                            class="btn-sk btn-sk-accent flex-1 py-2 px-3 text-xs"
                         >
-                            <!-- 抖音色块背景 -->
-                            <div
-                                class="absolute inset-0 bg-gradient-to-r from-[#ff2442] to-[#ff2442] opacity-0 group-hover:opacity-20 transition-opacity"
-                            >
-                            </div>
-                            <span
-                                class="font-black text-lg leading-none transform group-hover:rotate-12 transition-transform"
-                                >红</span
-                            >
-                            <span class="hidden sm:inline">小红书</span>
+                            小红书
                         </a>
                     </div>
                 </div>
 
-                <!-- Right Column: Details -->
-                <div class="lg:col-span-7 flex flex-col gap-8">
-                    <!-- Bio Description -->
-                    <div
-                        class="bg-anime-bg dark:bg-black/20 p-6 rounded-xl border-2 border-anime-dark dark:border-white/10 shadow-sm relative"
-                    >
-                        <div
-                            class="absolute -top-3 left-4 bg-white dark:bg-[#1e1e1e] px-2 font-bold text-sm text-anime-pink border border-anime-pink rounded"
-                        >
-                            简介 (BIO)
-                        </div>
-                        <p
-                            class="text-anime-dark/80 dark:text-gray-300 leading-relaxed font-body italic"
-                        >
-                            “喜欢把日常写成微光，把思绪折成风。<br
-                                class="hidden md:block"
-                            />
-                            温柔却有锋芒，安静也很坚定；<br
-                                class="hidden md:block"
-                            />
-                            愿在时光里慢慢生长，与你不期而遇。”
+                <!-- Right Column -->
+                <div class="lg:col-span-7 flex flex-col gap-6">
+                    <!-- Bio -->
+                    <div class="p-6 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)]">
+                        <span class="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[var(--sk-acc)] block mb-2">
+                            BIO // 自我介绍
+                        </span>
+                        <p class="text-[var(--sk-ink)] leading-relaxed font-serif text-base">
+                            {
+                                PROFILE.bio.map((line, i) => (
+                                    <>
+                                        {line}
+                                        {i < PROFILE.bio.length - 1 && <br />}
+                                    </>
+                                ))
+                            }
                         </p>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <!-- Custom Radar Chart (Enhanced) -->
-                        <div
-                            class="relative flex flex-col items-center justify-between bg-white dark:bg-white/5 border border-anime-dark/20 dark:border-white/10 rounded-2xl p-5 overflow-hidden group min-h-[320px]"
-                        >
-                            <!-- Background Decoration -->
-                            <div
-                                class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-anime-pink via-anime-yellow to-anime-blue"
-                            >
-                            </div>
-                            <div
-                                class="absolute -right-10 -top-10 w-32 h-32 bg-anime-yellow/10 rounded-full blur-2xl"
-                            >
-                            </div>
-
-                            <!-- Header -->
-                            <div
-                                class="w-full flex justify-between items-center mb-2 z-10"
-                            >
-                                <h3
-                                    class="font-display font-bold text-sm text-anime-dark dark:text-white flex items-center gap-2"
-                                >
-                                    <Zap
-                                        className="w-4 h-4 text-anime-yellow"
-                                    />
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Cel Radar Chart -->
+                        <div class="relative flex flex-col items-center justify-between bg-[var(--sk-card-muted)]/60 border border-[var(--sk-border-subtle)] rounded-2xl p-5 min-h-[310px]">
+                            <div class="w-full flex justify-between items-center mb-1">
+                                <h3 class="font-bold text-sm text-[var(--sk-ink)] flex items-center gap-1.5">
+                                    <Zap className="w-4 h-4 text-[var(--sk-acc)]" />
                                     基础属性
                                 </h3>
-                                <span
-                                    class="text-[10px] font-black text-anime-dark/30 dark:text-white/30 tracking-widest"
-                                    >STATUS</span
-                                >
+                                <span class="px-2.5 py-0.5 rounded-full bg-[var(--sk-acc)]/15 text-[var(--sk-acc)] font-mono font-bold text-xs">
+                                    RANK {PROFILE.rank}
+                                </span>
                             </div>
 
-                            <!-- Rank Badge -->
-                            <div
-                                class="absolute top-12 right-6 rotate-12 bg-anime-pink/10 border-2 border-anime-pink text-anime-pink font-black text-2xl px-2 py-1 rounded-lg opacity-80"
-                            >
-                                B+
-                            </div>
-
-                            <!-- SVG Radar Chart -->
-                            <div class="relative z-10 my-2">
-                                <svg
-                                    viewBox="0 0 200 200"
-                                    class="w-40 h-40 overflow-visible filter drop-shadow-sm"
-                                >
+                            <div class="relative z-10 my-1">
+                                <svg viewBox="0 0 200 200" class="w-44 h-44 overflow-visible">
                                     <polygon
-                                        points="100,20 170,60 170,140 100,180 30,140 30,60"
+                                        points="100,22 167.5,61 167.5,139 100,178 32.5,139 32.5,61"
                                         fill="none"
-                                        stroke="#e5e7eb"
-                                        stroke-width="1"
-                                        class="dark:stroke-white/10"></polygon>
-                                    <polygon
-                                        points="100,40 152,70 152,130 100,160 48,130 48,70"
-                                        fill="none"
-                                        stroke="#e5e7eb"
-                                        stroke-width="1"
-                                        class="dark:stroke-white/10 opacity-50"
+                                        stroke="var(--sk-border-subtle)"
+                                        stroke-width="1.5"
                                     ></polygon>
-                                    <line
-                                        x1="100"
-                                        y1="100"
-                                        x2="100"
-                                        y2="20"
-                                        stroke="#e5e7eb"
-                                        stroke-width="1"
-                                        class="dark:stroke-white/10"></line>
-                                    <line
-                                        x1="100"
-                                        y1="100"
-                                        x2="170"
-                                        y2="60"
-                                        stroke="#e5e7eb"
-                                        stroke-width="1"
-                                        class="dark:stroke-white/10"></line>
-                                    <line
-                                        x1="100"
-                                        y1="100"
-                                        x2="170"
-                                        y2="140"
-                                        stroke="#e5e7eb"
-                                        stroke-width="1"
-                                        class="dark:stroke-white/10"></line>
-                                    <line
-                                        x1="100"
-                                        y1="100"
-                                        x2="100"
-                                        y2="180"
-                                        stroke="#e5e7eb"
-                                        stroke-width="1"
-                                        class="dark:stroke-white/10"></line>
-                                    <line
-                                        x1="100"
-                                        y1="100"
-                                        x2="30"
-                                        y2="140"
-                                        stroke="#e5e7eb"
-                                        stroke-width="1"
-                                        class="dark:stroke-white/10"></line>
-                                    <line
-                                        x1="100"
-                                        y1="100"
-                                        x2="30"
-                                        y2="60"
-                                        stroke="#e5e7eb"
-                                        stroke-width="1"
-                                        class="dark:stroke-white/10"></line>
-
-                                    <!-- Data Polygon -->
                                     <polygon
-                                        points="100,55 135,85 160,135 100,145 40,132 38,68"
-                                        fill="rgba(255, 143, 171, 0.4)"
-                                        stroke="#FF8FAB"
-                                        stroke-width="2"
-                                        class="animate-[pulse_3s_ease-in-out_infinite]"
+                                        points="100,52 141.6,76 141.6,124 100,148 58.4,124 58.4,76"
+                                        fill="none"
+                                        stroke="var(--sk-border-subtle)"
+                                        stroke-width="1.2"
+                                    ></polygon>
+                                    <line x1="100" y1="100" x2="100" y2="22" stroke="var(--sk-border-subtle)" />
+                                    <line x1="100" y1="100" x2="167.5" y2="61" stroke="var(--sk-border-subtle)" />
+                                    <line x1="100" y1="100" x2="167.5" y2="139" stroke="var(--sk-border-subtle)" />
+                                    <line x1="100" y1="100" x2="100" y2="178" stroke="var(--sk-border-subtle)" />
+                                    <line x1="100" y1="100" x2="32.5" y2="139" stroke="var(--sk-border-subtle)" />
+                                    <line x1="100" y1="100" x2="32.5" y2="61" stroke="var(--sk-border-subtle)" />
+
+                                    <polygon
+                                        points={radarPolygonPoints}
+                                        fill="rgba(184, 179, 255, 0.45)"
+                                        stroke="var(--sk-ink)"
+                                        stroke-width="2.4"
                                     ></polygon>
 
-                                    <!-- Labels -->
-                                    <text
-                                        x="100"
-                                        y="15"
-                                        text-anchor="middle"
-                                        font-size="10"
-                                        font-weight="bold"
-                                        fill="currentColor"
-                                        class="text-anime-dark dark:text-gray-300"
-                                        >力量</text
-                                    >
-                                    <text
-                                        x="180"
-                                        y="60"
-                                        text-anchor="middle"
-                                        font-size="10"
-                                        font-weight="bold"
-                                        fill="currentColor"
-                                        class="text-anime-dark dark:text-gray-300"
-                                        >智力</text
-                                    >
-                                    <text
-                                        x="180"
-                                        y="145"
-                                        text-anchor="middle"
-                                        font-size="10"
-                                        font-weight="bold"
-                                        fill="currentColor"
-                                        class="text-anime-dark dark:text-gray-300"
-                                        >敏捷</text
-                                    >
-                                    <text
-                                        x="100"
-                                        y="195"
-                                        text-anchor="middle"
-                                        font-size="10"
-                                        font-weight="bold"
-                                        fill="currentColor"
-                                        class="text-anime-dark dark:text-gray-300"
-                                        >幸运</text
-                                    >
-                                    <text
-                                        x="20"
-                                        y="145"
-                                        text-anchor="middle"
-                                        font-size="10"
-                                        font-weight="bold"
-                                        fill="currentColor"
-                                        class="text-anime-dark dark:text-gray-300"
-                                        >耐力</text
-                                    >
-                                    <text
-                                        x="20"
-                                        y="60"
-                                        text-anchor="middle"
-                                        font-size="10"
-                                        font-weight="bold"
-                                        fill="currentColor"
-                                        class="text-anime-dark dark:text-gray-300"
-                                        >精神</text
-                                    >
+                                    {
+                                        vertexCoords.map((pt) => (
+                                            <circle
+                                                cx={pt.x}
+                                                cy={pt.y}
+                                                r="3.6"
+                                                fill="var(--sk-acc)"
+                                                stroke="var(--sk-ink)"
+                                                stroke-width="1.8"
+                                            />
+                                        ))
+                                    }
+
+                                    {
+                                        PROFILE.radarStats.map((stat, idx) => (
+                                            <text
+                                                x={labelCoords[idx].x}
+                                                y={labelCoords[idx].y}
+                                                text-anchor="middle"
+                                                font-size="10"
+                                                font-weight="800"
+                                                fill="var(--sk-ink)"
+                                            >
+                                                {stat.label}
+                                            </text>
+                                        ))
+                                    }
                                 </svg>
                             </div>
 
-                            <!-- Detail Stats Grid -->
-                            <div class="w-full grid grid-cols-3 gap-2 mt-4">
-                                <div
-                                    class="bg-gray-50 dark:bg-white/5 rounded-lg p-2 text-center"
-                                >
-                                    <div
-                                        class="text-[9px] text-gray-400 uppercase tracking-wider"
-                                    >
-                                        智力
-                                    </div>
-                                    <div
-                                        class="text-sm font-bold text-anime-blue"
-                                    >
-                                        B
-                                    </div>
-                                </div>
-                                <div
-                                    class="bg-gray-50 dark:bg-white/5 rounded-lg p-2 text-center"
-                                >
-                                    <div
-                                        class="text-[9px] text-gray-400 uppercase tracking-wider"
-                                    >
-                                        敏捷
-                                    </div>
-                                    <div
-                                        class="text-sm font-bold text-anime-pink"
-                                    >
-                                        A
-                                    </div>
-                                </div>
-                                <div
-                                    class="bg-gray-50 dark:bg-white/5 rounded-lg p-2 text-center"
-                                >
-                                    <div
-                                        class="text-[9px] text-gray-400 uppercase tracking-wider"
-                                    >
-                                        幸运
-                                    </div>
-                                    <div
-                                        class="text-sm font-bold text-anime-yellow"
-                                    >
-                                        B+
-                                    </div>
-                                </div>
+                            <div class="w-full grid grid-cols-3 gap-2">
+                                {
+                                    PROFILE.radarStats.slice(1, 4).map((stat) => (
+                                        <div class="bg-[var(--sk-card-muted)] rounded-xl p-2 text-center border border-[var(--sk-border-subtle)]">
+                                            <div class="text-[10px] font-bold text-[var(--sk-dim)]">{stat.label}</div>
+                                            <div class="text-sm font-mono font-black text-[var(--sk-pri)]">{stat.rank}</div>
+                                        </div>
+                                    ))
+                                }
                             </div>
                         </div>
 
-                        <!-- Current Quest / Active Skills / Tools -->
-                        <div class="flex flex-col gap-6">
-                            <!-- Current Quest -->
-                            <!-- Current Quest (Redesigned) -->
-                            <div
-                                class="relative bg-gradient-to-br from-blue-50 to-white dark:from-blue-900/20 dark:to-[#1e1e1e] p-5 rounded-xl border border-blue-100 dark:border-blue-500/30 shadow-sm group overflow-hidden"
-                            >
-                                <!-- Background Decoration -->
-                                <div
-                                    class="absolute -bottom-2 -right-2 opacity-10 transform rotate-12"
-                                >
-                                    <Zap
-                                        className="w-16 h-16 text-anime-blue"
-                                    />
+                        <!-- Quest / Skills / AI Partners -->
+                        <div class="flex flex-col gap-5">
+                            <div class="p-5 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)]">
+                                <div class="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--sk-pri)] mb-2">
+                                    <Compass className="w-3.5 h-3.5" />
+                                    Current Quest
                                 </div>
-
-                                <div class="relative z-10">
-                                    <h3
-                                        class="flex items-center gap-2 font-bold text-xs uppercase tracking-wider text-anime-blue mb-2"
-                                    >
-                                        <span
-                                            class="w-1.5 h-1.5 rounded-full bg-anime-blue animate-pulse"
-                                        ></span>
-                                        当前任务 (QUEST)
-                                    </h3>
-                                    <p
-                                        class="text-lg font-bold text-anime-dark dark:text-white mb-3"
-                                    >
-                                        校园论坛毕设开发
-                                    </p>
-
-                                    <!-- Progress Bar -->
+                                <p class="text-sm sm:text-base font-bold text-[var(--sk-ink)] mb-3">
+                                    {PROFILE.quest.title}
+                                </p>
+                                <div class="w-full bg-[var(--sk-track)] h-2.5 rounded-full overflow-hidden mb-2">
                                     <div
-                                        class="w-full bg-gray-200 dark:bg-black/40 h-2.5 rounded-full overflow-hidden mb-2"
-                                    >
-                                        <div
-                                            class="h-full bg-anime-blue rounded-full relative w-[50%] animate-[loading 1s ease-out]"
-                                        >
-                                            <div
-                                                class="absolute top-0 left-0 w-full h-full bg-white/20 animate-pulse"
-                                            >
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div
-                                        class="flex justify-between items-center text-xs"
-                                    >
-                                        <span
-                                            class="text-anime-dark/60 dark:text-gray-400 font-mono"
-                                            >Progress: 50%</span
-                                        >
-                                        <span
-                                            class="bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 px-2 py-0.5 rounded text-[10px] font-bold"
-                                            >CODING...</span
-                                        >
-                                    </div>
+                                        class="h-full rounded-full bg-gradient-to-r from-[var(--sk-pri)] to-[var(--sk-acc)]"
+                                        style={`width: ${PROFILE.quest.progress}%`}
+                                    ></div>
+                                </div>
+                                <div class="flex justify-between items-center text-[11px] font-mono font-semibold">
+                                    <span class="text-[var(--sk-dim)]">{PROFILE.quest.progress}%</span>
+                                    <span class="text-[var(--sk-acc)]">{PROFILE.quest.status}</span>
                                 </div>
                             </div>
 
-                            <!-- Active Skills -->
                             <div>
-                                <h3
-                                    class="flex items-center gap-2 text-xs font-bold text-anime-pink uppercase mb-3"
-                                >
-                                    <Code className="w-4 h-4" />
-                                    技能树
+                                <h3 class="flex items-center gap-1.5 text-xs font-mono font-black text-[var(--sk-acc)] uppercase tracking-wider mb-2.5">
+                                    <Code className="w-3.5 h-3.5" />
+                                    Skills
                                 </h3>
-                                <div class="flex flex-wrap gap-2">
-                                    <span
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 rounded-lg text-xs font-bold shadow-sm"
-                                    >
-                                        😭 会不了一点
-                                    </span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    {PROFILE.skills.map((skill) => (
+                                        <span class="px-2.5 py-1 bg-[var(--sk-card)] border-2 border-[var(--sk-border-subtle)] rounded-lg text-xs font-bold text-[var(--sk-ink)]">
+                                            {skill}
+                                        </span>
+                                    ))}
                                 </div>
                             </div>
 
-                            <!-- Learning Skills (New) -->
                             <div>
-                                <h3
-                                    class="flex items-center gap-2 text-xs font-bold text-anime-yellow uppercase mb-3"
-                                >
-                                    <Sparkles className="w-4 h-4" />
-                                    修炼中 (Learning)
+                                <h3 class="flex items-center gap-1.5 text-xs font-mono font-black text-[var(--sk-pri)] uppercase tracking-wider mb-2.5">
+                                    <Sparkles className="w-3.5 h-3.5" />
+                                    Learning
                                 </h3>
-                                <div class="flex flex-wrap gap-2">
-                                    <!-- Vue3 -->
-                                    <span
-                                        class="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-500/30 rounded-lg text-xs font-bold text-emerald-700 dark:text-emerald-400 shadow-sm relative overflow-hidden group"
-                                    >
-                                        <div
-                                            class="absolute inset-0 bg-emerald-200/20 dark:bg-emerald-400/10 w-[0%] group-hover:w-[100%] transition-all duration-1000"
-                                        >
-                                        </div>
-                                        <span class="relative z-10">Vue 3</span>
-                                        <div
-                                            class="w-3 h-3 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin"
-                                        >
-                                        </div>
-                                    </span>
-
-                                    <!-- Python -->
-                                    <span
-                                        class="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-500/30 rounded-lg text-xs font-bold text-blue-700 dark:text-blue-400 shadow-sm"
-                                    >
-                                        <span>Python</span>
-                                        <div class="flex gap-0.5 items-end h-2">
-                                            <div
-                                                class="w-0.5 h-1 bg-current animate-bounce"
-                                            >
-                                            </div>
-                                            <div
-                                                class="w-0.5 h-2 bg-current animate-bounce [animation-delay:0.1s]"
-                                            >
-                                            </div>
-                                            <div
-                                                class="w-0.5 h-1.5 bg-current animate-bounce [animation-delay:0.2s]"
-                                            >
-                                            </div>
-                                        </div>
-                                    </span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    {PROFILE.learning.map((item) => (
+                                        <span class="px-2.5 py-1 bg-[var(--sk-card-muted)] border border-[var(--sk-border-hover)] rounded-lg text-xs font-semibold text-[var(--sk-pri)]">
+                                            {item}
+                                        </span>
+                                    ))}
                                 </div>
                             </div>
 
-                            <!-- Tools -->
                             <div>
-                                <h3
-                                    class="flex items-center gap-2 text-xs font-bold text-anime-blue uppercase mb-3"
-                                >
-                                    <Bot className="w-4 h-4" />
-                                    辅助工具
+                                <h3 class="flex items-center gap-1.5 text-xs font-mono font-black text-[var(--sk-ink)] uppercase tracking-wider mb-2.5">
+                                    <Bot className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
+                                    AI Partners
                                 </h3>
-                                <div class="flex flex-wrap gap-2">
-                                    <span
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-sky-50 dark:bg-sky-900/20 border border-sky-200 dark:border-sky-500/30 rounded-lg text-xs font-bold text-sky-700 dark:text-sky-400 shadow-sm"
-                                    >
-                                        <Sparkles className="w-3 h-3" /> ChatGPT
-                                    </span>
-                                    <span
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-500/30 rounded-lg text-xs font-bold text-purple-700 dark:text-purple-400 shadow-sm"
-                                    >
-                                        <Sparkles className="w-3 h-3" /> Gemini
-                                    </span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    {PROFILE.tools.map((tool) => (
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--sk-card)] border border-[var(--sk-border-hover)] rounded-lg text-xs font-semibold text-[var(--sk-ink)]">
+                                            <Sparkles className="w-3 h-3 text-[var(--sk-acc)]" />
+                                            {tool}
+                                        </span>
+                                    ))}
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Equipment List (Bottom Full Width) -->
-                <div class="lg:col-span-12 mt-2">
-                    <h3
-                        class="font-display font-bold text-xl mb-4 flex items-center gap-2 text-anime-dark dark:text-white"
-                    >
-                        <Cpu className="w-5 h-5 text-anime-pink" /> 装备栏
+                <!-- Equipment Bar -->
+                <div class="lg:col-span-12 pt-5 border-t-2 border-dashed border-[var(--sk-border-subtle)]">
+                    <h3 class="font-display font-black text-lg mb-4 flex items-center gap-2 text-[var(--sk-ink)]">
+                        <Cpu className="w-5 h-5 text-[var(--sk-acc)]" />
+                        <span>常用装备栏</span>
                     </h3>
-                    <div
-                        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-                    >
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {
-                            equipment.map((item) => (
-                                <div class="flex items-center gap-3 bg-white dark:bg-white/5 p-3 border border-anime-dark/20 dark:border-white/10 rounded-xl shadow-sm hover:shadow-md transition-shadow group">
-                                    <div class="w-10 h-10 bg-anime-bg dark:bg-black/30 border border-anime-dark/10 dark:border-white/10 rounded-lg flex items-center justify-center text-anime-dark dark:text-white group-hover:scale-110 transition-transform overflow-hidden">
-                                        {item.image ? (
-                                            <img
-                                                src={item.image}
-                                                alt={item.name}
-                                                class="w-full h-full object-cover"
-                                            />
-                                        ) : item.icon ? (
-                                            <item.icon className="w-5 h-5" />
-                                        ) : (
-                                            <span class="text-lg">📦</span>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                                            {item.slot}
+                            PROFILE.equipment.map((item) => {
+                                const IconComp = item.iconKey ? iconMap[item.iconKey] : null;
+                                return (
+                                    <div class="card-sk flex items-center gap-3.5 p-3.5">
+                                        <div class="w-11 h-11 bg-[var(--sk-card-muted)] border-2 border-[var(--sk-ink)] rounded-xl flex items-center justify-center text-[var(--sk-ink)] overflow-hidden flex-shrink-0">
+                                            {item.image ? (
+                                                <img src={item.image} alt={item.name} class="w-full h-full object-cover" />
+                                            ) : IconComp ? (
+                                                <IconComp className="w-5 h-5 text-[var(--sk-pri)]" />
+                                            ) : (
+                                                <span class="text-lg">📦</span>
+                                            )}
                                         </div>
-                                        <div class="font-bold text-sm text-anime-dark dark:text-gray-200 line-clamp-1">
-                                            {item.name}
+                                        <div class="min-w-0">
+                                            <div class="text-[10px] font-mono font-bold text-[var(--sk-dim)] uppercase tracking-wider">
+                                                {item.slot}
+                                            </div>
+                                            <div class="font-bold text-sm text-[var(--sk-ink)] truncate">
+                                                {item.name}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            ))
+                                );
+                            })
                         }
                     </div>
                 </div>
             </div>
         </div>
     </section>
-
-    <style>
-        @keyframes spin-slow {
-            from {
-                transform: rotate(0deg);
-            }
-            to {
-                transform: rotate(360deg);
-            }
-        }
-        .animate-spin-slow {
-            animation: spin-slow 10s linear infinite;
-        }
-    </style>
 </BaseLayout>
+
+<script>
+    function setupAboutRating() {
+        const rating = document.getElementById("about-star-rating") as
+            | (HTMLElement & { value?: number })
+            | null;
+        if (!rating || rating.dataset.bound === "true") return;
+        rating.dataset.bound = "true";
+        rating.addEventListener("change", () => {
+            const stars = rating.value || 5;
+            window.showSakugaToast?.(
+                stars === 5 ? "感谢五星好评！ドン! ✨" : `收到 ${stars} 颗星！继续努力~`
+            );
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupAboutRating, { once: true });
+    } else {
+        setupAboutRating();
+    }
+    document.addEventListener("astro:page-load", setupAboutRating);
+</script>
