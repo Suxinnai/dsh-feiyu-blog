@@ -250,9 +250,15 @@ function createRestRedisCommentsStore(baseUrl: string, token: string): CommentsS
 
 export function getCommentsStore(): CommentsStore {
   const restUrl =
-    import.meta.env.UPSTASH_REDIS_REST_URL || import.meta.env.KV_REST_API_URL;
+    process.env.UPSTASH_REDIS_REST_URL ||
+    process.env.KV_REST_API_URL ||
+    import.meta.env.UPSTASH_REDIS_REST_URL ||
+    import.meta.env.KV_REST_API_URL;
   const restToken =
-    import.meta.env.UPSTASH_REDIS_REST_TOKEN || import.meta.env.KV_REST_API_TOKEN;
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    process.env.KV_REST_API_TOKEN ||
+    import.meta.env.UPSTASH_REDIS_REST_TOKEN ||
+    import.meta.env.KV_REST_API_TOKEN;
 
   if (restUrl && restToken) {
     return createRestRedisCommentsStore(restUrl, restToken);
@@ -260,4 +266,4 @@ export function getCommentsStore(): CommentsStore {
   return localFileStore;
 }
 
-export { sanitizeSlugKey };
+export { sanitizeSlugKey, SEED_GUESTBOOK_COMMENT };

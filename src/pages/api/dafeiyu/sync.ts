@@ -71,7 +71,7 @@ function sanitizeComics(raw: unknown): FeiyuComicEntry[] | undefined {
 }
 
 export const POST: APIRoute = async ({ request }) => {
-  const expectedSecret = import.meta.env.STATUS_SECRET;
+  const expectedSecret = process.env.STATUS_SECRET || import.meta.env.STATUS_SECRET;
   if (!expectedSecret) {
     return new Response(
       JSON.stringify({ error: 'STATUS_SECRET is not configured on the server' }),

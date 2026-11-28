@@ -67,7 +67,7 @@ function sanitizeFeiyu(raw: unknown): FeiyuLiveState | undefined {
 }
 
 export const POST: APIRoute = async ({ request }) => {
-  const expectedSecret = import.meta.env.STATUS_SECRET;
+  const expectedSecret = process.env.STATUS_SECRET || import.meta.env.STATUS_SECRET;
 
   if (!expectedSecret) {
     return new Response(

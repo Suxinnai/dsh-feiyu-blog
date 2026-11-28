@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import {
   getCommentsStore,
   sanitizeSlugKey,
+  SEED_GUESTBOOK_COMMENT,
   type CommentItem,
 } from '../../lib/comments-store';
 
@@ -32,7 +33,7 @@ function extractBearerToken(request: Request): string | null {
 }
 
 function isAuthorizedAdmin(request: Request): boolean {
-  const expected = import.meta.env.STATUS_SECRET;
+  const expected = process.env.STATUS_SECRET || import.meta.env.STATUS_SECRET;
   if (!expected) return false;
   const token = extractBearerToken(request);
   return Boolean(token && token === expected);
@@ -129,10 +130,17 @@ export const GET: APIRoute = async ({ request }) => {
       }
     );
   } catch (error) {
-    console.error('[api/comments GET]', error);
+    console.warn('[api/comments GET] store fallback:', error);
+    const fallback = slug === 'guestbook' ? [SEED_GUESTBOOK_COMMENT] : [];
     return new Response(
-      JSON.stringify({ error: '加载留言失败，请稍后重试' }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
+      JSON.stringify({ slug, total: fallback.length, comments: fallback, degraded: true }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-store',
+        },
+      }
     );
   }
 };
