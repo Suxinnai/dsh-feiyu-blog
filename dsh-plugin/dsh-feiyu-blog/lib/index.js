@@ -472,11 +472,20 @@ async function syncPendingComics(pluginConfig, secret, { forceAll = false, signa
   if (!existsSync(receiptDir)) return { synced: 0, skipped: 0, errors: [] }
 
   const state = readSyncState()
+  // Read already-published comic days on blog so we don't overwrite curated seed titles
+  let existingDays = new Set()
+  if (!forceAll) {
+    const feedRes = await callBlogApi(pluginConfig, secret, '/api/dafeiyu/feed', { signal })
+    if (feedRes.ok && Array.isArray(feedRes.data?.feed?.comics)) {
+      existingDays = new Set(feedRes.data.feed.comics.map((c) => String(c.day || '')))
+    }
+  }
+
   const files = readdirSync(receiptDir)
     .filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/u.test(f))
     .sort()
     .reverse()
-    .slice(0, forceAll ? 8 : 3)
+    .slice(0, forceAll ? 8 : 4)
 
   let synced = 0
   let skipped = 0
@@ -490,7 +499,8 @@ async function syncPendingComics(pluginConfig, secret, { forceAll = false, signa
     const day = String(receipt.day || fname.replace(/\.json$/u, ''))
     const versionKey = `${receipt.updatedAt || ''}:${receipt.pages || 0}`
 
-    if (!forceAll && state.syncedComics[day] === versionKey) {
+    if (!forceAll && (state.syncedComics[day] === versionKey || existingDays.has(day))) {
+      state.syncedComics[day] = versionKey
       skipped++
       continue
     }
@@ -1647,29 +1657,41 @@ export function apply(ctx) {
               ctx.agents.list().find((a) => keyForAgent(a) === homeSid)
 
             let homeAgent = homeSid ? findHomeAgent() : null
-            if (!homeAgent && rawHomeId && typeof ctx.agents.create === 'function') {
+            if (!homeAgent && rawHomeId && typeof ctx.agents.resume === 'function') {
               try {
+                const fullId = rawHomeId.startsWith('session-') ? rawHomeId : `session-${homeSid}`
                 const defaultModel = ctx.get?.('agentDefaultModel')
                 const agentOptions =
                   typeof defaultModel?.currentSelection === 'function'
                     ? defaultModel.currentSelection()
                     : undefined
-                await ctx.agents.create({
-                  sessionId: rawHomeId.startsWith('session-') ? rawHomeId : `session-${homeSid}`,
-                  meta: { cwd: WORKSPACE, agentPreset: 'standard' },
+                const prepare = async (agentCtx, candidate) => {
+                  const projections = ctx.get?.('sessionProjections')
+                  const presets = ctx.get?.('agentPresets')
+                  const preset = projections?.stateOf?.(candidate.session, 'agentPreset') || 'standard'
+                  if (typeof presets?.mount === 'function') {
+                    await presets.mount(agentCtx, preset)
+                  }
+                }
+                const handle = await ctx.agents.resume({
+                  resumeSessionId: fullId,
                   ...(agentOptions ? { agentOptions } : {}),
+                  setup: prepare,
                 })
+                if (handle?.agent) {
+                  homeAgent = handle.agent
+                }
                 // Wait briefly for agent/created hook to register feiyu_blog tool
                 for (let i = 0; i < 15; i++) {
-                  await new Promise((r) => setTimeout(r, 300))
-                  const candidate = findHomeAgent()
+                  const candidate = homeAgent || findHomeAgent()
                   if (candidate && registered.has(candidate)) {
                     homeAgent = candidate
                     break
                   }
+                  await new Promise((r) => setTimeout(r, 250))
                 }
               } catch (err) {
-                console.warn('dsh-feiyu-blog: wake homeSession failed', err?.message || err)
+                console.warn('dsh-feiyu-blog: resume homeSession failed', err?.message || err)
               }
             }
 
