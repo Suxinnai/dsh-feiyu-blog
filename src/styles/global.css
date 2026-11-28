@@ -486,9 +486,10 @@ html.dark {
   }
 
   @media (max-width: 639px) {
-    .prose pre {
+    .prose pre,
+    .prose pre.astro-code {
       font-size: 0.8125rem;
-      padding: 2.35rem 0.95rem 0.95rem;
+      padding: 2.75rem 0.95rem 0.95rem !important;
       border-radius: 0.85rem;
     }
 
