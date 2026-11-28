@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import FeiyuArchive from "../components/FeiyuArchive";
-import { getDafeiyuStore } from "../lib/dafeiyu-store";
+import { getDafeiyuStore, SEED_FEED } from "../lib/dafeiyu-store";
 import { getStatusStore, normalizeStatus } from "../lib/status-store";
 import { Sparkles } from "lucide-react";
 
@@ -9,7 +9,7 @@ export const prerender = false;
 
 const [rawStatus, initialFeed] = await Promise.all([
     getStatusStore().get().catch(() => null),
-    getDafeiyuStore().get(),
+    getDafeiyuStore().get().catch(() => SEED_FEED),
 ]);
 const initialStatus = normalizeStatus(rawStatus);
 ---
