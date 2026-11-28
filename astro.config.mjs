@@ -6,7 +6,7 @@ import sitemap from '@astrojs/sitemap';
 import react from '@astrojs/react';
 
 export default defineConfig({
-  site: 'https://anime.suxinnai.online',
+  site: 'https://www.sunoiny.online',
   output: 'server',
   adapter: vercel(),
 
