@@ -4,14 +4,20 @@ import {
   Activity,
   BookOpen,
   Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Columns2,
+  Compass,
   Image as ImageIcon,
+  MapPin,
   Maximize2,
+  Send,
   Server,
   Sparkles,
   Users,
+  Wallet,
   X,
   ZoomIn,
 } from 'lucide-react';
@@ -85,13 +91,57 @@ function formatSectionedDiary(content: string) {
   return blocks;
 }
 
+function formatBeijingShort(iso?: string | null): string {
+  if (!iso) return '--';
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return iso;
+  const bjt = new Date(ms + 8 * 3600_000);
+  const mm = String(bjt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(bjt.getUTCDate()).padStart(2, '0');
+  const hh = String(bjt.getUTCHours()).padStart(2, '0');
+  const mi = String(bjt.getUTCMinutes()).padStart(2, '0');
+  return `${mm}/${dd} ${hh}:${mi}`;
+}
+
+function formatTravelMarkdown(content: string) {
+  const blocks: Array<{ level: number; heading?: string; paragraphs: string[]; bullets: string[] }> = [];
+  let current: { level: number; heading?: string; paragraphs: string[]; bullets: string[] } = {
+    level: 2,
+    paragraphs: [],
+    bullets: [],
+  };
+
+  for (const rawLine of content.split('\n')) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (line.startsWith('# ')) {
+      // Skip top H1 title (shown in card header)
+      continue;
+    } else if (line.startsWith('## ')) {
+      if (current.heading || current.paragraphs.length || current.bullets.length) blocks.push(current);
+      current = { level: 2, heading: line.replace(/^##\s+/, ''), paragraphs: [], bullets: [] };
+    } else if (line.startsWith('### ')) {
+      if (current.heading || current.paragraphs.length || current.bullets.length) blocks.push(current);
+      current = { level: 3, heading: line.replace(/^###\s+/, ''), paragraphs: [], bullets: [] };
+    } else if (line.startsWith('- ')) {
+      current.bullets.push(line.slice(2).trim());
+    } else {
+      current.paragraphs.push(line);
+    }
+  }
+  if (current.heading || current.paragraphs.length || current.bullets.length) blocks.push(current);
+  return blocks;
+}
+
 export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
   const [status, setStatus] = useState<DeviceStatus>(initialStatus);
   const [feed, setFeed] = useState<FeiyuFeedData>(initialFeed);
-  const [activeTab, setActiveTab] = useState<'comics' | 'diaries'>('comics');
+  const [activeTab, setActiveTab] = useState<'comics' | 'travel' | 'diaries'>('comics');
   const [selectedDay, setSelectedDay] = useState<string>(
     initialFeed.diaries[0]?.day || ''
   );
+  const [selectedJournalIdx, setSelectedJournalIdx] = useState<number>(0);
+  const [journalExpanded, setJournalExpanded] = useState<boolean>(true);
   const [mounted, setMounted] = useState(false);
   const [pokeMsg, setPokeMsg] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{
@@ -114,7 +164,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
     const onChange = (e: Event) => {
       const detail = (e as CustomEvent<{ value?: string }>).detail;
       const val = detail?.value || el.value;
-      if (val === 'comics' || val === 'diaries') {
+      if (val === 'comics' || val === 'travel' || val === 'diaries') {
         setActiveTab(val);
       }
     };
@@ -213,6 +263,16 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
   const diarySections = currentDiary
     ? formatSectionedDiary(currentDiary.content)
     : [];
+
+  const travel = feed.travel || null;
+  const activeJournal = travel?.journals?.[selectedJournalIdx] || travel?.journals?.[0] || null;
+  const journalBlocks = activeJournal ? formatTravelMarkdown(activeJournal.content) : [];
+  const travelProgressPct = travel
+    ? Math.min(100, Math.round((travel.completedDays / Math.max(1, travel.plannedDays)) * 100))
+    : 0;
+  const budgetPct = travel && travel.budgetYuan > 0
+    ? Math.min(100, Math.round((travel.spentYuan / travel.budgetYuan) * 100))
+    : 0;
 
   return (
     <div className="space-y-8">
@@ -429,18 +489,21 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
             <sakuga-tabs
               ref={tabsRef}
               className="sk-tabs-compact"
-              selected={activeTab === 'comics' ? '0' : '1'}
+              selected={activeTab === 'comics' ? '0' : activeTab === 'travel' ? '1' : '2'}
               label="大肥鱼档案分类"
             >
               <option value="comics">
                 每日漫画 ({feed.comics.length})
+              </option>
+              <option value="travel">
+                云旅行{travel?.traveling ? ' · 旅途中' : ''}
               </option>
               <option value="diaries">
                 值班日记 ({feed.diaries.length})
               </option>
             </sakuga-tabs>
           ) : (
-            <div className="h-[44px] w-64 rounded-xl bg-[var(--sk-card-muted)] animate-pulse" />
+            <div className="h-[44px] w-80 rounded-xl bg-[var(--sk-card-muted)] animate-pulse" />
           )}
         </div>
 
@@ -538,7 +601,298 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
         </div>
       )}
 
-      {/* Tab 2: Diaries Timeline + Reader (Horizontal Snap Strip on Mobile, Sidebar on Desktop) */}
+      {/* Tab 2: Cloud Travel (Mirrors DSH 云旅行 Plugin Live!) */}
+      {activeTab === 'travel' && (
+        <div className="space-y-6">
+          {!travel ? (
+            <div className="card-sk p-10 text-center space-y-2">
+              <Compass className="w-8 h-8 text-[var(--sk-pri)] mx-auto opacity-70" />
+              <p className="text-sm font-bold text-[var(--sk-ink)]">大肥鱼正在机房打包行李中~</p>
+              <p className="text-xs text-[var(--sk-dim)]">
+                飞牛 NAS 云旅行数据同步后会在这里实时展示足迹、虚拟预算与每日游记。
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Hero Ocean-Indigo Journey Banner */}
+              <div className="relative rounded-[1.5rem] overflow-hidden border-[2.2px] border-[var(--sk-ink)] shadow-[6px_7px_0_var(--sk-soft)] bg-gradient-to-br from-[#1f294d] via-[#283666] to-[#1b2242] text-white p-5 sm:p-8">
+                {/* Subtle orbital rings decoration */}
+                <div
+                  className="absolute -right-12 -top-12 w-72 h-72 rounded-full border border-white/10 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <div
+                  className="absolute right-8 -bottom-24 w-80 h-80 rounded-full border border-white/8 pointer-events-none"
+                  aria-hidden="true"
+                />
+
+                <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-stretch justify-between gap-6">
+                  <div className="flex-1 min-w-0 space-y-4 w-full">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm ${
+                          travel.traveling
+                            ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30'
+                            : 'bg-white/15 text-white/85 border border-white/20'
+                        }`}
+                      >
+                        <span className="relative flex h-2 w-2">
+                          {travel.traveling && (
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
+                          )}
+                          <span
+                            className={`relative inline-flex rounded-full h-2 w-2 ${
+                              travel.traveling ? 'bg-emerald-300' : 'bg-white/60'
+                            }`}
+                          />
+                        </span>
+                        {travel.traveling ? '旅途中' : '已返程休整'}
+                      </span>
+
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-mono text-white/80">
+                        <Calendar className="w-3 h-3" />
+                        {travel.startedAt} 出发
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h3 className="text-2xl sm:text-3xl font-display font-black tracking-tight flex items-center gap-2">
+                        <MapPin className="w-6 h-6 text-[#7ee8c7] flex-shrink-0" />
+                        <span>{travel.destination}</span>
+                      </h3>
+                      {travel.why && (
+                        <p className="text-sm sm:text-[15px] text-white/82 font-serif leading-relaxed max-w-xl">
+                          {travel.why}
+                        </p>
+                      )}
+                    </div>
+
+                    {travel.mood && (
+                      <p className="text-xs font-medium text-white/75">
+                        此刻心情 · <span className="text-[#ffd7ec] font-semibold">{travel.mood}</span>
+                      </p>
+                    )}
+
+                    {/* Progress Bar */}
+                    <div className="space-y-1.5 max-w-md pt-1">
+                      <div className="flex items-center justify-between text-xs font-mono text-white/80">
+                        <span>
+                          已完成 {travel.completedDays} / {travel.plannedDays} 天
+                        </span>
+                        <span className="font-bold text-[#7ee8c7]">{travelProgressPct}%</span>
+                      </div>
+                      <div className="h-2.5 w-full rounded-full bg-white/15 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#6ee7b7] via-[#8f8df7] to-[#ff6eb4] transition-all duration-500"
+                          style={{ width: `${Math.max(travelProgressPct, 8)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Unframed Chibi Da Feiyu Traveler */}
+                  <div className="flex-shrink-0 flex items-end justify-center">
+                    <img
+                      src="/dafeiyu-chibi.png"
+                      alt="云旅行中的大肥鱼"
+                      className="h-40 sm:h-52 w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.35)]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 3 Telemetry Metric Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="card-sk p-4 sm:p-5 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-[var(--sk-dim)]">
+                    <span>虚拟预算</span>
+                    <Wallet className="w-4 h-4 text-[var(--sk-acc)]" />
+                  </div>
+                  <div className="text-xl sm:text-2xl font-mono font-extrabold text-[var(--sk-ink)]">
+                    已用 ¥{travel.spentYuan.toFixed(2)}
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="h-1.5 rounded-full bg-[var(--sk-track)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[var(--sk-pri)] to-[var(--sk-acc)]"
+                        style={{ width: `${budgetPct}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[11px] font-mono text-[var(--sk-dim)]">
+                      <span>预算 ¥{travel.budgetYuan.toFixed(2)}</span>
+                      <span>余 ¥{Math.max(0, travel.budgetYuan - travel.spentYuan).toFixed(0)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card-sk p-4 sm:p-5 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-[var(--sk-dim)]">
+                    <span>下一次推进</span>
+                    <Clock className="w-4 h-4 text-[var(--sk-pri)]" />
+                  </div>
+                  <div className="text-xl sm:text-2xl font-mono font-extrabold text-[var(--sk-ink)]">
+                    {formatBeijingShort(travel.nextScheduleAt)}
+                  </div>
+                  <p className="text-[11px] font-mono text-[var(--sk-dim)]">
+                    上次唤醒 {formatBeijingShort(travel.lastScheduleAt)} · 北京时间
+                  </p>
+                </div>
+
+                <div className="card-sk p-4 sm:p-5 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-[var(--sk-dim)]">
+                    <span>QQ 返程推送</span>
+                    <Send className="w-4 h-4 text-emerald-500" />
+                  </div>
+                  <div className="text-xl sm:text-2xl font-display font-extrabold text-[var(--sk-ink)]">
+                    {travel.qqPushStatus || '返程后推送'}
+                  </div>
+                  <p className="text-[11px] text-[var(--sk-dim)]">
+                    同步自飞牛 NAS · `dsh-feiyu-cloud`
+                  </p>
+                </div>
+              </div>
+
+              {/* Travel Footprints Timeline */}
+              {travel.events.length > 0 && (
+                <div className="card-sk p-5 sm:p-7 space-y-5">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--sk-border-subtle)]">
+                    <h4 className="text-base sm:text-lg font-display font-bold text-[var(--sk-ink)] flex items-center gap-2">
+                      <Compass className="w-4 h-4 text-[var(--sk-pri)]" />
+                      旅行足迹
+                    </h4>
+                    <span className="text-xs font-mono text-[var(--sk-dim)]">
+                      共记录 {travel.events.length} 天行程
+                    </span>
+                  </div>
+
+                  <div className="relative pl-5 space-y-6 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-0.5 before:bg-[var(--sk-border-subtle)]">
+                    {travel.events.map((ev) => (
+                      <div key={`${ev.day}-${ev.date}`} className="relative space-y-2">
+                        <span className="absolute -left-[20px] top-1.5 w-3 h-3 rounded-full bg-[var(--sk-pri)] ring-4 ring-[var(--sk-card)]" />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-[var(--sk-ink)]">
+                            第 {ev.day} 天
+                          </span>
+                          <span className="text-xs font-mono text-[var(--sk-dim)]">{ev.date}</span>
+                          <span className="ml-auto px-2.5 py-0.5 rounded-full bg-[var(--sk-card-muted)] text-[11px] font-mono font-bold text-[var(--sk-acc)]">
+                            虚拟支出 ¥{ev.spent.toFixed(2)}
+                          </span>
+                        </div>
+                        <p className="text-sm text-[var(--sk-ink)]/92 leading-relaxed font-medium">
+                          {ev.did}
+                        </p>
+                        {ev.felt && (
+                          <p className="text-xs sm:text-[13px] text-[var(--sk-dim)] font-serif leading-relaxed bg-[var(--sk-card-muted)]/60 rounded-xl px-3.5 py-2.5 border border-[var(--sk-border-subtle)]/70">
+                            “{ev.felt}”
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Full Travelogue Journal Reader */}
+              {activeJournal && (
+                <div className="card-sk overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setJournalExpanded((v) => !v)}
+                    className="w-full px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between gap-3 text-left hover:bg-[var(--sk-card-muted)]/40 transition-colors cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-mono font-bold text-[var(--sk-acc)] uppercase tracking-wider">
+                        TRAVEL JOURNAL // 最新游记
+                      </span>
+                      <h4 className="text-lg sm:text-xl font-display font-bold text-[var(--sk-ink)] mt-0.5 truncate">
+                        {activeJournal.title}
+                      </h4>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--sk-card-muted)] text-xs font-bold text-[var(--sk-pri)] flex-shrink-0">
+                      {journalExpanded ? '收起游记' : '展开游记'}
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          journalExpanded ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </span>
+                  </button>
+
+                  {travel.journals.length > 1 && (
+                    <div className="px-5 sm:px-7 pb-3 flex flex-wrap gap-2">
+                      {travel.journals.map((j, idx) => (
+                        <button
+                          key={j.file || idx}
+                          type="button"
+                          onClick={() => {
+                            setSelectedJournalIdx(idx);
+                            setJournalExpanded(true);
+                          }}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                            idx === selectedJournalIdx
+                              ? 'bg-[var(--sk-ink)] text-[var(--sk-card)]'
+                              : 'bg-[var(--sk-card-muted)] text-[var(--sk-dim)] hover:text-[var(--sk-ink)]'
+                          }`}
+                        >
+                          {j.day} · {j.destination}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {journalExpanded && (
+                    <div className="px-5 sm:px-7 pb-6 sm:pb-8 pt-2 border-t border-[var(--sk-border-subtle)] space-y-5">
+                      {journalBlocks.map((blk, i) => (
+                        <section key={i} className="space-y-2.5">
+                          {blk.heading && (
+                            <h5
+                              className={
+                                blk.level === 2
+                                  ? 'text-base sm:text-lg font-display font-bold text-[var(--sk-ink)] pt-2 flex items-center gap-2'
+                                  : 'text-sm font-bold text-[var(--sk-pri)] pt-1'
+                              }
+                            >
+                              {blk.level === 2 && (
+                                <span className="w-1.5 h-4 rounded-full bg-[var(--sk-acc)] flex-shrink-0" />
+                              )}
+                              {blk.heading}
+                            </h5>
+                          )}
+                          {blk.paragraphs.map((p, pi) => (
+                            <p
+                              key={pi}
+                              className="text-sm sm:text-[15px] text-[var(--sk-ink)]/88 leading-8 font-serif"
+                            >
+                              {p}
+                            </p>
+                          ))}
+                          {blk.bullets.length > 0 && (
+                            <ul className="space-y-2 pl-1">
+                              {blk.bullets.map((b, bi) => (
+                                <li
+                                  key={bi}
+                                  className="flex items-start gap-2.5 text-sm text-[var(--sk-ink)]/88 leading-7"
+                                >
+                                  <span className="text-[var(--sk-acc)] font-mono font-bold">
+                                    •
+                                  </span>
+                                  <span>{b}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </section>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Tab 3: Diaries Timeline + Reader (Horizontal Snap Strip on Mobile, Sidebar on Desktop) */}
       {activeTab === 'diaries' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           <div className="lg:col-span-4 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x pb-1.5 lg:pb-0 -mx-1 px-1 lg:mx-0 lg:px-0">

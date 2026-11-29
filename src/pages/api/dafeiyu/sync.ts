@@ -3,6 +3,9 @@ import {
   getDafeiyuStore,
   type FeiyuComicEntry,
   type FeiyuDiaryEntry,
+  type FeiyuTravelData,
+  type FeiyuTravelEvent,
+  type FeiyuTravelJournal,
 } from '../../../lib/dafeiyu-store';
 
 export const prerender = false;
@@ -70,6 +73,66 @@ function sanitizeComics(raw: unknown): FeiyuComicEntry[] | undefined {
   return clean;
 }
 
+function sanitizeTravel(raw: unknown): FeiyuTravelData | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const destination = String(obj.destination || '').trim().slice(0, 64);
+  if (!destination && !Array.isArray(obj.journals)) return undefined;
+
+  const events: FeiyuTravelEvent[] = Array.isArray(obj.events)
+    ? obj.events
+        .filter((e): e is Record<string, unknown> => Boolean(e && typeof e === 'object'))
+        .slice(0, 30)
+        .map((e, idx) => ({
+          day: Math.max(1, Math.floor(Number(e.day) || idx + 1)),
+          date: String(e.date || '').trim().slice(0, 20),
+          did: String(e.did || '').trim().slice(0, 600),
+          spent: Math.max(0, Number(e.spent) || 0),
+          felt: String(e.felt || '').trim().slice(0, 600),
+        }))
+    : [];
+
+  const journals: FeiyuTravelJournal[] = Array.isArray(obj.journals)
+    ? obj.journals
+        .filter((j): j is Record<string, unknown> => Boolean(j && typeof j === 'object'))
+        .slice(0, 12)
+        .map((j) => ({
+          file: String(j.file || '').trim().slice(0, 120),
+          title: String(j.title || destination || '大肥鱼云游记').trim().slice(0, 120),
+          day: String(j.day || '').trim().slice(0, 20),
+          destination: String(j.destination || destination).trim().slice(0, 64),
+          content: String(j.content || '').trim().slice(0, 24_000),
+        }))
+        .filter((j) => j.content.length > 0)
+    : [];
+
+  const plannedDays = Math.max(1, Math.min(366, Math.floor(Number(obj.plannedDays) || 3)));
+  const completedDays = Math.max(
+    0,
+    Math.min(plannedDays, Math.floor(Number(obj.completedDays ?? events.length) || 0))
+  );
+
+  return {
+    traveling: Boolean(obj.traveling),
+    destination,
+    why: String(obj.why || '').trim().slice(0, 240),
+    startedAt: String(obj.startedAt || '').trim().slice(0, 20),
+    day: Math.max(1, Math.min(366, Math.floor(Number(obj.day) || 1))),
+    completedDays,
+    plannedDays,
+    budgetYuan: Math.max(0, Number(obj.budgetYuan) || 0),
+    spentYuan: Math.max(0, Number(obj.spentYuan) || 0),
+    mood: String(obj.mood || '').trim().slice(0, 80),
+    lastProcessedOn: obj.lastProcessedOn ? String(obj.lastProcessedOn).slice(0, 20) : null,
+    nextScheduleAt: obj.nextScheduleAt ? String(obj.nextScheduleAt).slice(0, 40) : null,
+    lastScheduleAt: obj.lastScheduleAt ? String(obj.lastScheduleAt).slice(0, 40) : null,
+    qqPushStatus: obj.qqPushStatus ? String(obj.qqPushStatus).slice(0, 40) : '返程后推送',
+    events,
+    journals,
+    updatedAt: Number(obj.updatedAt) || Date.now(),
+  };
+}
+
 export const POST: APIRoute = async ({ request }) => {
   const expectedSecret = process.env.STATUS_SECRET || import.meta.env.STATUS_SECRET;
   if (!expectedSecret) {
@@ -91,15 +154,17 @@ export const POST: APIRoute = async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>;
     const diaries = sanitizeDiaries(body.diaries);
     const comics = sanitizeComics(body.comics);
+    const travel = sanitizeTravel(body.travel);
 
     const store = getDafeiyuStore();
-    const updated = await store.merge({ diaries, comics });
+    const updated = await store.merge({ diaries, comics, ...(travel ? { travel } : {}) });
 
     return new Response(
       JSON.stringify({
         success: true,
         diariesCount: updated.diaries.length,
         comicsCount: updated.comics.length,
+        hasTravel: Boolean(updated.travel),
         updatedAt: updated.updatedAt,
       }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }

@@ -94,10 +94,12 @@ export function readPluginConfig() {
     autoSyncStatus: cfg.autoSyncStatus !== false,
     autoSyncDiaries: cfg.autoSyncDiaries !== false,
     autoSyncComics: cfg.autoSyncComics !== false,
+    autoSyncTravel: cfg.autoSyncTravel !== false,
     autoPatrolComments: cfg.autoPatrolComments !== false,
-    syncIntervalMs: Math.max(30_000, Number(cfg.syncIntervalMs) || 60_000),
+    syncIntervalMs: Math.max(30_000, Number(cfg.syncIntervalMs) || 45_000),
     diarySyncIntervalMs: Math.max(300_000, Number(cfg.diarySyncIntervalMs) || 1_200_000),
     comicSyncIntervalMs: Math.max(120_000, Number(cfg.comicSyncIntervalMs) || 300_000),
+    travelSyncIntervalMs: Math.max(120_000, Number(cfg.travelSyncIntervalMs) || 300_000),
     patrolIntervalMs: Math.max(60_000, Number(cfg.patrolIntervalMs) || 120_000),
   }
 }
@@ -208,8 +210,56 @@ function getTimeFallbackActivity() {
   }
 }
 
+function formatFreshPhoneActivity(phoneRaw) {
+  if (!phoneRaw || typeof phoneRaw !== 'object') return null
+  const act = String(phoneRaw.activity || '').trim()
+  if (!act || act === '闲聊后空闲' || act === '空闲') return null
+  const ts = Math.max(Number(phoneRaw.last) || 0, Number(phoneRaw.browse) || 0)
+  // Only treat phone-life activity as live when touched within last 12 minutes
+  if (!ts || Date.now() - ts > 12 * 60_000) return null
+  if (/抖音/u.test(act)) {
+    return {
+      scene: 'social_study',
+      activity: '正在刷抖音',
+      sceneDetail: '用手机刷抖音看新梗、学生活小技巧中~',
+      activeChat: 'idle',
+    }
+  }
+  if (/小红书/u.test(act)) {
+    return {
+      scene: 'social_study',
+      activity: '正在逛小红书',
+      sceneDetail: '用手机逛小红书看图文笔记找灵感中~',
+      activeChat: 'idle',
+    }
+  }
+  if (/贴吧/u.test(act)) {
+    return {
+      scene: 'social_study',
+      activity: '正在逛贴吧',
+      sceneDetail: '抱着手机逛贴吧看乐子中~',
+      activeChat: 'idle',
+    }
+  }
+  if (/B站|bilibili|哔哩/iu.test(act)) {
+    return {
+      scene: 'social_study',
+      activity: '正在刷 B 站',
+      sceneDetail: '在手机上刷 B 站看番剧切片与二创中~',
+      activeChat: 'idle',
+    }
+  }
+  return {
+    scene: 'social_study',
+    activity: `玩手机 · ${act.slice(0, 14)}`,
+    sceneDetail: `正在手机上浏览「${act.slice(0, 24)}」~`,
+    activeChat: 'idle',
+  }
+}
+
 function buildLiveStatusPayload(pluginConfig, liveTracker) {
   const moodRaw = readJson(join(HOME, 'feiyu-mood/state.json')) || {}
+  const phoneRaw = readJson(join(HOME, 'feiyu-phone-life-state.json')) || {}
   const runtimeRaw = readJson(join(HOME, 'feiyu-maintenance-runtime-status.json')) || {}
   const travelRaw = readJson(join(HOME, 'worlds/dafeiyu/room/旅行/状态.json')) || null
   const maps = classifySessionMaps()
@@ -280,11 +330,13 @@ function buildLiveStatusPayload(pluginConfig, liveTracker) {
       : undefined
 
   // Priority:
-  // 1) Active image generation / live tool / recent event in liveTracker (within TTL)
-  // 2) Currently busy QQ private / group session
-  // 3) Active travel state (旅行/状态.json traveling: true)
-  // 4) Time-of-day slacking fallback
+  // 1) Active image generation / live tool / recent event in liveTracker (QQ group/private/selfie/comic/phone/blog)
+  // 2) Currently busy QQ private / group session in runtime status
+  // 3) Fresh phone-life activity (< 12 min)
+  // 4) Active cloud travel state (旅行/状态.json traveling: true)
+  // 5) Time-of-day slacking fallback
   const tracked = liveTracker?.current?.() || null
+  const freshPhone = formatFreshPhoneActivity(phoneRaw)
   let resolved
 
   if (runtimeRaw.imageGenerationBusy && (!tracked || tracked.scene !== 'comic')) {
@@ -298,6 +350,8 @@ function buildLiveStatusPayload(pluginConfig, liveTracker) {
     resolved = tracked
   } else if (busyChat) {
     resolved = busyChat
+  } else if (freshPhone) {
+    resolved = freshPhone
   } else if (travelInfo) {
     const whyPart = travelInfo.why ? ` · ${travelInfo.why}` : ''
     resolved = {
@@ -396,6 +450,95 @@ function collectSanitizedDiaries(maxCount = 14) {
     }
   }
   return diaries
+}
+
+function collectCloudTravelData() {
+  const travelDir = join(HOME, 'worlds/dafeiyu/room/旅行')
+  const statePath = join(travelDir, '状态.json')
+  const state = readJson(statePath)
+  if (!state || typeof state !== 'object') return null
+
+  // Read schedule next/last delivery time from storages/schedule.json (matching dsh-feiyu-cloud)
+  let nextScheduleAt = null
+  let lastScheduleAt = null
+  const scheduleStore = readJson(join(HOME, 'storages/schedule.json'))
+  const tasks = scheduleStore?.tables?.tasks
+  if (tasks && typeof tasks === 'object') {
+    const match = Object.values(tasks).find((t) => t?.record?.title === '大肥鱼 · 云旅行')
+    if (match) {
+      if (match.status === 'active' && match.record?.scheduledAt) {
+        nextScheduleAt = String(match.record.scheduledAt)
+      }
+      if (match.lastDelivery?.deliveredAt) {
+        lastScheduleAt = String(match.lastDelivery.deliveredAt)
+      }
+    }
+  }
+
+  // Read all travelogue markdown files sorted newest first
+  const journals = []
+  if (existsSync(travelDir)) {
+    const mdFiles = readdirSync(travelDir)
+      .filter((f) => /^\d{4}-\d{2}-\d{2}-.+\.md$/u.test(f))
+      .sort()
+      .reverse()
+      .slice(0, 10)
+    for (const fname of mdFiles) {
+      try {
+        const raw = readFileSync(join(travelDir, fname), 'utf8')
+        const clean = sanitizeText(raw)
+        const m = /^(\d{4}-\d{2}-\d{2})-(.+)\.md$/u.exec(fname)
+        const day = m ? m[1] : ''
+        const fallbackDest = m ? m[2] : ''
+        const h1Match = /^#\s+(.+)$/mu.exec(clean)
+        const title = h1Match ? h1Match[1].trim() : fallbackDest || fname
+        journals.push({
+          file: fname,
+          title,
+          day,
+          destination: title,
+          content: clean.slice(0, 24_000),
+        })
+      } catch {
+        // skip unreadable journal
+      }
+    }
+  }
+
+  const events = Array.isArray(state.events)
+    ? state.events
+        .filter((e) => e && typeof e === 'object')
+        .map((e, idx) => ({
+          day: Math.max(1, Number(e.day) || idx + 1),
+          date: String(e.date || ''),
+          did: sanitizeText(String(e.did || '')),
+          spent: Math.max(0, Number(e.spent) || 0),
+          felt: sanitizeText(String(e.felt || '')),
+        }))
+    : []
+
+  const plannedDays = Math.max(1, Number(state.plannedDays) || 3)
+  const completedDays = Math.min(plannedDays, events.length)
+
+  return {
+    traveling: Boolean(state.traveling),
+    destination: sanitizeText(String(state.destination || '')),
+    why: sanitizeText(String(state.why || '')),
+    startedAt: String(state.startedAt || ''),
+    day: Math.max(1, Number(state.day) || 1),
+    completedDays,
+    plannedDays,
+    budgetYuan: Math.max(0, Number(state.budgetYuan) || 0),
+    spentYuan: Math.max(0, Number(state.spentYuan) || 0),
+    mood: sanitizeText(String(state.mood || '')),
+    lastProcessedOn: state.lastProcessedOn ? String(state.lastProcessedOn) : null,
+    nextScheduleAt,
+    lastScheduleAt,
+    qqPushStatus: state.traveling ? '返程后推送' : '已完成行程',
+    events,
+    journals,
+    updatedAt: Date.now(),
+  }
 }
 
 async function compressImageToWebpDataUrl(filePath) {
@@ -853,6 +996,7 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
             'sync_status',
             'sync_diaries',
             'sync_comics',
+            'sync_travel',
             'list_comments',
             'like_comment',
             'reply_comment',
@@ -1071,6 +1215,28 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
               ? `已将 ${result.synced} 期最新每日漫画（${result.days.join(', ')}）压缩并同步到博客！`
               : `最近每日漫画均已是最新同步状态（跳过 ${result.skipped} 期）。`,
           data: result,
+        }
+      }
+
+      if (args.action === 'sync_travel') {
+        const travel = collectCloudTravelData()
+        if (!travel) {
+          return { ok: false, action: 'sync_travel', summary: '当前没有可同步的云旅行数据。' }
+        }
+        const res = await callBlogApi(pluginConfig, secret, '/api/dafeiyu/sync', {
+          method: 'POST',
+          body: { travel },
+          signal,
+        })
+        if (!res.ok) {
+          return { ok: false, action: 'sync_travel', summary: `同步云旅行数据失败：${res.error}` }
+        }
+        return {
+          ok: true,
+          action: 'sync_travel',
+          baseUrl: res.baseUrl,
+          summary: `已同步云旅行数据到博客（${travel.destination}，已完成 ${travel.completedDays}/${travel.plannedDays} 天，游记 ${travel.journals.length} 篇）！`,
+          data: res.data,
         }
       }
 
@@ -1548,8 +1714,44 @@ export function apply(ctx) {
     }
   }, 'feiyu-blog: scoped agent tool')
 
-  // 2) 监听全站 DSH 实时事件（群聊/私聊/自拍/刷抖音小红书/画漫画/写日记即时感知）
+  // 2) 监听全站 DSH 实时事件 + 全会话只读活跃度钩子（群聊/私聊/玩手机/自拍/漫画秒级感知）
   ctx.effect(() => {
+    const agentWatchers = new Map()
+    const watchAgent = (agent) => {
+      if (!agent || agentWatchers.has(agent) || typeof agent.ctx?.on !== 'function') return
+      const sid = keyForAgent(agent)
+      const notifyTurn = () => {
+        try {
+          liveTracker.observeEvent({ type: 'turn/start', sessionId: sid })
+        } catch {
+          // ignore
+        }
+      }
+      const off1 = agent.ctx.on('agent/inbox/inserted', notifyTurn)
+      const off2 = agent.ctx.on('agent/turn-stopping', notifyTurn)
+      agentWatchers.set(agent, () => {
+        off1?.()
+        off2?.()
+      })
+    }
+    const syncWatchers = () => {
+      const activeList = ctx.agents.list()
+      for (const a of activeList) watchAgent(a)
+      for (const [a, dispose] of agentWatchers.entries()) {
+        if (!activeList.includes(a)) {
+          dispose()
+          agentWatchers.delete(a)
+        }
+      }
+    }
+
+    const offCreated = ctx.on('agent/created', () => queueMicrotask(syncWatchers))
+    const offDisposed = ctx.on('agent/disposed', ({ agent }) => {
+      agentWatchers.get(agent)?.()
+      agentWatchers.delete(agent)
+    })
+    syncWatchers()
+
     const offEvent = ctx.on('session/event', (event) => {
       try {
         liveTracker.observeEvent(event)
@@ -1577,16 +1779,21 @@ export function apply(ctx) {
     })
     return () => {
       offEvent?.()
+      offCreated?.()
+      offDisposed?.()
+      for (const dispose of agentWatchers.values()) dispose()
+      agentWatchers.clear()
       if (debouncedPushTimer) clearTimeout(debouncedPushTimer)
       if (debouncedComicTimer) clearTimeout(debouncedComicTimer)
     }
   }, 'feiyu-blog: live activity observer')
 
-  // 3) 后台定时同步：实时状态 + 日记 + 每日漫画 + 冒险者留言自动巡逻唤醒
+  // 3) 后台定时同步：实时状态 + 日记 + 每日漫画 + 云旅行 + 冒险者留言自动巡逻唤醒
   ctx.effect(() => {
     let stopped = false
     let lastDiarySyncAt = 0
     let lastComicSyncAt = 0
+    let lastTravelSyncAt = 0
     let lastPatrolAt = 0
 
     const runBackgroundCycle = async () => {
@@ -1636,6 +1843,26 @@ export function apply(ctx) {
           )
         } else if (comicRes.errors.length > 0) {
           console.warn('dsh-feiyu-blog: comic sync warning:', comicRes.errors.join(' | '))
+        }
+      }
+
+      // C2. Cloud travel sync (worlds/dafeiyu/room/旅行/状态.json + 游记)
+      if (
+        pluginConfig.autoSyncTravel &&
+        now - lastTravelSyncAt >= pluginConfig.travelSyncIntervalMs
+      ) {
+        const travel = collectCloudTravelData()
+        if (travel) {
+          const res = await callBlogApi(pluginConfig, secret, '/api/dafeiyu/sync', {
+            method: 'POST',
+            body: { travel },
+          })
+          if (res.ok) {
+            lastTravelSyncAt = now
+            console.info(
+              `dsh-feiyu-blog: auto-synced cloud travel (${travel.destination}, ${travel.completedDays}/${travel.plannedDays}d, ${travel.journals.length} journals) -> ${res.baseUrl}`
+            )
+          }
         }
       }
 

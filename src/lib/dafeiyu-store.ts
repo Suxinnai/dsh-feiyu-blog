@@ -19,10 +19,47 @@ export interface FeiyuComicEntry {
   updatedAt?: string;
 }
 
+export interface FeiyuTravelEvent {
+  day: number;
+  date: string;
+  did: string;
+  spent: number;
+  felt: string;
+}
+
+export interface FeiyuTravelJournal {
+  file: string;
+  title: string;
+  day: string;
+  destination: string;
+  content: string;
+}
+
+export interface FeiyuTravelData {
+  traveling: boolean;
+  destination: string;
+  why: string;
+  startedAt: string;
+  day: number;
+  completedDays: number;
+  plannedDays: number;
+  budgetYuan: number;
+  spentYuan: number;
+  mood: string;
+  lastProcessedOn?: string | null;
+  nextScheduleAt?: string | null;
+  lastScheduleAt?: string | null;
+  qqPushStatus?: string;
+  events: FeiyuTravelEvent[];
+  journals: FeiyuTravelJournal[];
+  updatedAt: number;
+}
+
 export interface FeiyuFeedData {
   updatedAt: number;
   diaries: FeiyuDiaryEntry[];
   comics: FeiyuComicEntry[];
+  travel?: FeiyuTravelData | null;
 }
 
 export interface DafeiyuStore {
@@ -74,6 +111,7 @@ const localFeedStore: DafeiyuStore = {
         updatedAt: parsed.updatedAt || SEED_FEED.updatedAt,
         diaries: parsed.diaries?.length ? parsed.diaries : SEED_FEED.diaries,
         comics: parsed.comics?.length ? parsed.comics : SEED_FEED.comics,
+        travel: parsed.travel ?? SEED_FEED.travel ?? null,
       };
     } catch {
       return SEED_FEED;
@@ -84,7 +122,8 @@ const localFeedStore: DafeiyuStore = {
     const next: FeiyuFeedData = {
       updatedAt: Date.now(),
       diaries: mergeByDay(current.diaries, patch.diaries, 30),
-      comics: mergeByDay(current.comics, patch.comics, 20),
+      comics: mergeByDay(current.comics, patch.comics, 24),
+      travel: patch.travel !== undefined ? patch.travel : current.travel ?? null,
     };
     try {
       await fs.mkdir(path.dirname(LOCAL_FEED_FILE), { recursive: true });
@@ -137,6 +176,7 @@ function createRestRedisFeedStore(baseUrl: string, token: string): DafeiyuStore 
         updatedAt: parsed.updatedAt || SEED_FEED.updatedAt,
         diaries: parsed.diaries?.length ? parsed.diaries : SEED_FEED.diaries,
         comics: parsed.comics?.length ? parsed.comics : SEED_FEED.comics,
+        travel: parsed.travel ?? SEED_FEED.travel ?? null,
       };
     },
     async merge(patch) {
@@ -145,6 +185,7 @@ function createRestRedisFeedStore(baseUrl: string, token: string): DafeiyuStore 
         updatedAt: Date.now(),
         diaries: mergeByDay(current.diaries, patch.diaries, 30),
         comics: mergeByDay(current.comics, patch.comics, 24),
+        travel: patch.travel !== undefined ? patch.travel : current.travel ?? null,
       };
       const res = await fetch(`${endpoint}/set/${encodeURIComponent(FEED_KEY)}`, {
         method: 'POST',
