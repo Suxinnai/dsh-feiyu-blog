@@ -69,12 +69,19 @@ function saveSyncState(state) {
 
 export function sanitizeText(text) {
   if (typeof text !== 'string') return ''
-  return text
-    .replace(/[（(]\s*\d{6,12}\s*[）)]/gu, '')
-    .replace(/\b\d{7,12}\b/gu, '[已隐藏]')
-    .replace(/大群\s*/gu, 'QQ大群')
-    .replace(/另一个群\s*/gu, '摸鱼小群')
-    .replace(/\/vol1\/[^\s`）)]+/gu, '[NAS路径]')
+  // Preserve http(s) URLs intact so article/news IDs in links are not redacted as QQ numbers
+  const segments = text.split(/(https?:\/\/[^\s)）>]+)/gu)
+  return segments
+    .map((seg, idx) => {
+      if (idx % 2 === 1) return seg
+      return seg
+        .replace(/[（(]\s*\d{6,12}\s*[）)]/gu, '')
+        .replace(/\b\d{7,12}\b/gu, '[已隐藏]')
+        .replace(/大群\s*/gu, 'QQ大群')
+        .replace(/另一个群\s*/gu, '摸鱼小群')
+        .replace(/\/vol1\/[^\s`）)]+/gu, '[NAS路径]')
+    })
+    .join('')
     .replace(/[ \t]{2,}/gu, ' ')
     .trim()
 }

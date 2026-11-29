@@ -168,7 +168,9 @@ export default function DigitalTwinReact() {
   const [data, setData] = useState<DeviceStatus>(INITIAL_STATUS);
   const [loading, setLoading] = useState(true);
   const [clock, setClock] = useState('--:--');
-  const [islandOpen, setIslandOpen] = useState(false);
+  const [islandPinned, setIslandPinned] = useState(false);
+  const [islandHovered, setIslandHovered] = useState(false);
+  const islandOpen = islandPinned || islandHovered;
   const [tapQuote, setTapQuote] = useState<{ text: string; sfx: string; id: number } | null>(null);
   const [showFullThought, setShowFullThought] = useState(false);
 
@@ -271,18 +273,28 @@ export default function DigitalTwinReact() {
         {/* === 优化版：单枚悬浮灵动岛（不遮挡呆毛，悬停/点击丝滑展开详情） === */}
         <div
           className="absolute top-3 inset-x-3.5 flex justify-center z-40"
-          onMouseEnter={() => setIslandOpen(true)}
-          onMouseLeave={() => setIslandOpen(false)}
+          onMouseEnter={() => setIslandHovered(true)}
+          onMouseLeave={() => setIslandHovered(false)}
         >
           <div
             role="button"
             tabIndex={0}
             aria-expanded={islandOpen}
-            onClick={() => setIslandOpen((v) => !v)}
+            onClick={() => {
+              setIslandPinned((prev) => {
+                const next = !prev;
+                if (!next) setIslandHovered(false);
+                return next;
+              });
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                setIslandOpen((v) => !v);
+                setIslandPinned((prev) => {
+                  const next = !prev;
+                  if (!next) setIslandHovered(false);
+                  return next;
+                });
               }
             }}
             className={`cursor-pointer select-none max-w-[96%] bg-[#1b1742]/92 dark:bg-[#0e0c24]/95 text-white backdrop-blur-md border border-white/15 shadow-[0_8px_22px_-6px_rgba(27,23,66,0.45)] overflow-hidden transition-[width,padding,border-radius,box-shadow,transform] duration-[380ms] ease-[cubic-bezier(0.32,1.18,0.48,1)] ${

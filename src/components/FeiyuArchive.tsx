@@ -133,6 +133,36 @@ function formatTravelMarkdown(content: string) {
   return blocks;
 }
 
+function renderInlineMarkdown(text: string) {
+  const parts: Array<string | { label: string; href: string }> = [];
+  const regex = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIdx) parts.push(text.slice(lastIdx, match.index));
+    parts.push({ label: match[1], href: match[2] });
+    lastIdx = match.index + match[0].length;
+  }
+  if (lastIdx < text.length) parts.push(text.slice(lastIdx));
+  if (parts.length === 1 && typeof parts[0] === 'string') return text;
+
+  return parts.map((part, idx) =>
+    typeof part === 'string' ? (
+      <span key={idx}>{part}</span>
+    ) : (
+      <a
+        key={idx}
+        href={part.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-[var(--sk-pri)] hover:text-[var(--sk-acc)] underline underline-offset-4 decoration-[var(--sk-pri)]/40 hover:decoration-[var(--sk-acc)] transition-colors break-words"
+      >
+        {part.label}
+      </a>
+    )
+  );
+}
+
 export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
   const [status, setStatus] = useState<DeviceStatus>(initialStatus);
   const [feed, setFeed] = useState<FeiyuFeedData>(initialFeed);
@@ -747,7 +777,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                     {travel.qqPushStatus || '返程后推送'}
                   </div>
                   <p className="text-[11px] text-[var(--sk-dim)]">
-                    同步自飞牛 NAS · `dsh-feiyu-cloud`
+                    同步自飞牛 NAS · <span className="font-mono">dsh-feiyu-cloud</span>
                   </p>
                 </div>
               </div>
@@ -863,7 +893,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                               key={pi}
                               className="text-sm sm:text-[15px] text-[var(--sk-ink)]/88 leading-8 font-serif"
                             >
-                              {p}
+                              {renderInlineMarkdown(p)}
                             </p>
                           ))}
                           {blk.bullets.length > 0 && (
@@ -876,7 +906,9 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                                   <span className="text-[var(--sk-acc)] font-mono font-bold">
                                     •
                                   </span>
-                                  <span>{b}</span>
+                                  <span className="min-w-0 break-words">
+                                    {renderInlineMarkdown(b)}
+                                  </span>
                                 </li>
                               ))}
                             </ul>
