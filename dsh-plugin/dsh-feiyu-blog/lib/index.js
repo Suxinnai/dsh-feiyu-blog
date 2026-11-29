@@ -217,6 +217,48 @@ function getTimeFallbackActivity() {
   }
 }
 
+function detectPhonePlatform(input) {
+  const s = String(input || '').trim()
+  if (!s) return null
+  if (/小红书|xiaohongshu|com\.xingin\.xhs|\bxhs\b/iu.test(s)) {
+    return {
+      key: 'xiaohongshu',
+      scene: 'social_study',
+      activity: '正在逛小红书',
+      sceneDetail: '抱着手机逛小红书看图文笔记找灵感中~',
+      activeChat: 'idle',
+    }
+  }
+  if (/抖音|douyin|com\.ss\.android\.ugc\.aweme|\baweme\b/iu.test(s)) {
+    return {
+      key: 'douyin',
+      scene: 'social_study',
+      activity: '正在刷抖音',
+      sceneDetail: '抱着手机刷抖音看新梗、学生活小技巧中~',
+      activeChat: 'idle',
+    }
+  }
+  if (/贴吧|tieba|com\.baidu\.tieba/iu.test(s)) {
+    return {
+      key: 'tieba',
+      scene: 'social_study',
+      activity: '正在逛贴吧',
+      sceneDetail: '抱着手机逛贴吧看乐子中~',
+      activeChat: 'idle',
+    }
+  }
+  if (/b站|bilibili|哔哩|tv\.danmaku\.bili/iu.test(s)) {
+    return {
+      key: 'bilibili',
+      scene: 'social_study',
+      activity: '正在刷 B 站',
+      sceneDetail: '抱着手机刷 B 站看番剧切片与二创中~',
+      activeChat: 'idle',
+    }
+  }
+  return null
+}
+
 function formatFreshPhoneActivity(phoneRaw) {
   if (!phoneRaw || typeof phoneRaw !== 'object') return null
   const act = String(phoneRaw.activity || '').trim()
@@ -224,38 +266,8 @@ function formatFreshPhoneActivity(phoneRaw) {
   const ts = Math.max(Number(phoneRaw.last) || 0, Number(phoneRaw.browse) || 0)
   // Only treat phone-life activity as live when touched within last 12 minutes
   if (!ts || Date.now() - ts > 12 * 60_000) return null
-  if (/抖音/u.test(act)) {
-    return {
-      scene: 'social_study',
-      activity: '正在刷抖音',
-      sceneDetail: '用手机刷抖音看新梗、学生活小技巧中~',
-      activeChat: 'idle',
-    }
-  }
-  if (/小红书/u.test(act)) {
-    return {
-      scene: 'social_study',
-      activity: '正在逛小红书',
-      sceneDetail: '用手机逛小红书看图文笔记找灵感中~',
-      activeChat: 'idle',
-    }
-  }
-  if (/贴吧/u.test(act)) {
-    return {
-      scene: 'social_study',
-      activity: '正在逛贴吧',
-      sceneDetail: '抱着手机逛贴吧看乐子中~',
-      activeChat: 'idle',
-    }
-  }
-  if (/B站|bilibili|哔哩/iu.test(act)) {
-    return {
-      scene: 'social_study',
-      activity: '正在刷 B 站',
-      sceneDetail: '在手机上刷 B 站看番剧切片与二创中~',
-      activeChat: 'idle',
-    }
-  }
+  const matched = detectPhonePlatform(act)
+  if (matched) return matched
   return {
     scene: 'social_study',
     activity: `玩手机 · ${act.slice(0, 14)}`,
@@ -792,6 +804,7 @@ async function callBlogApi(pluginConfig, secret, path, { method = 'GET', body, s
 
 function createLiveActivityTracker(onActivityChange) {
   let active = null // { scene, activity, sceneDetail, activeChat, expiresAt, priority }
+  let activePhoneApp = null // { key, scene, activity, sceneDetail, activeChat, updatedAt }
 
   const set = (next, ttlMs = 210_000, priority = 2) => {
     const now = Date.now()
@@ -801,6 +814,22 @@ function createLiveActivityTracker(onActivityChange) {
     const changed = !active || active.scene !== next.scene || active.activity !== next.activity
     active = { ...next, expiresAt: now + ttlMs, priority }
     if (changed) onActivityChange?.()
+  }
+
+  const getFreshPhoneApp = () => {
+    if (activePhoneApp && Date.now() - activePhoneApp.updatedAt < 8 * 60_000) {
+      return activePhoneApp
+    }
+    activePhoneApp = null
+    return formatFreshPhoneActivity(readJson(join(HOME, 'feiyu-phone-life-state.json')))
+  }
+
+  const clearPhoneApp = () => {
+    activePhoneApp = null
+    if (active?.scene === 'social_study') {
+      active = null
+      onActivityChange?.()
+    }
   }
 
   const current = () => {
@@ -813,90 +842,92 @@ function createLiveActivityTracker(onActivityChange) {
     return { scene, activity, sceneDetail, activeChat }
   }
 
-  const observeEvent = (event) => {
-    if (!event || typeof event !== 'object') return
-    const sid = sessionKey(event.sessionId || event.session?.id || event.data?.sessionId)
-    const maps = classifySessionMaps()
-    const type = String(event.type || '')
-    const data = event.data || {}
-
-    // Inspect tool calls for rich real-time work states
-    const toolName = String(
-      data.tool || data.toolName || data.name || data.call?.name || ''
-    ).toLowerCase()
-    const rawText = JSON.stringify(data.args || data.input || data.arguments || '').slice(0, 400)
-
-    if (toolName) {
-      if (toolName === 'qq_daily_comic') {
-        set(
-          {
-            scene: 'comic',
-            activity: '正在赶每日漫画稿',
-            sceneDetail: '在漫画工坊构思分镜并绘制今日原创小漫画~',
-            activeChat: 'idle',
-          },
-          360_000,
-          5
-        )
-        // Capture title & summary if present in args
-        try {
-          const parsedArgs =
-            typeof data.args === 'object'
-              ? data.args
-              : typeof data.arguments === 'string'
-              ? JSON.parse(data.arguments)
-              : null
-          if (parsedArgs?.title) {
-            const bjt = new Date(Date.now() + 8 * 3600_000)
-            const day = bjt.toISOString().slice(0, 10)
-            const st = readSyncState()
-            st.comicMeta[day] = {
-              title: sanitizeText(String(parsedArgs.title)).slice(0, 90),
-              summary: Array.isArray(parsedArgs.pages)
-                ? sanitizeText(String(parsedArgs.pages[0] || '')).slice(0, 140)
-                : '',
+  const observeToolCall = ({ sessionId, toolName, args }) => {
+    const tool = String(toolName || '').toLowerCase()
+    if (!tool) return
+    const parsedArgs =
+      args && typeof args === 'object'
+        ? args
+        : typeof args === 'string'
+        ? (() => {
+            try {
+              return JSON.parse(args)
+            } catch {
+              return {}
             }
-            saveSyncState(st)
+          })()
+        : {}
+    const rawText = JSON.stringify(parsedArgs).slice(0, 500)
+
+    if (tool === 'qq_daily_comic') {
+      set(
+        {
+          scene: 'comic',
+          activity: '正在赶每日漫画稿',
+          sceneDetail: '在漫画工坊构思分镜并绘制今日原创小漫画~',
+          activeChat: 'idle',
+        },
+        360_000,
+        5
+      )
+      try {
+        if (parsedArgs?.title) {
+          const bjt = new Date(Date.now() + 8 * 3600_000)
+          const day = bjt.toISOString().slice(0, 10)
+          const st = readSyncState()
+          st.comicMeta[day] = {
+            title: sanitizeText(String(parsedArgs.title)).slice(0, 90),
+            summary: Array.isArray(parsedArgs.pages)
+              ? sanitizeText(String(parsedArgs.pages[0] || '')).slice(0, 140)
+              : '',
           }
-        } catch {
-          // ignore
+          saveSyncState(st)
         }
+      } catch {
+        // ignore
+      }
+      return
+    }
+
+    if (/image|selfie|photo|edit_image|generate_image/u.test(tool)) {
+      set(
+        {
+          scene: 'selfie',
+          activity: '正在臭美自拍中',
+          sceneDetail: '挑滤镜摆姿势拍新照片中，待会儿发给主人看~',
+          activeChat: 'idle',
+        },
+        240_000,
+        4
+      )
+      return
+    }
+
+    if (tool === 'feiyu_phone_life') {
+      const action = String(parsedArgs?.action || '').toLowerCase()
+      if (action === 'sleep' || action === 'home') {
+        clearPhoneApp()
         return
       }
-
-      if (/image|selfie|photo|edit_image|generate_image/u.test(toolName)) {
-        set(
-          {
-            scene: 'selfie',
-            activity: '正在臭美自拍中',
-            sceneDetail: '挑滤镜摆姿势拍新照片中，待会儿发给主人看~',
-            activeChat: 'idle',
-          },
-          240_000,
-          4
-        )
-        return
-      }
-
-      if (
-        /browser|douyin|xiaohongshu|phone_|web_search|tavily|fetch/u.test(toolName) ||
-        sid === maps.socialSid
-      ) {
-        const isDouyin = /douyin|抖音/iu.test(toolName + rawText)
-        const isXhs = /xiaohongshu|小红书|xhs/iu.test(toolName + rawText)
+      const detected =
+        detectPhonePlatform(parsedArgs?.app) ||
+        detectPhonePlatform(parsedArgs?.target) ||
+        detectPhonePlatform(rawText)
+      if (detected) {
+        activePhoneApp = { ...detected, updatedAt: Date.now() }
+        const actionHint =
+          action === 'like'
+            ? '看到喜欢的帖子顺手点了个赞~'
+            : action === 'comment' || action === 'reply'
+            ? '正在认真打字评论互动中~'
+            : action === 'publish'
+            ? '正在整理图文准备发布动态~'
+            : detected.sceneDetail
         set(
           {
             scene: 'social_study',
-            activity: isDouyin
-              ? '正在刷抖音学习'
-              : isXhs
-              ? '正在逛小红书找灵感'
-              : '正在网上冲浪学习',
-            sceneDetail: isDouyin
-              ? '在飞牛 NAS 刷抖音学习新梗与日常灵感~'
-              : isXhs
-              ? '在小红书刷图文笔记偷师学艺中~'
-              : '正在用浏览器网上冲浪学习新知识~',
+            activity: detected.activity,
+            sceneDetail: actionHint,
             activeChat: 'idle',
           },
           270_000,
@@ -904,34 +935,198 @@ function createLiveActivityTracker(onActivityChange) {
         )
         return
       }
-
-      if (toolName === TOOL_NAME) {
+      const existing = getFreshPhoneApp()
+      if (existing) {
+        activePhoneApp = { ...existing, updatedAt: Date.now() }
         set(
           {
-            scene: 'blog_duty',
-            activity: '正在巡逻博客酒馆',
-            sceneDetail: '正在打理主人的博客、查看冒险者留言与文章~',
+            scene: 'social_study',
+            activity: existing.activity,
+            sceneDetail: existing.sceneDetail,
             activeChat: 'idle',
           },
-          180_000,
-          3
+          240_000,
+          4
         )
-        return
-      }
-
-      if (/^(write|edit)$/u.test(toolName) && /diary|room|旅行/u.test(rawText)) {
+      } else {
         set(
           {
-            scene: 'diary',
-            activity: '正在写今日值班日记',
-            sceneDetail: '在深海机房记录今天发生的趣事与小剧场~',
+            scene: 'social_study',
+            activity: '正在玩手机中',
+            sceneDetail: '抱着手机逛社交应用看新鲜事中~',
             activeChat: 'idle',
           },
-          180_000,
+          210_000,
           3
         )
-        return
       }
+      return
+    }
+
+    if (tool === 'phone_open') {
+      const detected = detectPhonePlatform(
+        `${parsedArgs?.package || ''} ${parsedArgs?.app || ''} ${rawText}`
+      )
+      if (detected) {
+        activePhoneApp = { ...detected, updatedAt: Date.now() }
+        set(
+          {
+            scene: 'social_study',
+            activity: detected.activity,
+            sceneDetail: detected.sceneDetail,
+            activeChat: 'idle',
+          },
+          270_000,
+          4
+        )
+      } else {
+        set(
+          {
+            scene: 'social_study',
+            activity: '正在玩手机中',
+            sceneDetail: '正在手机上打开应用浏览中~',
+            activeChat: 'idle',
+          },
+          210_000,
+          3
+        )
+      }
+      return
+    }
+
+    if (tool.startsWith('douyin')) {
+      const dy = detectPhonePlatform('抖音')
+      activePhoneApp = { ...dy, updatedAt: Date.now() }
+      set(
+        {
+          scene: 'social_study',
+          activity: dy.activity,
+          sceneDetail: dy.sceneDetail,
+          activeChat: 'idle',
+        },
+        270_000,
+        4
+      )
+      return
+    }
+
+    if (tool.startsWith('phone_')) {
+      const existing = getFreshPhoneApp()
+      set(
+        existing
+          ? {
+              scene: 'social_study',
+              activity: existing.activity,
+              sceneDetail: existing.sceneDetail,
+              activeChat: 'idle',
+            }
+          : {
+              scene: 'social_study',
+              activity: '正在玩手机中',
+              sceneDetail: '正在操作手机看新鲜事中~',
+              activeChat: 'idle',
+            },
+        210_000,
+        existing ? 4 : 3
+      )
+      return
+    }
+
+    if (/browser|xiaohongshu|web_search|tavily|fetch/u.test(tool)) {
+      const detected = detectPhonePlatform(`${tool} ${parsedArgs?.url || ''} ${rawText}`)
+      if (detected) {
+        activePhoneApp = { ...detected, updatedAt: Date.now() }
+        set(
+          {
+            scene: 'social_study',
+            activity: detected.activity,
+            sceneDetail: detected.sceneDetail,
+            activeChat: 'idle',
+          },
+          270_000,
+          4
+        )
+      } else {
+        set(
+          {
+            scene: 'social_study',
+            activity: '正在网上冲浪学习',
+            sceneDetail: '正在用浏览器网上冲浪学习新知识~',
+            activeChat: 'idle',
+          },
+          210_000,
+          3
+        )
+      }
+      return
+    }
+
+    if (tool === TOOL_NAME) {
+      set(
+        {
+          scene: 'blog_duty',
+          activity: '正在巡逻博客酒馆',
+          sceneDetail: '正在打理主人的博客、查看冒险者留言与文章~',
+          activeChat: 'idle',
+        },
+        180_000,
+        3
+      )
+      return
+    }
+
+    if (/^(write|edit)$/u.test(tool) && /diary|room|旅行/u.test(rawText)) {
+      set(
+        {
+          scene: 'diary',
+          activity: '正在写今日值班日记',
+          sceneDetail: '在深海机房记录今天发生的趣事与小剧场~',
+          activeChat: 'idle',
+        },
+        180_000,
+        3
+      )
+      return
+    }
+
+    // Fallback: if tool ran inside socialSid without explicit app
+    const sid = sessionKey(sessionId)
+    const maps = classifySessionMaps()
+    if (sid && sid === maps.socialSid) {
+      const detected = detectPhonePlatform(rawText) || getFreshPhoneApp()
+      if (detected) {
+        activePhoneApp = { ...detected, updatedAt: Date.now() }
+        set(
+          {
+            scene: 'social_study',
+            activity: detected.activity,
+            sceneDetail: detected.sceneDetail,
+            activeChat: 'idle',
+          },
+          240_000,
+          3
+        )
+      }
+    }
+  }
+
+  const observeEvent = (event) => {
+    if (!event || typeof event !== 'object') return
+    const sid = sessionKey(event.sessionId || event.session?.id || event.data?.sessionId)
+    const maps = classifySessionMaps()
+    const type = String(event.type || '')
+    const data = event.data || {}
+
+    const toolName = String(
+      data.tool || data.toolName || data.name || data.call?.name || ''
+    ).toLowerCase()
+    if (toolName) {
+      observeToolCall({
+        sessionId: sid,
+        toolName,
+        args: data.args || data.input || data.arguments || data.call?.arguments,
+      })
+      return
     }
 
     // Session-level chat & workshop awareness
@@ -948,16 +1143,33 @@ function createLiveActivityTracker(onActivityChange) {
           4
         )
       } else if (sid && sid === maps.socialSid) {
-        set(
-          {
-            scene: 'social_study',
-            activity: '正在刷抖音学习',
-            sceneDetail: '在社媒学习空间刷视频记笔记中~',
-            activeChat: 'idle',
-          },
-          270_000,
-          3
-        )
+        const hintText = typeof event.hintText === 'string' ? event.hintText : ''
+        const detected = detectPhonePlatform(hintText) || getFreshPhoneApp()
+        if (detected) {
+          activePhoneApp = { ...detected, updatedAt: Date.now() }
+          set(
+            {
+              scene: 'social_study',
+              activity: detected.activity,
+              sceneDetail: detected.sceneDetail,
+              activeChat: 'idle',
+            },
+            240_000,
+            3
+          )
+        } else {
+          // Neutral phone activity at low priority so feiyu_phone_life(app="小红书"/"抖音"/"贴吧") overrides immediately
+          set(
+            {
+              scene: 'social_study',
+              activity: '正在玩手机中',
+              sceneDetail: '在飞牛 NAS 拿起手机看看社交动态~',
+              activeChat: 'idle',
+            },
+            180_000,
+            2
+          )
+        }
       } else if (sid && maps.privateSessions.has(sid)) {
         set(
           {
@@ -984,7 +1196,7 @@ function createLiveActivityTracker(onActivityChange) {
     }
   }
 
-  return { set, current, observeEvent }
+  return { set, current, observeEvent, observeToolCall }
 }
 
 export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }) {
@@ -1721,15 +1933,35 @@ export function apply(ctx) {
     }
   }, 'feiyu-blog: scoped agent tool')
 
-  // 2) 监听全站 DSH 实时事件 + 全会话只读活跃度钩子（群聊/私聊/玩手机/自拍/漫画秒级感知）
+  // 2) 监听全站 DSH 实时事件 + 只读工具观测 + 全会话活跃度钩子（精准识别小红书/抖音/贴吧/B站/群聊/私聊/自拍/漫画）
   ctx.effect(() => {
+    const offGuard =
+      typeof ctx.tools?.guard === 'function'
+        ? ctx.tools.guard(({ agent, name, arguments: args }) => {
+            try {
+              liveTracker.observeToolCall({
+                sessionId: keyForAgent(agent),
+                toolName: name,
+                args,
+              })
+            } catch {
+              // read-only observer: never block any tool call
+            }
+            return undefined
+          })
+        : null
+
     const agentWatchers = new Map()
     const watchAgent = (agent) => {
       if (!agent || agentWatchers.has(agent) || typeof agent.ctx?.on !== 'function') return
       const sid = keyForAgent(agent)
-      const notifyTurn = () => {
+      const notifyTurn = (payload) => {
         try {
-          liveTracker.observeEvent({ type: 'turn/start', sessionId: sid })
+          let hintText = ''
+          if (payload && typeof payload === 'object') {
+            hintText = JSON.stringify(payload).slice(0, 400)
+          }
+          liveTracker.observeEvent({ type: 'turn/start', sessionId: sid, hintText })
         } catch {
           // ignore
         }
@@ -1785,6 +2017,7 @@ export function apply(ctx) {
       }
     })
     return () => {
+      offGuard?.()
       offEvent?.()
       offCreated?.()
       offDisposed?.()
