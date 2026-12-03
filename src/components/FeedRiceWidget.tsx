@@ -126,7 +126,7 @@ export default function FeedRiceWidget({ slug, mode = 'article', trackView = fal
       <div className="flex items-center gap-3.5 min-w-0">
         <div className="w-12 h-12 rounded-2xl overflow-hidden border-2 border-[var(--sk-ink)] bg-[var(--sk-card-muted)] flex-shrink-0 shadow-[2px_3px_0_var(--sk-soft)]">
           <img
-            src="/dafeiyu-avatar.jpg"
+            src="/dafeiyu-avatar.png"
             alt="大肥鱼"
             className="w-full h-full object-cover"
           />

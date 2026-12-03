@@ -180,7 +180,7 @@ export default function FeiyuReplyBell() {
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sk-ink)]">
                       <img
-                        src={n.avatarId === 'dafeiyu' ? '/dafeiyu-avatar.jpg' : '/logo.png'}
+                        src={n.avatarId === 'dafeiyu' ? '/dafeiyu-avatar.png' : '/logo.png'}
                         alt={n.author}
                         className="w-4 h-4 rounded-full object-cover"
                       />

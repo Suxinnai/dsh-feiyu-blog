@@ -156,7 +156,7 @@ export default function GuestAuthButton() {
         type="button"
         onClick={openEditor}
         title={profile ? `当前冒险者：${profile.nickname}（点击修改）` : '游客登录，设置昵称和头像'}
-        className={`inline-flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3 rounded-xl transition-all cursor-pointer max-w-[132px] sm:max-w-[148px] ${
+        className={`inline-flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3 rounded-xl transition-all cursor-pointer whitespace-nowrap flex-shrink-0 max-w-[140px] sm:max-w-[156px] ${
           !mounted
             ? 'bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] text-transparent w-[72px] sm:w-[96px]'
             : profile

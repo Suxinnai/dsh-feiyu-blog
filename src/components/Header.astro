@@ -136,13 +136,13 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
         </div>
 
         <!-- Right: Unified-Height Action Group (Desktop) -->
-        <div class="hidden md:flex items-center gap-2 justify-self-end">
+        <div class="hidden md:flex items-center gap-1.5 lg:gap-2 justify-self-end flex-shrink-0">
             <button
                 type="button"
                 id="cmdk-search-btn"
                 title="全站搜索 (Ctrl+K / ⌘K)"
                 aria-label="全站搜索"
-                class="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-pri)] text-xs font-bold text-[var(--sk-dim)] transition-all cursor-pointer"
+                class="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-pri)] text-xs font-bold text-[var(--sk-dim)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
             >
                 <Search className="w-3.5 h-3.5" />
                 <kbd class="hidden xl:inline px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] text-[var(--sk-dim)]">⌘K</kbd>
@@ -152,16 +152,16 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
                 type="button"
                 id="random-post-btn"
                 title="随机偶遇一篇文章"
-                class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-pri)] text-xs font-bold text-[var(--sk-dim)] transition-all cursor-pointer"
+                class="inline-flex items-center gap-1.5 h-9 px-2.5 lg:px-3 rounded-xl bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-pri)] text-xs font-bold text-[var(--sk-dim)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
             >
-                <Shuffle className="w-3.5 h-3.5" />
-                <span>偶遇</span>
+                <Shuffle className="w-3.5 h-3.5 flex-shrink-0" />
+                <span class="hidden lg:inline">偶遇</span>
             </button>
 
             <button
                 type="button"
                 id="theme-toggle"
-                class="w-9 h-9 rounded-xl flex items-center justify-center bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] text-[var(--sk-ink)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-pri)] transition-all cursor-pointer"
+                class="w-9 h-9 rounded-xl flex items-center justify-center bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] text-[var(--sk-ink)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-pri)] transition-all cursor-pointer flex-shrink-0"
                 aria-label="切换浅色或暗黑主题"
                 title="切换昼夜模式"
             >

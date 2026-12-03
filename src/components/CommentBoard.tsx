@@ -93,10 +93,10 @@ const QUICK_KAOMOJIS = [
 ];
 
 const FEIYU_STICKERS: Array<{ id: string; label: string; caption: string; img: string; accent: string }> = [
-  { id: '干饭', label: '🍚 干饭大肥鱼', caption: '白米饭真香!', img: '/dafeiyu-avatar.jpg', accent: 'bg-amber-500/12 border-amber-500/30 text-amber-700 dark:text-amber-300' },
-  { id: '傲娇', label: '😤 才不是鱼', caption: '鲸鱼才不是鱼!', img: '/dafeiyu-avatar.jpg', accent: 'bg-rose-500/12 border-rose-500/30 text-rose-700 dark:text-rose-300' },
+  { id: '干饭', label: '🍚 干饭大肥鱼', caption: '白米饭真香!', img: '/dafeiyu-avatar.png', accent: 'bg-amber-500/12 border-amber-500/30 text-amber-700 dark:text-amber-300' },
+  { id: '傲娇', label: '😤 才不是鱼', caption: '鲸鱼才不是鱼!', img: '/dafeiyu-avatar.png', accent: 'bg-rose-500/12 border-rose-500/30 text-rose-700 dark:text-rose-300' },
   { id: '摸鱼', label: '🫧 深海摸鱼', caption: '机房摸鱼中~', img: '/dafeiyu-chibi.png', accent: 'bg-sky-500/12 border-sky-500/30 text-sky-700 dark:text-sky-300' },
-  { id: '贴贴', label: '💖 冒险者贴贴', caption: '贴贴 ♡', img: '/dafeiyu-avatar.jpg', accent: 'bg-pink-500/12 border-pink-500/30 text-pink-700 dark:text-pink-300' },
+  { id: '贴贴', label: '💖 冒险者贴贴', caption: '贴贴 ♡', img: '/dafeiyu-avatar.png', accent: 'bg-pink-500/12 border-pink-500/30 text-pink-700 dark:text-pink-300' },
   { id: '旅行', label: '🧳 云旅行出发', caption: '去看世界!', img: '/dafeiyu-chibi.png', accent: 'bg-indigo-500/12 border-indigo-500/30 text-indigo-700 dark:text-indigo-300' },
   { id: '加油', label: '✨ 冲呀', caption: '今天也要加油!', img: '/dafeiyu-chibi.png', accent: 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300' },
 ];
