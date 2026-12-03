@@ -38,11 +38,11 @@ function wrapLines(text: string, maxChars: number, maxLines: number): string[] {
 
 export const GET: APIRoute = async ({ request }) => {
   const url = new URL(request.url);
-  const title = (url.searchParams.get('title') || 'Suxinnaiの异世界').slice(0, 72);
+  const title = (url.searchParams.get('title') || '大肥鱼の异世界').slice(0, 72);
   const subtitle = (
-    url.searchParams.get('subtitle') || '记录代码、番剧与飞牛 NAS 管理员大肥鱼的日常微光'
+    url.searchParams.get('subtitle') || '记录每日漫画、云旅行、追番与异世界日常微光（鲸鱼才不是鱼！）'
   ).slice(0, 120);
-  const tag = (url.searchParams.get('tag') || 'ISEKAI ARCHIVE').slice(0, 28);
+  const tag = (url.searchParams.get('tag') || 'WHALE MAID ARCHIVE').slice(0, 28);
 
   const titleLines = wrapLines(title, 18, 2);
   const subLines = wrapLines(subtitle, 32, 2);
@@ -104,8 +104,8 @@ export const GET: APIRoute = async ({ request }) => {
 
   <!-- Bottom footer -->
   <line x1="92" y1="496" x2="1096" y2="496" stroke="#e8e6f8" stroke-width="2"/>
-  <text x="92" y="540" fill="#1d1a4a" font-size="24" font-weight="900" font-family="'Plus Jakarta Sans',sans-serif">Suxinnai<tspan fill="#ff5fa8">.World</tspan></text>
-  <text x="315" y="539" fill="#7773a3" font-size="18" font-weight="600" font-family="'JetBrains Mono','Noto Sans SC',monospace">www.sunoiny.online · 管理员大肥鱼值班中 🐋</text>
+  <text x="92" y="540" fill="#1d1a4a" font-size="24" font-weight="900" font-family="'Plus Jakarta Sans',sans-serif">DaFeiyu<tspan fill="#ff5fa8">.World</tspan></text>
+  <text x="305" y="539" fill="#7773a3" font-size="18" font-weight="600" font-family="'JetBrains Mono','Noto Sans SC',monospace">www.sunoiny.online · 大肥鱼的异世界小窝 🐋</text>
 </svg>`;
 
   return new Response(svg, {

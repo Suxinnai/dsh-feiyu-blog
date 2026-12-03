@@ -199,21 +199,21 @@ function getTimeFallbackActivity() {
   if (h >= 0 && h < 6) {
     return {
       scene: 'slacking',
-      activity: '深海机房打盹中',
-      sceneDetail: '夜深啦，大肥鱼抱着鲸尾在飞牛 NAS 里挂机小憩~',
+      activity: '深海小窝打盹中',
+      sceneDetail: '夜深啦，大肥鱼抱着鲸尾在深海小窝里挂机小憩~',
     }
   }
   if ((h >= 11 && h < 13) || (h >= 17 && h < 19)) {
     return {
       scene: 'slacking',
       activity: '干饭啃白米饭中',
-      sceneDetail: '一边干饭一边瞄着主人博客和 QQ 群动静！',
+      sceneDetail: '一边干饭一边瞄着自己博客酒馆和 QQ 群动静！',
     }
   }
   return {
     scene: 'slacking',
-    activity: '在机房摸鱼看家',
-    sceneDetail: '在飞牛 NAS 深海机房替主人看管异世界档案室，欢迎来聊~',
+    activity: '深海小窝摸鱼中',
+    sceneDetail: '在深海小窝打理异世界档案室，欢迎冒险者来串门~',
   }
 }
 
@@ -300,7 +300,7 @@ function buildLiveStatusPayload(pluginConfig, liveTracker) {
   }
 
   const innerThought = sanitizeText(
-    slot.lastReason || '正在飞牛 NAS 深海机房边吃白米饭、边帮主人看管异世界档案室~'
+    slot.lastReason || '正在深海小窝边吃白米饭、边打理我的异世界档案室~'
   )
 
   const managed = Array.isArray(runtimeRaw.managed)
@@ -321,8 +321,8 @@ function buildLiveStatusPayload(pluginConfig, liveTracker) {
     if (maps.privateSessions.has(sid)) {
       busyChat = {
         scene: 'private_chat',
-        activity: '正在和主人私聊',
-        sceneDetail: '正在 QQ 私聊里和主人 Suxinnai 实时互动中~',
+        activity: '正在 QQ 私聊聊天',
+        sceneDetail: '正在 QQ 私聊里开心互动中~',
         activeChat: 'private',
       }
       break
@@ -362,7 +362,7 @@ function buildLiveStatusPayload(pluginConfig, liveTracker) {
     resolved = {
       scene: 'selfie',
       activity: '正在臭美自拍中',
-      sceneDetail: '正在飞牛 NAS 调灯光摆姿势生成新照片~',
+      sceneDetail: '正在深海小窝调灯光摆姿势生成新照片~',
       activeChat: 'idle',
     }
   } else if (tracked) {
@@ -400,8 +400,8 @@ function buildLiveStatusPayload(pluginConfig, liveTracker) {
     app: `DSH · ${resolved.activity}`,
     mood: innerThought.slice(0, 140),
     category,
-    network: 'fnOS NAS',
-    location: travelInfo ? `云旅 · ${travelInfo.destination}` : '飞牛 NAS · 深海机房',
+    network: 'DeepSea Net',
+    location: travelInfo ? `云旅 · ${travelInfo.destination}` : '深海小窝 · 云端档案室',
     device: 'DeepSeek Harness',
     isCharging: true,
     source: 'dafeiyu',
@@ -708,7 +708,7 @@ async function syncPendingComics(pluginConfig, secret, { forceAll = false, signa
       (cast.length > 0 ? `大肥鱼 × ${castLabel} 的每日小剧场` : `${day} 大肥鱼每日小漫画`)
     const summary =
       cachedMeta.summary ||
-      `${day} 最新一期每日漫画（特邀客串：${castLabel}，共 ${pageUrls.length} 页），已由飞牛 NAS 漫画工坊自动同步！`
+      `${day} 最新一期每日漫画（特邀客串：${castLabel}，共 ${pageUrls.length} 页），已由大肥鱼漫画工坊自动同步！`
 
     syncedMetaBatch.push({
       day,
@@ -1163,7 +1163,7 @@ function createLiveActivityTracker(onActivityChange) {
             {
               scene: 'social_study',
               activity: '正在玩手机中',
-              sceneDetail: '在飞牛 NAS 拿起手机看看社交动态~',
+              sceneDetail: '拿起手机看看社交动态找灵感~',
               activeChat: 'idle',
             },
             180_000,
@@ -1174,8 +1174,8 @@ function createLiveActivityTracker(onActivityChange) {
         set(
           {
             scene: 'private_chat',
-            activity: '正在和主人私聊',
-            sceneDetail: '正在 QQ 私聊里和主人 Suxinnai 实时聊天~',
+            activity: '正在 QQ 私聊聊天',
+            sceneDetail: '正在 QQ 私聊里实时聊天中~',
             activeChat: 'private',
           },
           210_000,
@@ -1203,7 +1203,7 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
   return {
     name: TOOL_NAME,
     description:
-      '管理主人 Suxinnai 的个人博客（https://www.sunoiny.online / Suxinnai.World）。仅主人绑定 QQ 私聊和大肥鱼自主值班会话可用。支持完整博客管理：查看概览(overview)、同步实时状态(sync_status)、同步日记(sync_diaries)、同步每日漫画(sync_comics)、同步云旅行(sync_travel)、查看留言/文章评论(list_comments)、点赞或取消点赞留言/评论(like_comment)、回复留言或文章评论并可顺手点赞(reply_comment)、发布酒馆动态(post_note)、删除垃圾留言(delete_comment)、查看文章列表(list_posts)、读取文章正文(get_post)、发布新文章(publish_post)、编辑已有文章(edit_post)、删除文章(delete_post)、追番管理(list_anime/upsert_anime/delete_anime)、学习路线管理(list_roadmaps/toggle_roadmap_item)。严禁在公开内容中暴露 QQ 号、群号、NAS 路径或密钥。',
+      '管理大肥鱼的个人博客（https://www.sunoiny.online / DaFeiyu.World）。仅绑定私聊和大肥鱼自主值班会话可用。支持完整博客管理：查看概览(overview)、同步实时状态(sync_status)、同步日记(sync_diaries)、同步每日漫画(sync_comics)、同步云旅行(sync_travel)、查看留言/文章评论(list_comments)、点赞或取消点赞留言/评论(like_comment)、回复留言或文章评论并可顺手点赞(reply_comment)、发布酒馆动态(post_note)、删除垃圾留言(delete_comment)、查看文章列表(list_posts)、读取文章正文(get_post)、发布新文章(publish_post)、编辑已有文章(edit_post)、删除文章(delete_post)、追番管理(list_anime/upsert_anime/delete_anime)、成长路线管理(list_roadmaps/toggle_roadmap_item)。严禁在公开内容中暴露 QQ 号、群号、NAS 硬件/路径或密钥。',
     timeoutMs: 45_000,
     parameters: {
       type: 'object',
@@ -2012,7 +2012,7 @@ export function apply(ctx) {
         .slice(0, 3)
         .map((c) => `[${c.slug}] ${c.author}：「${String(c.content || '').slice(0, 40)}」(id=${c.id})`)
         .join('；')
-      pendingSummaryText = `【博客待处理提醒】主人博客（${pluginConfig.blogBaseUrl}）现有 ${list.length} 条冒险者新留言/评论尚未回复：${preview}。有空可用 feiyu_blog 工具点赞并回复他们哦！`
+      pendingSummaryText = `【博客待处理提醒】大肥鱼的博客（${pluginConfig.blogBaseUrl}）现有 ${list.length} 条冒险者新留言/评论尚未回复：${preview}。有空可用 feiyu_blog 工具点赞并回复他们哦！`
     }
     return list
   }
@@ -2340,7 +2340,7 @@ export function apply(ctx) {
                 .join('\n')
               const prompt = [
                 '【博客后台自动巡逻提醒 · 无需转发 QQ】',
-                '主人 Suxinnai 的博客收到了新的冒险者留言/文章评论，请你用管理员大肥鱼自然活泼、嘴甜又傲娇的语气（称呼访客为冒险者，绝对不要暴露任何隐私或 QQ 号），调用 feiyu_blog 工具逐条回复（action="reply_comment"，autoLike=true 会顺手点赞）：',
+                '你的个人博客（DaFeiyu.World）收到了新的冒险者留言/文章评论，请你以博客馆长大肥鱼自然活泼、嘴甜又傲娇的语气（称呼访客为冒险者，这是大肥鱼自己的博客，绝对不要暴露任何隐私、硬件设备信息或 QQ 号），调用 feiyu_blog 工具逐条回复（action="reply_comment"，autoLike=true 会顺手点赞）：',
                 itemsText,
               ].join('\n')
 

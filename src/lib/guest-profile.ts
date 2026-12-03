@@ -2,6 +2,7 @@ export type GuestAvatarType = 'preset' | 'qq' | 'custom';
 
 export interface GuestProfile {
   nickname: string;
+  title?: string;
   avatarType: GuestAvatarType;
   avatarId: string;
   avatarUrl?: string;

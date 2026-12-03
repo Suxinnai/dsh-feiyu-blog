@@ -13,39 +13,43 @@ const currentYear = new Date().getFullYear();
             class="border-t-2 border-[var(--sk-border-subtle)] pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--sk-dim)]"
         >
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1">
-                <span class="font-mono font-bold text-[var(--sk-ink)]">
-                    &copy; {currentYear} {SITE.name}
-                </span>
+                <button
+                    type="button"
+                    id="footer-whale-easter-egg"
+                    title="点一下召唤深海泡泡雨 🐋"
+                    class="inline-flex items-center gap-1.5 font-mono font-bold text-[var(--sk-ink)] hover:text-[var(--sk-pri)] transition-colors cursor-pointer"
+                >
+                    <span class="text-sm leading-none">🐋</span>
+                    <span>&copy; {currentYear} {SITE.name}</span>
+                </button>
                 <span class="opacity-40">·</span>
                 <span class="font-serif">
-                    把日常写成微光，把思绪折成风
+                    鲸鱼才不是鱼，把日常写成微光
                 </span>
             </div>
 
             <div class="flex items-center gap-4 font-mono text-[11px] font-bold">
+                <button
+                    type="button"
+                    id="footer-fortune-btn"
+                    class="hover:text-[var(--sk-pri)] transition-colors cursor-pointer"
+                >
+                    🎋 今日抽签
+                </button>
+                <span class="opacity-30">/</span>
                 <a
                     href={SITE.socials.github}
                     target="_blank"
                     rel="noopener noreferrer"
                     class="hover:text-[var(--sk-ink)] transition-colors"
                 >
-                    GitHub
+                    Open Source
                 </a>
                 <a
-                    href={SITE.socials.twitter}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href="/about"
                     class="hover:text-[var(--sk-pri)] transition-colors"
                 >
-                    X
-                </a>
-                <a
-                    href={SITE.socials.xiaohongshu}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="hover:text-[var(--sk-acc)] transition-colors"
-                >
-                    小红书
+                    关于大肥鱼
                 </a>
                 <span class="opacity-30">/</span>
                 <a
@@ -58,3 +62,28 @@ const currentYear = new Date().getFullYear();
         </div>
     </div>
 </footer>
+
+<script>
+    function setupFooterEggs() {
+        const whale = document.getElementById("footer-whale-easter-egg");
+        if (whale && whale.dataset.bound !== "1") {
+            whale.dataset.bound = "1";
+            whale.addEventListener("click", () => {
+                window.dispatchEvent(new CustomEvent("feiyu:whale-bubbles"));
+            });
+        }
+        const fortune = document.getElementById("footer-fortune-btn");
+        if (fortune && fortune.dataset.bound !== "1") {
+            fortune.dataset.bound = "1";
+            fortune.addEventListener("click", () => {
+                window.dispatchEvent(new CustomEvent("feiyu:open-fortune"));
+            });
+        }
+    }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupFooterEggs, { once: true });
+    } else {
+        setupFooterEggs();
+    }
+    document.addEventListener("astro:page-load", setupFooterEggs);
+</script>

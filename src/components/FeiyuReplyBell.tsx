@@ -205,7 +205,7 @@ export default function FeiyuReplyBell() {
 
           <div className="pt-1 flex items-center justify-center gap-1 text-[10.5px] font-mono text-[var(--sk-dim)]">
             <Sparkles className="w-3 h-3 text-[var(--sk-pri)]" />
-            <span>管理员大肥鱼实时巡逻提醒</span>
+            <span>大肥鱼实时巡逻提醒</span>
           </div>
         </div>
       )}

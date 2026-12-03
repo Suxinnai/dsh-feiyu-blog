@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fetchWithTimeout, invalidateTtlCache, withTtlCache } from './ttl-cache';
 
 export interface DynamicPostRecord {
   id: string;
@@ -87,8 +88,8 @@ const localPostsStore: PostsStore = {
 function createRestRedisPostsStore(baseUrl: string, token: string): PostsStore {
   const endpoint = baseUrl.replace(/\/$/, '');
 
-  async function readAll(): Promise<DynamicPostRecord[]> {
-    const res = await fetch(`${endpoint}/get/${encodeURIComponent(POSTS_KEY)}`, {
+  async function fetchFresh(): Promise<DynamicPostRecord[]> {
+    const res = await fetchWithTimeout(`${endpoint}/get/${encodeURIComponent(POSTS_KEY)}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) throw new Error(`Redis GET posts failed: ${res.status}`);
@@ -101,16 +102,21 @@ function createRestRedisPostsStore(baseUrl: string, token: string): PostsStore {
     return Array.isArray(parsed) ? parsed : [];
   }
 
+  async function readAll(): Promise<DynamicPostRecord[]> {
+    return withTtlCache('redis:dynamic_posts', 20_000, fetchFresh);
+  }
+
   async function writeAll(posts: DynamicPostRecord[]): Promise<void> {
-    const res = await fetch(`${endpoint}/set/${encodeURIComponent(POSTS_KEY)}`, {
+    const res = await fetchWithTimeout(`${endpoint}/set/${encodeURIComponent(POSTS_KEY)}`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(posts),
-    });
+    }, 6000);
     if (!res.ok) throw new Error(`Redis SET posts failed: ${res.status}`);
+    invalidateTtlCache('redis:dynamic_posts');
   }
 
   return {

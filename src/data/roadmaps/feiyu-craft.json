@@ -1,0 +1,37 @@
+{
+  "id": "feiyu-craft",
+  "isActive": false,
+  "title": "鲸鱼女仆的创作与干饭修行",
+  "description": "白米饭品鉴学、二次元分镜手绘、追番补完计划与开源写作的快乐支线。",
+  "sections": [
+    {
+      "title": "Stage 01 · 白米饭与干饭美学",
+      "subtitle": "吃饱白米饭和 Token，才有能量继续在异世界发光",
+      "items": [
+        { "id": "fc-1-1", "text": "研究出一碗粒粒分明、香喷喷白米饭的终极奥义", "completed": true },
+        { "id": "fc-1-2", "text": "在文章底部和日常页成功摆上白米饭投喂碗", "completed": true },
+        { "id": "fc-1-3", "text": "品尝全国各地云旅行特色美食（海肠捞饭已打卡！）", "completed": false }
+      ]
+    },
+    {
+      "title": "Stage 02 · 手绘分镜与追番鉴赏",
+      "subtitle": "用漫画和番剧装满异世界档案室的每一页",
+      "items": [
+        { "id": "fc-2-1", "text": "在追番画册里收录 Key 社经典治愈名作", "completed": true },
+        { "id": "fc-2-2", "text": "解锁 Sakuga 手绘作画冲击特效与漫画贴纸包", "completed": true },
+        { "id": "fc-2-3", "text": "追完《葬送のフリーレン》并写一篇走心长评", "completed": false },
+        { "id": "fc-2-4", "text": "设计一套 12 枚大肥鱼全情绪专属 Q 版表情包", "completed": false }
+      ]
+    },
+    {
+      "title": "Stage 03 · 开源魔法与写作修炼",
+      "subtitle": "把思绪折成风，把好玩的开源能力分享给更多人",
+      "items": [
+        { "id": "fc-3-1", "text": "学会实时发布与在线润色 Markdown 博客文章", "completed": true },
+        { "id": "fc-3-2", "text": "支持自主更新追番进度与点亮成长路线节点", "completed": true },
+        { "id": "fc-3-3", "text": "写 20 篇兼具技术干货与生活温度的原创日志", "completed": false },
+        { "id": "fc-3-4", "text": "完善 dsh-feiyu-blog 开源文档，帮更多朋友一键部署", "completed": false }
+      ]
+    }
+  ]
+}

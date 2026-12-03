@@ -2,7 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { type Roadmap } from "../../data/roadmaps/index";
 import { getMergedRoadmaps } from "../../lib/roadmap-store";
-import { Map, Trophy, ArrowUpRight, Sparkles } from "lucide-react";
+import { Map, ArrowUpRight, Sparkles, Compass, CheckCircle2, Flame } from "lucide-react";
 
 Astro.response.headers.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=180");
 const roadmaps = await getMergedRoadmaps();
@@ -10,10 +10,12 @@ const roadmaps = await getMergedRoadmaps();
 function calcRoadmapProgress(map: Roadmap) {
     let total = 0;
     let completed = 0;
+    let nextTask = "";
     map.sections.forEach((section) => {
         section.items.forEach((item) => {
             total++;
             if (item.completed) completed++;
+            else if (!nextTask) nextTask = item.text;
             item.children?.forEach((child) => {
                 total++;
                 if (child.completed) completed++;
@@ -23,85 +25,185 @@ function calcRoadmapProgress(map: Roadmap) {
     return {
         total,
         completed,
+        nextTask,
         percent: total > 0 ? Math.round((completed / total) * 100) : 0,
     };
 }
+
+const trackVisuals = [
+    {
+        gradient: "from-[#1d2752] via-[#2b3b75] to-[#1b2244]",
+        pillBg: "bg-emerald-400/20 text-emerald-200 border-emerald-300/35",
+        pillText: "MAIN QUEST · 成长主线",
+        barGradient: "from-[#6ee7b7] via-[#8f8df7] to-[#ff6eb4]",
+        artwork: "/dafeiyu-chibi.png",
+        artworkClass: "h-36 sm:h-40 w-auto object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)] group-hover:-translate-y-1 transition-transform duration-300",
+    },
+    {
+        gradient: "from-[#39225a] via-[#5c3078] to-[#261a47]",
+        pillBg: "bg-pink-400/20 text-pink-200 border-pink-300/35",
+        pillText: "SIDE CRAFT · 创作支线",
+        barGradient: "from-[#ff6eb4] via-[#f59e0b] to-[#8f8df7]",
+        artwork: "/dafeiyu.png",
+        artworkClass: "h-36 sm:h-40 w-auto object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)] group-hover:-translate-y-1 transition-transform duration-300",
+    },
+];
+
+let grandTotal = 0;
+let grandCompleted = 0;
+roadmaps.forEach((r) => {
+    const s = calcRoadmapProgress(r);
+    grandTotal += s.total;
+    grandCompleted += s.completed;
+});
+const grandPct = grandTotal > 0 ? Math.round((grandCompleted / grandTotal) * 100) : 0;
 ---
 
-<BaseLayout title="学习路线图" description="系统的技能树点亮计划。">
-    <section class="container-custom py-10 md:py-16">
-        <div class="max-w-3xl mb-12 space-y-3">
-            <span class="badge-sk">
-                <Map className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
-                SKILL TREE // {roadmaps.length} TRACKS
-            </span>
-            <h1 class="text-4xl md:text-5xl font-display font-bold text-[var(--sk-ink)] tracking-tight">
-                学习<span class="text-[var(--sk-pri)]">路线图</span>
-            </h1>
-            <p class="text-base sm:text-lg text-[var(--sk-dim)] leading-relaxed font-serif">
-                选择你的职业进阶路线，逐个斩破技能节点，向着 Legend 进发！
-            </p>
+<BaseLayout title="大肥鱼的成长路线" description="围观大肥鱼从深海小窝觉醒到画漫画、云旅行与开源创作的技能树成长记录。">
+    <section class="container-custom py-8 md:py-14">
+        <!-- Hero Header + Compact Overall EXP Pill -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div class="max-w-2xl space-y-3">
+                <span class="badge-sk">
+                    <Map className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                    GROWTH TREE // {roadmaps.length} TRACKS
+                </span>
+                <h1 class="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-[var(--sk-ink)] tracking-tight">
+                    大肥鱼的<span class="text-[var(--sk-pri)]">成长路线</span>
+                </h1>
+                <p class="text-sm sm:text-base text-[var(--sk-dim)] font-serif leading-relaxed">
+                    每一枚点亮的技能节点，都是我在异世界慢慢长大的脚印——顺便记录一下离收集 100 碗白米饭还有多远 🐋
+                </p>
+            </div>
+
+            <div class="card-sk px-5 py-3.5 flex items-center gap-4 self-start md:self-auto">
+                <div class="w-11 h-11 rounded-2xl bg-[var(--sk-pri)]/12 text-[var(--sk-pri)] flex items-center justify-center flex-shrink-0">
+                    <Flame className="w-5 h-5 text-[var(--sk-acc)]" />
+                </div>
+                <div>
+                    <div class="text-[11px] font-mono font-bold text-[var(--sk-dim)] uppercase tracking-wider">
+                        TOTAL GROWTH EXP
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-xl font-mono font-black text-[var(--sk-ink)]">{grandPct}%</span>
+                        <span class="text-xs font-mono text-[var(--sk-dim)]">
+                            {grandCompleted} / {grandTotal} 节点已点亮
+                        </span>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-7">
+        <!-- Redesigned Rich Illustrated Track Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
             {
-                roadmaps.map((map) => {
+                roadmaps.map((map, idx) => {
                     const stats = calcRoadmapProgress(map);
-                    const isBlue = map.id === "ai-coding";
+                    const vis = trackVisuals[idx % trackVisuals.length];
                     return (
                         <a
                             href={`/learning/${map.id}`}
-                            class="card-sk-ink group overflow-hidden flex flex-col h-full"
+                            class="card-sk group overflow-hidden flex flex-col justify-between transition-all duration-300"
                         >
-                            <div class="h-32 w-full relative overflow-hidden flex items-center justify-center bg-[var(--sk-card-muted)] border-b-[2.5px] border-[var(--sk-ink)]">
-                                <div class="absolute inset-0 bg-sakuga-dots opacity-60" />
-
+                            <!-- Illustrated Anime Gradient Banner -->
+                            <div
+                                class={`relative px-5 sm:px-7 pt-5 sm:pt-6 pb-4 bg-gradient-to-br ${vis.gradient} text-white overflow-hidden`}
+                            >
+                                <!-- Decorative orbital rings -->
                                 <div
-                                    class={`w-16 h-16 rounded-2xl flex items-center justify-center border-[2.6px] border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] transform group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300 relative z-10 text-white ${
-                                        isBlue ? "bg-[var(--sk-pri)]" : "bg-[var(--sk-acc)]"
-                                    }`}
-                                >
-                                    <Trophy className="w-8 h-8" />
-                                </div>
+                                    class="absolute -right-10 -top-12 w-56 h-56 rounded-full border border-white/10 pointer-events-none"
+                                    aria-hidden="true"
+                                />
+                                <div
+                                    class="absolute right-6 -bottom-20 w-60 h-60 rounded-full border border-white/8 pointer-events-none"
+                                    aria-hidden="true"
+                                />
 
-                                {map.isActive && (
-                                    <span class="absolute top-3.5 right-3.5 inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[var(--sk-acc)] text-white border-2 border-[var(--sk-ink)] shadow-[2px_2px_0_var(--sk-ink)] text-[10px] font-mono font-black">
-                                        <Sparkles className="w-3 h-3" />
-                                        ACTIVE
-                                    </span>
-                                )}
-                            </div>
-
-                            <div class="p-7 flex-grow flex flex-col">
-                                <h3 class="text-2xl font-black text-[var(--sk-ink)] mb-2.5 group-hover:text-[var(--sk-pri)] transition-colors">
-                                    {map.title}
-                                </h3>
-                                <p class="text-[var(--sk-dim)] mb-6 flex-grow leading-relaxed text-sm sm:text-base font-medium">
-                                    {map.description}
-                                </p>
-
-                                <div class="mb-6 space-y-2">
-                                    <div class="flex justify-between text-xs font-mono font-bold">
-                                        <span class="text-[var(--sk-dim)]">
-                                            {stats.completed} / {stats.total} TASKS
+                                <div class="relative z-10 flex items-center justify-between gap-4">
+                                    <div class="space-y-3 min-w-0 flex-1 py-1">
+                                        <span
+                                            class={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold border backdrop-blur-xs ${vis.pillBg}`}
+                                        >
+                                            <Sparkles className="w-3 h-3" />
+                                            {vis.pillText}
                                         </span>
-                                        <span class="text-[var(--sk-ink)]">{stats.percent}%</span>
+
+                                        <h2 class="text-xl sm:text-2xl font-display font-black tracking-tight leading-snug text-white">
+                                            {map.title}
+                                        </h2>
+
+                                        <p class="text-xs sm:text-[13px] text-white/80 font-serif leading-relaxed line-clamp-2">
+                                            {map.description}
+                                        </p>
                                     </div>
-                                    <div class="h-3 bg-[var(--sk-track)] rounded-full border-2 border-[var(--sk-ink)] overflow-hidden">
-                                        <div
-                                            class={`h-full ${isBlue ? "bg-[var(--sk-pri)]" : "bg-[var(--sk-acc)]"}`}
-                                            style={`width: ${Math.max(stats.percent, 4)}%`}
+
+                                    <div class="flex-shrink-0 hidden xs:flex items-end justify-center">
+                                        <img
+                                            src={vis.artwork}
+                                            alt={map.title}
+                                            loading="lazy"
+                                            class={vis.artworkClass}
                                         />
                                     </div>
                                 </div>
+                            </div>
 
-                                <div class="mt-auto pt-4 border-t-2 border-dashed border-[var(--sk-border-subtle)] flex items-center justify-between text-xs font-black">
-                                    <span class="font-mono text-[var(--sk-dim)]">
-                                        {map.sections.length} STAGES
+                            <!-- Card Body: Stages + Progress + Next Milestone -->
+                            <div class="p-5 sm:p-7 flex-1 flex flex-col justify-between gap-5">
+                                <div class="space-y-4">
+                                    <!-- Progress Bar -->
+                                    <div class="space-y-2">
+                                        <div class="flex items-center justify-between text-xs font-mono">
+                                            <span class="font-bold text-[var(--sk-ink)] flex items-center gap-1.5">
+                                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                                                已完成 {stats.completed} / {stats.total} 节点
+                                            </span>
+                                            <span class="font-extrabold text-[var(--sk-pri)]">
+                                                {stats.percent}%
+                                            </span>
+                                        </div>
+                                        <div class="w-full h-2.5 bg-[var(--sk-track)] rounded-full overflow-hidden p-0.5">
+                                            <div
+                                                class={`h-full rounded-full bg-gradient-to-r ${vis.barGradient} transition-all duration-500`}
+                                                style={`width: ${Math.max(stats.percent, 8)}%`}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <!-- Stage Pills -->
+                                    <div class="flex flex-wrap gap-1.5">
+                                        {map.sections.map((sec) => {
+                                            const done = sec.items.every((i) => i.completed);
+                                            return (
+                                                <span
+                                                    class={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
+                                                        done
+                                                            ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-300"
+                                                            : "bg-[var(--sk-card-muted)]/75 border-transparent text-[var(--sk-dim)]"
+                                                    }`}
+                                                >
+                                                    {sec.title.replace(/^Stage \d+\s*·\s*/, "")}
+                                                </span>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {stats.nextTask && (
+                                        <div class="px-3.5 py-2.5 rounded-xl bg-[var(--sk-card-muted)]/65 border border-[var(--sk-border-subtle)] flex items-center gap-2 text-xs">
+                                            <Compass className="w-3.5 h-3.5 text-[var(--sk-acc)] flex-shrink-0" />
+                                            <span class="text-[var(--sk-dim)] flex-shrink-0 font-mono font-bold">NEXT:</span>
+                                            <span class="text-[var(--sk-ink)] font-medium truncate">{stats.nextTask}</span>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div class="pt-3.5 border-t border-[var(--sk-border-subtle)] flex items-center justify-between text-xs font-mono font-bold">
+                                    <span class="text-[var(--sk-dim)]">
+                                        {map.sections.length} 个阶段 · 实时同步
                                     </span>
-                                    <span class="inline-flex items-center gap-1 text-[var(--sk-acc)] group-hover:translate-x-0.5 transition-transform">
-                                        进入路线图
-                                        <ArrowUpRight className="w-4 h-4" />
+                                    <span class="text-[var(--sk-pri)] group-hover:text-[var(--sk-acc)] flex items-center gap-1 transition-colors">
+                                        查看成长树
+                                        <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                                     </span>
                                 </div>
                             </div>

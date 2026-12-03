@@ -4,6 +4,7 @@ import SEO from "../components/SEO.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import CommandPalette from "../components/CommandPalette";
+import FeiyuEasterEggs from "../components/FeiyuEasterEggs";
 import "../styles/global.css";
 
 interface Props {
@@ -20,22 +21,35 @@ const { title, description, image } = Astro.props;
     <head>
         <SEO title={title} description={description} image={image} />
         <ClientRouter />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <!-- 非阻塞字体加载：首屏零等待，优先系统高清字体再平滑切换 -->
+        <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
         <link
-            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;900&family=Noto+Serif+SC:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
-            rel="stylesheet"
+            rel="preload"
+            as="style"
+            href="https://fonts.loli.net/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;600;700;900&family=Noto+Serif+SC:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
         />
+        <link
+            href="https://fonts.loli.net/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;600;700;900&family=Noto+Serif+SC:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+            rel="stylesheet"
+            media="print"
+            onload="this.media='all'"
+        />
+        <noscript>
+            <link
+                href="https://fonts.loli.net/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;600;700;900&family=Noto+Serif+SC:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+                rel="stylesheet"
+            />
+        </noscript>
 
-        <!-- Sakuga VFX 官方单文件 Web Components（按官方规范作为普通脚本加载，共享唯一 Canvas 与时钟） -->
-        <script is:inline src="/sakuga-vfx/button.js"></script>
-        <script is:inline src="/sakuga-vfx/tabs.js"></script>
-        <script is:inline src="/sakuga-vfx/input.js"></script>
-        <script is:inline src="/sakuga-vfx/progress.js"></script>
-        <script is:inline src="/sakuga-vfx/toast.js"></script>
-        <script is:inline src="/sakuga-vfx/tooltip.js"></script>
-        <script is:inline src="/sakuga-vfx/checkbox.js"></script>
-        <script is:inline src="/sakuga-vfx/rating.js"></script>
+        <!-- Sakuga VFX 官方单文件 Web Components（defer 非阻塞加载，共享唯一 Canvas 与时钟） -->
+        <script is:inline defer src="/sakuga-vfx/button.js"></script>
+        <script is:inline defer src="/sakuga-vfx/tabs.js"></script>
+        <script is:inline defer src="/sakuga-vfx/input.js"></script>
+        <script is:inline defer src="/sakuga-vfx/progress.js"></script>
+        <script is:inline defer src="/sakuga-vfx/toast.js"></script>
+        <script is:inline defer src="/sakuga-vfx/tooltip.js"></script>
+        <script is:inline defer src="/sakuga-vfx/checkbox.js"></script>
+        <script is:inline defer src="/sakuga-vfx/rating.js"></script>
 
         <script is:inline>
             (function () {
@@ -141,9 +155,10 @@ const { title, description, image } = Astro.props;
 
         <Footer />
 
-        <!-- 全局 Ctrl+K / ⌘K 全站搜索面板 -->
+        <!-- 全局 Ctrl+K / ⌘K 全站搜索面板 & 大肥鱼趣味彩蛋 -->
         <div transition:persist="global-cmdk">
             <CommandPalette client:idle />
+            <FeiyuEasterEggs client:idle />
         </div>
 
         <!-- 全局 Sakuga Toast（跨越路由持久化，支持 ズザッ 滑入烟尘特效，兼容底部安全区） -->

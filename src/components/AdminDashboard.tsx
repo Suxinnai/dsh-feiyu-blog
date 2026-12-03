@@ -314,8 +314,8 @@ export default function AdminDashboard() {
             <KeyRound className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-display font-bold text-[var(--sk-ink)]">管理员密钥验证</h2>
-            <p className="text-xs text-[var(--sk-dim)]">仅限主人 Suxinnai，密钥仅存在当前标签页会话</p>
+            <h2 className="text-lg font-display font-bold text-[var(--sk-ink)]">后台密钥验证</h2>
+            <p className="text-xs text-[var(--sk-dim)]">密钥仅缓存在当前浏览器标签页会话</p>
           </div>
         </div>
 
@@ -401,7 +401,7 @@ export default function AdminDashboard() {
       {tab === 'overview' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="card-sk p-5 space-y-1.5">
-            <div className="text-xs font-mono text-[var(--sk-dim)]">飞牛 NAS / DSH 状态</div>
+            <div className="text-xs font-mono text-[var(--sk-dim)]">大肥鱼 DSH 实时状态</div>
             <div className="text-lg font-bold text-[var(--sk-ink)] truncate">
               {feiyu?.activity || '离线'}
             </div>
@@ -449,7 +449,7 @@ export default function AdminDashboard() {
                     checked={replyAsMaster}
                     onChange={(e) => setReplyAsMaster(e.target.checked)}
                   />
-                  <span>以主人 Suxinnai 身份回复（取消则以大肥鱼）</span>
+                  <span>以伙伴 Suxinnai 身份回复（取消则以大肥鱼）</span>
                 </label>
               </div>
               <textarea

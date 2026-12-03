@@ -1,5 +1,5 @@
-import aiCoding from "./ai-coding.json";
-import webFullstack from "./web-fullstack.json";
+import feiyuGrowth from "./feiyu-growth.json";
+import feiyuCraft from "./feiyu-craft.json";
 
 export interface RoadmapItem {
     id: string;
@@ -23,8 +23,8 @@ export interface Roadmap {
 }
 
 export const roadmaps: Roadmap[] = [
-    aiCoding,
-    webFullstack
+    feiyuGrowth,
+    feiyuCraft,
 ];
 
 export function getActiveRoadmap(): Roadmap {

@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fetchWithTimeout, invalidateTtlCache, withTtlCache } from './ttl-cache';
 
 export type ActivityCategory = 'coding' | 'browser' | 'chat' | 'music' | 'other' | 'offline';
 
@@ -62,7 +63,7 @@ export interface DeviceStatus {
   lastUpdate?: number;
   /** 标识状态来源：PC 同步 / NAS 大肥鱼 DSH / 默认兜底 */
   source?: 'pc-sync' | 'dafeiyu' | 'mock';
-  /** 住在飞牛 NAS 中「大肥鱼 / DeepSeek Harness」的实时状态 */
+  /** 「大肥鱼 / DeepSeek Harness」的实时状态 */
   feiyu?: FeiyuLiveState;
 }
 
@@ -77,11 +78,11 @@ const STATUS_KEY = 'my_device_status';
 const LOCAL_STATUS_FILE = path.join(process.cwd(), 'data', 'status.json');
 
 export const DEFAULT_OFFLINE_STATUS: DeviceStatus = {
-  app: '大肥鱼看家中',
-  mood: '主人休息去啦，大肥鱼边啃白米饭边替他看管异世界档案室~ 绝对不许说我胖！',
+  app: '大肥鱼摸鱼中',
+  mood: '正在深海小窝边啃白米饭边打理我的异世界博客~ 绝对不许说我胖！',
   category: 'offline',
-  network: 'fnOS NAS',
-  location: '飞牛 NAS · 深海机房',
+  network: 'DeepSea Net',
+  location: '深海机房 · 云端小窝',
   device: 'DeepSeek Harness',
   battery: 100,
   isCharging: true,
@@ -135,18 +136,20 @@ function createRestRedisStore(baseUrl: string, token: string): StatusStore {
 
   return {
     async get() {
-      const res = await fetch(`${endpoint}/get/${encodeURIComponent(STATUS_KEY)}`, {
-        headers: { Authorization: `Bearer ${token}` },
+      return withTtlCache('redis:device_status', 12_000, async () => {
+        const res = await fetchWithTimeout(`${endpoint}/get/${encodeURIComponent(STATUS_KEY)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) throw new Error(`Redis GET failed: ${res.status}`);
+        const json = (await res.json()) as { result?: string | DeviceStatus | null };
+        if (!json.result) return null;
+        return typeof json.result === 'string'
+          ? (JSON.parse(json.result) as DeviceStatus)
+          : json.result;
       });
-      if (!res.ok) throw new Error(`Redis GET failed: ${res.status}`);
-      const json = (await res.json()) as { result?: string | DeviceStatus | null };
-      if (!json.result) return null;
-      return typeof json.result === 'string'
-        ? (JSON.parse(json.result) as DeviceStatus)
-        : json.result;
     },
     async set(status, ttlSeconds = 86_400) {
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `${endpoint}/set/${encodeURIComponent(STATUS_KEY)}?EX=${ttlSeconds}`,
         {
           method: 'POST',
@@ -155,9 +158,11 @@ function createRestRedisStore(baseUrl: string, token: string): StatusStore {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(status),
-        }
+        },
+        6000
       );
       if (!res.ok) throw new Error(`Redis SET failed: ${res.status}`);
+      invalidateTtlCache('redis:device_status');
     },
   };
 }

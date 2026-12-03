@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import seedData from '../data/dafeiyu-seed.json';
+import { fetchWithTimeout, invalidateTtlCache, withTtlCache } from './ttl-cache';
 
 export interface FeiyuDiaryEntry {
   day: string; // YYYY-MM-DD
@@ -160,59 +161,64 @@ const localFeedStore: DafeiyuStore = {
 function createRestRedisFeedStore(baseUrl: string, token: string): DafeiyuStore {
   const endpoint = baseUrl.replace(/\/$/, '');
 
+  async function fetchFresh(): Promise<FeiyuFeedData> {
+    const res = await fetchWithTimeout(`${endpoint}/get/${encodeURIComponent(FEED_KEY)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(`Redis GET failed: ${res.status}`);
+    const json = (await res.json()) as { result?: string | FeiyuFeedData | null };
+    if (!json.result) return SEED_FEED;
+    const parsed =
+      typeof json.result === 'string'
+        ? (JSON.parse(json.result) as FeiyuFeedData)
+        : json.result;
+    return {
+      updatedAt: parsed.updatedAt || SEED_FEED.updatedAt,
+      diaries: parsed.diaries?.length ? parsed.diaries : SEED_FEED.diaries,
+      comics: parsed.comics?.length ? parsed.comics : SEED_FEED.comics,
+      travel: parsed.travel ?? SEED_FEED.travel ?? null,
+    };
+  }
+
   return {
     async get() {
-      const res = await fetch(`${endpoint}/get/${encodeURIComponent(FEED_KEY)}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(`Redis GET failed: ${res.status}`);
-      const json = (await res.json()) as { result?: string | FeiyuFeedData | null };
-      if (!json.result) return SEED_FEED;
-      const parsed =
-        typeof json.result === 'string'
-          ? (JSON.parse(json.result) as FeiyuFeedData)
-          : json.result;
-      return {
-        updatedAt: parsed.updatedAt || SEED_FEED.updatedAt,
-        diaries: parsed.diaries?.length ? parsed.diaries : SEED_FEED.diaries,
-        comics: parsed.comics?.length ? parsed.comics : SEED_FEED.comics,
-        travel: parsed.travel ?? SEED_FEED.travel ?? null,
-      };
+      return withTtlCache('redis:dafeiyu_feed', 20_000, fetchFresh);
     },
     async merge(patch) {
-      const current = await this.get();
+      const current = await fetchFresh();
       const next: FeiyuFeedData = {
         updatedAt: Date.now(),
         diaries: mergeByDay(current.diaries, patch.diaries, 30),
         comics: mergeByDay(current.comics, patch.comics, 24),
         travel: patch.travel !== undefined ? patch.travel : current.travel ?? null,
       };
-      const res = await fetch(`${endpoint}/set/${encodeURIComponent(FEED_KEY)}`, {
+      const res = await fetchWithTimeout(`${endpoint}/set/${encodeURIComponent(FEED_KEY)}`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(next),
-      });
+      }, 6000);
       if (!res.ok) throw new Error(`Redis SET failed: ${res.status}`);
+      invalidateTtlCache('redis:dafeiyu_feed');
       return next;
     },
     async saveComicImage(day, page, dataUrl) {
       const key = comicImageKey(day, page);
-      const res = await fetch(`${endpoint}/set/${encodeURIComponent(key)}`, {
+      const res = await fetchWithTimeout(`${endpoint}/set/${encodeURIComponent(key)}`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'text/plain; charset=utf-8',
         },
         body: dataUrl,
-      });
+      }, 8000);
       if (!res.ok) throw new Error(`Redis SET comic image failed: ${res.status}`);
     },
     async getComicImage(day, page) {
       const key = comicImageKey(day, page);
-      const res = await fetch(`${endpoint}/get/${encodeURIComponent(key)}`, {
+      const res = await fetchWithTimeout(`${endpoint}/get/${encodeURIComponent(key)}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) return null;

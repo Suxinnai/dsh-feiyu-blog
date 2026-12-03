@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { roadmaps as staticRoadmaps, type Roadmap, type RoadmapItem } from '../data/roadmaps/index';
+import { fetchWithTimeout, invalidateTtlCache, withTtlCache } from './ttl-cache';
 
 export interface RoadmapOverrideState {
   activeId?: string;
@@ -125,33 +126,35 @@ export function getRoadmapStore(): RoadmapStore {
   if (restUrl && restToken) {
     const endpoint = restUrl.replace(/\/$/, '');
     cached = createStore(
-      async () => {
-        const res = await fetch(`${endpoint}/get/${encodeURIComponent(ROADMAP_KEY)}`, {
-          headers: { Authorization: `Bearer ${restToken}` },
-        });
-        if (!res.ok) throw new Error(`Redis GET roadmaps failed: ${res.status}`);
-        const json = (await res.json()) as { result?: string | RoadmapOverrideState | null };
-        if (!json.result) return { items: {} };
-        const parsed =
-          typeof json.result === 'string'
-            ? (JSON.parse(json.result) as Partial<RoadmapOverrideState>)
-            : json.result;
-        return {
-          activeId: parsed.activeId,
-          items: parsed.items && typeof parsed.items === 'object' ? parsed.items : {},
-          updatedAt: parsed.updatedAt,
-        };
-      },
+      async () =>
+        withTtlCache('redis:dynamic_roadmaps', 30_000, async () => {
+          const res = await fetchWithTimeout(`${endpoint}/get/${encodeURIComponent(ROADMAP_KEY)}`, {
+            headers: { Authorization: `Bearer ${restToken}` },
+          });
+          if (!res.ok) throw new Error(`Redis GET roadmaps failed: ${res.status}`);
+          const json = (await res.json()) as { result?: string | RoadmapOverrideState | null };
+          if (!json.result) return { items: {} };
+          const parsed =
+            typeof json.result === 'string'
+              ? (JSON.parse(json.result) as Partial<RoadmapOverrideState>)
+              : json.result;
+          return {
+            activeId: parsed.activeId,
+            items: parsed.items && typeof parsed.items === 'object' ? parsed.items : {},
+            updatedAt: parsed.updatedAt,
+          };
+        }),
       async (state) => {
-        const res = await fetch(`${endpoint}/set/${encodeURIComponent(ROADMAP_KEY)}`, {
+        const res = await fetchWithTimeout(`${endpoint}/set/${encodeURIComponent(ROADMAP_KEY)}`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${restToken}`,
             'Content-Type': 'text/plain',
           },
           body: JSON.stringify(state),
-        });
+        }, 6000);
         if (!res.ok) throw new Error(`Redis SET roadmaps failed: ${res.status}`);
+        invalidateTtlCache('redis:dynamic_roadmaps');
       }
     );
     return cached;

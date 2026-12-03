@@ -12,12 +12,12 @@ class SakugaTabs extends fx.Base {
   static fromChildren = true;
   static observedAttributes = ['selected'];
   static css = `
-    :host { margin-top: 10px; }
-    .tabs { position: relative; display: flex; border: var(--sk-bw) solid var(--sk-ink); border-radius: 12px; background: var(--sk-card); box-shadow: var(--sk-sh); }
-    .ind { position: absolute; top: -11px; bottom: -1px; left: 0; width: 10px; border: var(--sk-bw) solid var(--sk-ink); border-bottom: 0; border-radius: 13px 13px 0 0; background: var(--sk-card); margin: 0 0 0 calc(var(--sk-bw) * -1); will-change: transform, width; }
-    button { position: relative; padding: 10px 15px; border: 0; border-left: 2.4px solid var(--sk-ink); background: none; font: 600 15px/1.2 -apple-system, "Segoe UI", system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: translate .18s cubic-bezier(.3, 1.6, .5, 1); }
+    :host { margin-top: 10px; display: inline-block; }
+    .tabs { position: relative; display: inline-flex; box-sizing: border-box; border: var(--sk-bw) solid var(--sk-ink); border-radius: 13px; background: var(--sk-card); box-shadow: var(--sk-sh); }
+    .ind { position: absolute; box-sizing: border-box; top: -10px; bottom: -1px; left: 0; width: 10px; border: var(--sk-bw) solid var(--sk-ink); border-bottom: 0; border-radius: 13px 13px 0 0; background: var(--sk-card); margin: 0; will-change: transform, width; pointer-events: none; }
+    button { position: relative; box-sizing: border-box; padding: 10px 18px; border: 0; border-left: 2.2px solid var(--sk-ink); background: none; font: 700 14.5px/1.25 -apple-system, "Segoe UI", system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: translate .18s cubic-bezier(.3, 1.6, .5, 1), color .15s; color: var(--sk-ink); }
     button:first-of-type { border-left-color: transparent; }
-    button[aria-selected=true] { font-weight: 800; translate: 0 -5px; border-left-color: transparent; } button[aria-selected=true] + button { border-left-color: transparent; }`;
+    button[aria-selected=true] { font-weight: 700; translate: 0 -4px; border-left-color: transparent; } button[aria-selected=true] + button { border-left-color: transparent; }`;
   get selected() { return this.tabs ? this.tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true') : +(this.getAttribute('selected') || 0); }
   set selected(i) { if (this.tabs) this.go(+i, true); else this.setAttribute('selected', i); }
   get value() { const t = this.tabs?.[this.selected]; return t ? t.dataset.value : ''; }
@@ -30,7 +30,15 @@ class SakugaTabs extends fx.Base {
   go(i, quiet) {
     const tabs = this.tabs; i = Math.max(0, Math.min(tabs.length - 1, i)); if (i === this.selected && !quiet) return;
     tabs.forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.tabIndex = n === i ? 0 : -1; });
-    const t = tabs[i]; this.dir = Math.sign(t.offsetLeft - this.sx.to) || 1; this.sx.to = t.offsetLeft; this.sw.to = t.offsetWidth;
+    const t = tabs[i];
+    const bw = parseFloat(getComputedStyle(this.$('.tabs')).borderLeftWidth) || 2.5;
+    const isLast = i === tabs.length - 1;
+    const isFirst = i === 0;
+    const targetLeft = isFirst ? -bw : t.offsetLeft - bw;
+    const targetWidth = t.offsetWidth + (isLast ? bw * 2 : bw * 2);
+    this.dir = Math.sign(targetLeft - this.sx.to) || 1;
+    this.sx.to = targetLeft;
+    this.sw.to = targetWidth;
     if (quiet) { this.sx.x = this.sx.to; this.sw.x = this.sw.to; this.sx.v = 0; } else { this.pending = true; this.up.x = -5; this.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: { index: i, value: t.dataset.value, label: t.textContent } })); }
   }
   setup() {

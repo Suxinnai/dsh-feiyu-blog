@@ -301,7 +301,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
   const sessionsOnline = feiyu?.sessionsOnline || 5;
   const innerThought =
     feiyu?.innerThought ||
-    '正在飞牛 NAS 的深海机房里边吃白米饭、边帮主人 Suxinnai 看管异世界档案室~';
+    '正在深海小窝里边吃白米饭、边打理我的异世界档案室~';
 
   // Radial ring math (r=26, C ≈ 163.36)
   const ringR = 26;
@@ -347,14 +347,14 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
             <div className="flex-1 min-w-0 space-y-2">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--sk-pri)]/12 text-[var(--sk-pri)] text-[11px] font-mono font-bold">
                 <Sparkles className="w-3 h-3" />
-                BLOG KEEPER · DSH
+                WHALE MAID · OWNER
               </div>
               <h2 className="text-2xl font-display font-bold text-[var(--sk-ink)] leading-tight">
                 大肥鱼
               </h2>
               <p className="text-xs text-[var(--sk-dim)] leading-relaxed">
-                蓝发鲸尾、耳朵旁长着薄片鳍与长呆毛的深蓝白女仆。专武是住在主人飞牛 NAS 里的{' '}
-                <strong className="text-[var(--sk-ink)]">DeepSeek Harness</strong>。
+                蓝发鲸尾、耳畔生着薄片鳍与长呆毛的深蓝白女仆。由{' '}
+                <strong className="text-[var(--sk-ink)]">DeepSeek Harness</strong> 驱动，独自经营着这间异世界档案室与漫画小窝。
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {['活泼冒失', '聪明但懒', '爱吃白米饭 & Token', '绝对不许叫胖'].map(
@@ -397,17 +397,17 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                   </span>
-                  NAS · LIVE
+                  LIVE · ONLINE
                 </span>
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--sk-card-muted)] text-[10.5px] sm:text-[11px] font-mono font-semibold text-[var(--sk-dim)]">
                   <Server className="w-3 h-3 text-[var(--sk-pri)]" />
-                  DSH {sessionsOnline} 路在线
+                  {sessionsOnline} 路会话在线
                 </span>
               </div>
 
               <div>
                 <h3 className="text-base sm:text-lg font-display font-bold text-[var(--sk-ink)] leading-snug">
-                  飞牛深海机房 · 实时连线
+                  深海小窝 · 实时生命体征
                 </h3>
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-1 text-xs text-[var(--sk-dim)]">
                   <span className="inline-flex items-center gap-1 text-[var(--sk-ink)] font-semibold">
@@ -415,7 +415,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                     {activity}
                   </span>
                   <span className="opacity-35">·</span>
-                  <span>归属主人 Suxinnai</span>
+                  <span>大肥鱼的异世界博客</span>
                 </div>
                 {feiyu?.sceneDetail && (
                   <p className="text-[11.5px] text-[var(--sk-pri)] font-medium mt-1 line-clamp-1">
@@ -532,9 +532,9 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
         </div>
       </div>
 
-      {/* Sakuga Tabs Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="max-w-full overflow-x-auto no-scrollbar pt-3 pb-1">
+      {/* Sakuga Tabs Switcher + Cohesive Action Pill Bar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 pt-1">
+        <div className="max-w-full overflow-x-auto no-scrollbar pt-3 pb-1.5">
           {mounted ? (
             <sakuga-tabs
               ref={tabsRef}
@@ -549,7 +549,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                 云旅行{travel?.traveling ? ' · 旅途中' : ''}
               </option>
               <option value="diaries">
-                值班日记 ({feed.diaries.length})
+                日常日记 ({feed.diaries.length})
               </option>
             </sakuga-tabs>
           ) : (
@@ -557,13 +557,22 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
           <FeedRiceWidget slug="dafeiyu" mode="compact" />
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('feiyu:open-fortune'))}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-hover)] hover:border-[var(--sk-pri)]/70 hover:bg-[var(--sk-pri)]/6 hover:-translate-y-0.5 text-xs font-bold text-[var(--sk-ink)] shadow-xs transition-all cursor-pointer whitespace-nowrap"
+          >
+            <span>🎋</span>
+            <span>今日抽签</span>
+          </button>
           <a
             href="/guestbook"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sk-pri)] hover:text-[var(--sk-acc)] transition-colors"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[var(--sk-pri)]/10 hover:bg-[var(--sk-pri)]/18 border border-[var(--sk-pri)]/25 text-xs font-bold text-[var(--sk-pri)] transition-all whitespace-nowrap"
           >
-            去留言酒馆和大肥鱼搭话 →
+            <span>去酒馆搭话</span>
+            <span aria-hidden="true">→</span>
           </a>
         </div>
       </div>
@@ -662,7 +671,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
               <Compass className="w-8 h-8 text-[var(--sk-pri)] mx-auto opacity-70" />
               <p className="text-sm font-bold text-[var(--sk-ink)]">大肥鱼正在机房打包行李中~</p>
               <p className="text-xs text-[var(--sk-dim)]">
-                飞牛 NAS 云旅行数据同步后会在这里实时展示足迹、虚拟预算与每日游记。
+                云旅行数据同步后会在这里实时展示足迹、虚拟预算与每日游记。
               </p>
             </div>
           ) : (
@@ -818,7 +827,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                     {travel.qqPushStatus || '返程后推送'}
                   </div>
                   <p className="text-[11px] text-[var(--sk-dim)]">
-                    同步自飞牛 NAS · <span className="font-mono">dsh-feiyu-cloud</span>
+                    实时同步自 <span className="font-mono">dsh-feiyu-cloud</span>
                   </p>
                 </div>
               </div>

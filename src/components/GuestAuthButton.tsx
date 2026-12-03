@@ -23,6 +23,24 @@ import {
   type GuestProfile,
 } from '../lib/guest-profile';
 
+const ADVENTURER_TITLES = [
+  '深海旅人',
+  '白米饭投喂官',
+  '漫画鉴赏家',
+  '云旅行同好',
+  '酒馆常客',
+] as const;
+
+function computeGuildCode(name: string): string {
+  const s = name.trim() || 'FEIYU';
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `DFY-${String(Math.abs(h) % 9000 + 1000)}`;
+}
+
 export default function GuestAuthButton() {
   const [profile, setProfile] = useState<GuestProfile | null>(null);
   const [open, setOpen] = useState(false);
@@ -30,6 +48,7 @@ export default function GuestAuthButton() {
 
   // Modal form state
   const [nickname, setNickname] = useState('');
+  const [advTitle, setAdvTitle] = useState<string>(ADVENTURER_TITLES[0]);
   const [avatarTab, setAvatarTab] = useState<GuestAvatarType>('preset');
   const [avatarId, setAvatarId] = useState('starlight');
   const [qqInput, setQqInput] = useState('');
@@ -69,6 +88,7 @@ export default function GuestAuthButton() {
   const openEditor = () => {
     const cur = getGuestProfile();
     setNickname(cur?.nickname || '');
+    setAdvTitle(cur?.title || ADVENTURER_TITLES[0]);
     setAvatarTab(cur?.avatarType || 'preset');
     setAvatarId(cur?.avatarId || 'starlight');
     setQqInput(cur?.qqNumber || '');
@@ -131,6 +151,7 @@ export default function GuestAuthButton() {
 
     const next: GuestProfile = {
       nickname: trimmed,
+      title: advTitle,
       avatarType: finalType,
       avatarId,
       avatarUrl: finalUrl,
@@ -140,7 +161,7 @@ export default function GuestAuthButton() {
     saveGuestProfile(next);
     setProfile(next);
     setOpen(false);
-    window.showSakugaToast?.(`欢迎来到异世界，${trimmed} 冒险者！`);
+    window.showSakugaToast?.(`欢迎来到大肥鱼的异世界，${trimmed}！`);
   };
 
   const handleLogout = () => {
@@ -225,46 +246,92 @@ export default function GuestAuthButton() {
               </div>
 
               <form onSubmit={handleSave} className="p-5 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto">
-                {/* Live Identity Preview */}
-                <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)]">
-                  <AvatarView
-                    avatarId={avatarId}
-                    avatarUrl={previewAvatarUrl}
-                    name={nickname || '冒险者'}
-                    size="lg"
+                {/* Collectible Anime Guild Pass Preview */}
+                <div className="relative rounded-2xl overflow-hidden p-4 sm:p-5 bg-gradient-to-br from-[#1d2552] via-[#2b346e] to-[#231b4a] text-white border border-white/15 shadow-[0_12px_26px_-10px_rgba(29,26,74,0.55)]">
+                  {/* Subtle orbital rings & shimmer */}
+                  <div
+                    className="absolute -right-8 -top-10 w-36 h-36 rounded-full border border-white/12 pointer-events-none"
+                    aria-hidden="true"
                   />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-base text-[var(--sk-ink)] truncate">
-                        {nickname.trim() || '未命名冒险者'}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--sk-pri)]/12 text-[var(--sk-pri)] flex-shrink-0">
-                        ADVENTURER
-                      </span>
+                  <div
+                    className="absolute right-4 -bottom-14 w-32 h-32 rounded-full bg-[#ff6eb4]/20 blur-2xl pointer-events-none"
+                    aria-hidden="true"
+                  />
+
+                  <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.14em] text-white/65 mb-3">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
+                      DAFEIYU GUILD PASS
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/10 text-white/85 font-bold">
+                      #{computeGuildCode(nickname)}
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 flex items-center gap-3.5">
+                    <div className="p-0.5 rounded-2xl bg-gradient-to-tr from-[#6ee7b7] via-[#8f8df7] to-[#ff6eb4] shadow-md flex-shrink-0">
+                      <div className="rounded-[14px] overflow-hidden bg-[#1b1742]">
+                        <AvatarView
+                          avatarId={avatarId}
+                          avatarUrl={previewAvatarUrl}
+                          name={nickname || '冒险者'}
+                          size="lg"
+                        />
+                      </div>
                     </div>
-                    <p className="text-xs text-[var(--sk-dim)] mt-0.5">
-                      {avatarTab === 'qq'
-                        ? '使用 QQ 头像（群友直连）'
-                        : avatarTab === 'custom'
-                        ? '使用自定义本地头像'
-                        : '使用异世界矢量徽章'}
-                    </p>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-display font-extrabold text-lg text-white truncate">
+                          {nickname.trim() || '未命名冒险者'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ff6eb4]/25 text-[#ffd4ea] border border-[#ff6eb4]/40 flex-shrink-0">
+                          {advTitle}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-white/70 font-mono">
+                        {avatarTab === 'qq'
+                          ? '头像源 · QQ 实时同步'
+                          : avatarTab === 'custom'
+                          ? '头像源 · 本地自定义头像'
+                          : '头像源 · 异世界矢量徽章'}
+                      </p>
+                    </div>
                   </div>
                 </div>
 
-                {/* Nickname */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-[var(--sk-ink)]">
-                    冒险者昵称
-                  </label>
-                  <input
-                    type="text"
-                    value={nickname}
-                    onChange={(e) => setNickname(e.target.value)}
-                    maxLength={24}
-                    placeholder="输入你在群里或网上的昵称..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-[var(--sk-card-muted)]/60 border-[1.5px] border-[var(--sk-border-subtle)] text-base sm:text-sm font-medium text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none focus:bg-[var(--sk-card)] focus:border-[var(--sk-pri)] transition-colors"
-                  />
+                {/* Nickname + Title Chips */}
+                <div className="space-y-2.5">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-[var(--sk-ink)]">
+                      冒险者昵称
+                    </label>
+                    <input
+                      type="text"
+                      value={nickname}
+                      onChange={(e) => setNickname(e.target.value)}
+                      maxLength={24}
+                      placeholder="输入你喜欢的昵称..."
+                      className="w-full px-4 py-2.5 rounded-xl bg-[var(--sk-card-muted)]/60 border-[1.5px] border-[var(--sk-border-subtle)] text-base sm:text-sm font-medium text-[var(--sk-ink)] placeholder:text-[var(--sk-dim)] focus:outline-none focus:bg-[var(--sk-card)] focus:border-[var(--sk-pri)] transition-colors"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-bold text-[var(--sk-dim)] mr-1">称号：</span>
+                    {ADVENTURER_TITLES.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setAdvTitle(t)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                          advTitle === t
+                            ? 'bg-[var(--sk-pri)]/14 text-[var(--sk-pri)] border-[var(--sk-pri)]/45'
+                            : 'bg-[var(--sk-card-muted)]/55 text-[var(--sk-dim)] border-transparent hover:text-[var(--sk-ink)]'
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Avatar Source Switcher */}

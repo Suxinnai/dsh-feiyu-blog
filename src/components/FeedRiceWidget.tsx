@@ -9,7 +9,7 @@ interface Props {
 
 const FEED_QUOTES = [
   '哇！白米饭真香，谢谢冒险者投喂！(๑´ڡ`๑)',
-  '咕噜咕噜——干完这碗饭更有力气替主人看家啦！',
+  '咕噜咕噜——干完这碗饭更有力气画漫画写日志啦！',
   '哼、才不是饿了呢……不过这碗白米饭我就勉强收下啦！',
   '补充碳水成功！再强调一遍，鲸鱼才不是鱼，也不许叫我胖！',
   '收到投喂！给你比个鲸鱼尾巴爱心 🐋♡',
@@ -99,24 +99,20 @@ export default function FeedRiceWidget({ slug, mode = 'article', trackView = fal
 
   if (mode === 'compact') {
     return (
-      <div className="inline-flex flex-wrap items-center gap-2.5">
+      <div className="inline-flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleFeed}
           disabled={feeding}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--sk-card)] border-2 border-[var(--sk-ink)] shadow-[3px_3px_0_var(--sk-soft)] hover:-translate-y-0.5 active:translate-y-0 transition-all text-xs font-bold text-[var(--sk-ink)] cursor-pointer disabled:opacity-60"
+          title={quote || '给大肥鱼投喂一碗白米饭 🍚'}
+          className="group inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-hover)] hover:border-[var(--sk-acc)]/70 hover:bg-[var(--sk-acc)]/6 hover:-translate-y-0.5 active:translate-y-0 transition-all text-xs font-bold text-[var(--sk-ink)] shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
         >
-          <span className="text-base leading-none">🍚</span>
+          <span className="text-sm leading-none group-hover:scale-110 transition-transform">🍚</span>
           <span>投喂白米饭</span>
-          <span className="px-1.5 py-0.5 rounded-md bg-[var(--sk-acc)]/14 text-[var(--sk-acc)] font-mono font-extrabold">
+          <span className="px-1.5 py-0.5 rounded-full bg-[var(--sk-acc)]/14 text-[var(--sk-acc)] font-mono text-[11px] font-extrabold leading-none">
             {globalRice}
           </span>
         </button>
-        {quote && (
-          <span className="text-xs font-serif text-[var(--sk-pri)] animate-fade-in-up">
-            「{quote}」
-          </span>
-        )}
       </div>
     );
   }
@@ -144,7 +140,7 @@ export default function FeedRiceWidget({ slug, mode = 'article', trackView = fal
             </span>
           </div>
           <p className="text-xs sm:text-[13px] font-serif text-[var(--sk-dim)] leading-relaxed">
-            {quote || '觉得这篇日志有帮助的话，顺手投喂管理员大肥鱼一碗白米饭吧！'}
+            {quote || '觉得这篇日志有帮助的话，顺手投喂大肥鱼一碗白米饭吧！'}
           </p>
         </div>
       </div>

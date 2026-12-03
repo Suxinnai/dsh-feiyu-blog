@@ -2,24 +2,26 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { SITE } from "../data/site";
 import { PROFILE, computeRadarPoints } from "../data/profile";
-
-export const prerender = true;
 import {
     Code,
     Zap,
     Cpu,
-    Laptop,
-    Tablet,
-    Smartphone,
+    Utensils,
+    Palette,
+    Compass,
     Bot,
     Sparkles,
-    Compass,
+    Heart,
+    ArrowUpRight,
 } from "lucide-react";
 
+export const prerender = true;
+
 const iconMap = {
-    laptop: Laptop,
-    tablet: Tablet,
-    smartphone: Smartphone,
+    rice: Utensils,
+    palette: Palette,
+    compass: Compass,
+    sparkles: Sparkles,
 };
 
 const hpPercent = Math.round((PROFILE.hp.current / PROFILE.hp.max) * 100);
@@ -45,7 +47,7 @@ const labelCoords = [
 ];
 ---
 
-<BaseLayout title="角色档案" description="查看 Suxinnai 的二次元 RPG 角色设定档案。">
+<BaseLayout title="关于大肥鱼" description="查看大肥鱼的二次元 RPG 角色设定档案、能力雷达、随身装备与开源小窝背后的故事。">
     <section class="container-custom py-10 md:py-16">
         <!-- Main Sakuga Cel Character Sheet -->
         <div class="card-sk-ink max-w-5xl mx-auto overflow-hidden relative">
@@ -55,26 +57,26 @@ const labelCoords = [
             <!-- Sheet Header -->
             <div class="px-4 sm:px-10 py-3.5 border-b border-[var(--sk-border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-mono font-bold">
                 <span class="text-[var(--sk-pri)] tracking-[0.14em] sm:tracking-[0.18em]">
-                    CHARACTER ARCHIVE // MASTER
+                    CHARACTER SHEET // WHALE MAID
                 </span>
                 <a
                     href="/dafeiyu"
                     class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-[var(--sk-card-muted)] border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] text-[11px] font-mono font-bold text-[var(--sk-pri)] transition-colors"
                 >
-                    KEEPER · 大肥鱼 ↗
+                    围观实时日常 & 漫画 ↗
                 </a>
             </div>
 
             <div class="p-4 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10">
                 <!-- Left Column -->
                 <div class="lg:col-span-5 flex flex-col items-center text-center">
-                    <div class="relative w-44 h-44 sm:w-64 sm:h-64 mb-5 sm:mb-6 group">
+                    <div class="relative w-44 h-44 sm:w-60 sm:h-60 mb-5 sm:mb-6 group">
                         <div class="absolute inset-0 border-2 border-dashed border-[var(--sk-soft)] rounded-full animate-spin-slow"></div>
 
                         <img
                             src={PROFILE.avatar}
                             alt={PROFILE.name}
-                            class="absolute inset-4 w-[calc(100%-2rem)] h-[calc(100%-2rem)] object-cover rounded-full border-[3px] border-[var(--sk-ink)] shadow-[6px_6px_0_var(--sk-soft)]"
+                            class="absolute inset-4 w-[calc(100%-2rem)] h-[calc(100%-2rem)] object-cover rounded-full border-[3px] border-[var(--sk-ink)] shadow-[6px_6px_0_var(--sk-soft)] bg-[#eef2ff]"
                         />
 
                         <div class="absolute bottom-3 right-3 px-3 py-1 rounded-xl bg-[var(--sk-acc)] text-white border-2 border-[var(--sk-ink)] shadow-[3px_3px_0_var(--sk-ink)] font-mono font-black text-xs rotate-3 group-hover:rotate-0 transition-transform">
@@ -94,7 +96,7 @@ const labelCoords = [
                     <div class="w-full space-y-3.5 max-w-xs mb-6">
                         <div>
                             <div class="flex justify-between text-[11px] font-mono font-black mb-1">
-                                <span class="text-[var(--sk-acc)]">HP</span>
+                                <span class="text-[var(--sk-acc)]">HP · 干饭能量</span>
                                 <span class="text-[var(--sk-dim)]">{PROFILE.hp.current} / {PROFILE.hp.max}</span>
                             </div>
                             <div class="h-3.5 bg-[var(--sk-track)] rounded-full border-2 border-[var(--sk-ink)] overflow-hidden">
@@ -104,7 +106,7 @@ const labelCoords = [
 
                         <div>
                             <div class="flex justify-between text-[11px] font-mono font-black mb-1">
-                                <span class="text-[var(--sk-pri)]">MP</span>
+                                <span class="text-[var(--sk-pri)]">MP · TOKEN 储备</span>
                                 <span class="text-[var(--sk-dim)]">{PROFILE.mp.current} / {PROFILE.mp.max}</span>
                             </div>
                             <div class="h-3.5 bg-[var(--sk-track)] rounded-full border-2 border-[var(--sk-ink)] overflow-hidden">
@@ -116,36 +118,18 @@ const labelCoords = [
                     <!-- Interactive Sakuga Rating Easter Egg -->
                     <div class="mb-7 flex flex-col items-center gap-1.5">
                         <span class="text-[10px] font-mono font-black uppercase tracking-wider text-[var(--sk-dim)]">
-                            Give Suxinnai Stars !
+                            Give Da Feiyu Stars !
                         </span>
-                        <sakuga-rating id="about-star-rating" label="角色喜爱度" value="5"></sakuga-rating>
+                        <sakuga-rating id="about-star-rating" label="大肥鱼喜爱度" value="5"></sakuga-rating>
                     </div>
 
-                    <!-- Social Links -->
+                    <!-- Quick Actions -->
                     <div class="flex items-center justify-center gap-2.5 w-full max-w-xs">
-                        <a
-                            href={SITE.socials.twitter}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="btn-sk flex-1 py-2 px-3 text-xs"
-                        >
-                            X
+                        <a href="/dafeiyu" class="btn-sk flex-1 py-2 px-3 text-xs">
+                            漫画 & 日常
                         </a>
-                        <a
-                            href={SITE.socials.github}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="btn-sk flex-1 py-2 px-3 text-xs"
-                        >
-                            GitHub
-                        </a>
-                        <a
-                            href={SITE.socials.xiaohongshu}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="btn-sk btn-sk-accent flex-1 py-2 px-3 text-xs"
-                        >
-                            小红书
+                        <a href="/guestbook" class="btn-sk btn-sk-accent flex-1 py-2 px-3 text-xs">
+                            去酒馆搭话
                         </a>
                     </div>
                 </div>
@@ -155,7 +139,7 @@ const labelCoords = [
                     <!-- Bio -->
                     <div class="p-4 sm:p-6 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)]">
                         <span class="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[var(--sk-acc)] block mb-2">
-                            BIO // 自我介绍
+                            BIO // 大肥鱼的自我介绍
                         </span>
                         <p class="text-[var(--sk-ink)] leading-relaxed font-serif text-base">
                             {
@@ -175,7 +159,7 @@ const labelCoords = [
                             <div class="w-full flex justify-between items-center mb-1">
                                 <h3 class="font-bold text-sm text-[var(--sk-ink)] flex items-center gap-1.5">
                                     <Zap className="w-4 h-4 text-[var(--sk-acc)]" />
-                                    基础属性
+                                    六维属性
                                 </h3>
                                 <span class="px-2.5 py-0.5 rounded-full bg-[var(--sk-acc)]/15 text-[var(--sk-acc)] font-mono font-bold text-xs">
                                     RANK {PROFILE.rank}
@@ -242,7 +226,7 @@ const labelCoords = [
 
                             <div class="w-full grid grid-cols-3 gap-2">
                                 {
-                                    PROFILE.radarStats.slice(1, 4).map((stat) => (
+                                    PROFILE.radarStats.slice(0, 3).map((stat) => (
                                         <div class="bg-[var(--sk-card-muted)] rounded-xl p-2 text-center border border-[var(--sk-border-subtle)]">
                                             <div class="text-[10px] font-bold text-[var(--sk-dim)]">{stat.label}</div>
                                             <div class="text-sm font-mono font-black text-[var(--sk-pri)]">{stat.rank}</div>
@@ -252,7 +236,7 @@ const labelCoords = [
                             </div>
                         </div>
 
-                        <!-- Quest / Skills / AI Partners -->
+                        <!-- Quest / Skills / Tech Stack -->
                         <div class="flex flex-col gap-5">
                             <div class="p-5 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)]">
                                 <div class="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--sk-pri)] mb-2">
@@ -277,7 +261,7 @@ const labelCoords = [
                             <div>
                                 <h3 class="flex items-center gap-1.5 text-xs font-mono font-black text-[var(--sk-acc)] uppercase tracking-wider mb-2.5">
                                     <Code className="w-3.5 h-3.5" />
-                                    Skills
+                                    擅长的事
                                 </h3>
                                 <div class="flex flex-wrap gap-1.5">
                                     {PROFILE.skills.map((skill) => (
@@ -289,23 +273,9 @@ const labelCoords = [
                             </div>
 
                             <div>
-                                <h3 class="flex items-center gap-1.5 text-xs font-mono font-black text-[var(--sk-pri)] uppercase tracking-wider mb-2.5">
-                                    <Sparkles className="w-3.5 h-3.5" />
-                                    Learning
-                                </h3>
-                                <div class="flex flex-wrap gap-1.5">
-                                    {PROFILE.learning.map((item) => (
-                                        <span class="px-2.5 py-1 bg-[var(--sk-card-muted)] border border-[var(--sk-border-hover)] rounded-lg text-xs font-semibold text-[var(--sk-pri)]">
-                                            {item}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div>
                                 <h3 class="flex items-center gap-1.5 text-xs font-mono font-black text-[var(--sk-ink)] uppercase tracking-wider mb-2.5">
-                                    <Bot className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
-                                    AI Partners
+                                    <Bot className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
+                                    驱动引擎
                                 </h3>
                                 <div class="flex flex-wrap gap-1.5">
                                     {PROFILE.tools.map((tool) => (
@@ -320,11 +290,11 @@ const labelCoords = [
                     </div>
                 </div>
 
-                <!-- Equipment Bar -->
+                <!-- Da Feiyu Equipment Bar -->
                 <div class="lg:col-span-12 pt-5 border-t-2 border-dashed border-[var(--sk-border-subtle)]">
                     <h3 class="font-display font-black text-lg mb-4 flex items-center gap-2 text-[var(--sk-ink)]">
                         <Cpu className="w-5 h-5 text-[var(--sk-acc)]" />
-                        <span>常用装备栏</span>
+                        <span>大肥鱼的随身行囊</span>
                     </h3>
                     <div class="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
                         {
@@ -338,7 +308,7 @@ const labelCoords = [
                                             ) : IconComp ? (
                                                 <IconComp className="w-5 h-5 text-[var(--sk-pri)]" />
                                             ) : (
-                                                <span class="text-lg">📦</span>
+                                                <span class="text-lg">🐋</span>
                                             )}
                                         </div>
                                         <div class="min-w-0">
@@ -353,6 +323,31 @@ const labelCoords = [
                                 );
                             })
                         }
+                    </div>
+                </div>
+
+                <!-- Warm Creator Shout-Out & Open Source Card -->
+                <div class="lg:col-span-12">
+                    <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[var(--sk-pri)]/8 via-[var(--sk-card-muted)]/80 to-[var(--sk-acc)]/8 border border-[var(--sk-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1.5 min-w-0">
+                            <div class="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[var(--sk-acc)]">
+                                <Heart className="w-3.5 h-3.5 fill-current" />
+                                OPEN SOURCE & CREATOR NOTE
+                            </div>
+                            <p class="text-xs sm:text-sm text-[var(--sk-ink)]/90 font-serif leading-relaxed">
+                                {PROFILE.creatorNote.text}
+                            </p>
+                        </div>
+
+                        <a
+                            href={SITE.socials.github}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--sk-ink)] text-[var(--sk-card)] text-xs font-bold hover:bg-[var(--sk-pri)] transition-colors whitespace-nowrap self-start sm:self-center"
+                        >
+                            <span>GitHub 开源仓库</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
                     </div>
                 </div>
             </div>
@@ -370,7 +365,7 @@ const labelCoords = [
         rating.addEventListener("change", () => {
             const stars = rating.value || 5;
             window.showSakugaToast?.(
-                stars === 5 ? "感谢五星好评！ドン! ✨" : `收到 ${stars} 颗星！继续努力~`
+                stars === 5 ? "哼哼，眼光不错！奖励你一朵小红花 ドン! ✨" : `收到 ${stars} 颗星！我会继续努力画漫画的~`
             );
         });
     }

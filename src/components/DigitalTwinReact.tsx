@@ -97,11 +97,11 @@ const SCENE_STYLE: Record<
 };
 
 const INITIAL_STATUS: DeviceStatus = {
-  network: 'fnOS NAS',
-  location: '飞牛 NAS · 深海机房',
+  network: 'DeepSea Net',
+  location: '深海小窝 · 云端档案室',
   device: 'DeepSeek Harness',
-  app: 'DSH · 正在连接...',
-  mood: '大肥鱼正在深海机房扒拉白米饭，马上就来招待冒险者啦~',
+  app: '正在连接大肥鱼...',
+  mood: '大肥鱼正在深海小窝扒拉白米饭，马上就来招待冒险者啦~',
   category: 'chat',
   isCharging: true,
   isOffline: false,
@@ -124,8 +124,8 @@ const FEIYU_QUOTES: Array<{ text: string; sfx: string }> = [
   { text: '我不是大肥鱼……只是爱吃白米饭和 Token 而已啦！', sfx: '唔!' },
   { text: '哼哼~ ♪ 摸鱼哼歌被冒险者抓包了！(≧▽≦)', sfx: '♪' },
   { text: '别戳我的呆毛和鳍啦，再戳记你进小本本！', sfx: '!?' },
-  { text: '欢迎来主人 Suxinnai 的异世界，给你沏杯热茶~', sfx: '✦' },
-  { text: '今天也很认真在 NAS 里替主人看家哦…才没偷懒！', sfx: '★' },
+  { text: '欢迎来我的异世界小窝，给你沏杯热茶~', sfx: '✦' },
+  { text: '今天也很认真在写日记画漫画哦…才没偷懒！', sfx: '★' },
 ];
 
 /** 显式按 UTC+8 计算北京时间，避免部分浏览器环境缺少 ICU 时区退化为 UTC */
@@ -148,7 +148,7 @@ function getActiveEmotions(dims?: FeiyuEmotionDims) {
 }
 
 function formatComicThought(raw?: string): string {
-  if (!raw) return '正在 NAS 深海机房替主人值班中~ 戳我聊聊！';
+  if (!raw) return '正在深海小窝摸鱼中~ 戳我聊聊！';
   const clean = raw.replace(/\s+/g, ' ').trim();
   if (clean.length <= 34) return clean;
   // 优先在标点处优雅截断，保持漫画气泡轻盈紧凑
@@ -173,6 +173,7 @@ export default function DigitalTwinReact() {
   const [islandHovered, setIslandHovered] = useState(false);
   const islandOpen = islandPinned || islandHovered;
   const [tapQuote, setTapQuote] = useState<{ text: string; sfx: string; id: number } | null>(null);
+  const [pokeStreak, setPokeStreak] = useState(0);
   const [showFullThought, setShowFullThought] = useState(false);
 
   useEffect(() => {
@@ -217,6 +218,16 @@ export default function DigitalTwinReact() {
       fx.kira?.(c.x + 48, c.y - 52, { r: 12 });
       fx.sfx?.('pon', c.x + 42, c.y - 80, { size: 92, rot: 0.08, ...(fx.hollow?.() || {}) });
     }
+    const nextStreak = pokeStreak + 1;
+    setPokeStreak(nextStreak);
+    if (nextStreak >= 5) {
+      setPokeStreak(0);
+      window.dispatchEvent(
+        new CustomEvent('feiyu:anti-fat', {
+          detail: { reason: '💢 别戳啦！！连戳 5 次呆毛会炸毛的！再戳罚你请我吃三碗白米饭！🍚' },
+        })
+      );
+    }
     const next = FEIYU_QUOTES[Math.floor(Math.random() * FEIYU_QUOTES.length)];
     const id = Date.now();
     setShowFullThought(false);
@@ -229,7 +240,7 @@ export default function DigitalTwinReact() {
   const isFeiyuLive = Boolean(data.feiyu);
   const moodScore = data.feiyu?.moodScore ?? 71.3;
   const sessionsOnline = data.feiyu?.sessionsOnline || 5;
-  const activityLabel = data.feiyu?.activity || (data.isOffline ? '替主人看家中' : data.app || '在线中');
+  const activityLabel = data.feiyu?.activity || (data.isOffline ? '深海小窝小憩中' : data.app || '在线中');
   const sceneKey: FeiyuScene = data.feiyu?.scene || 'slacking';
   const sceneMeta = SCENE_STYLE[sceneKey] || SCENE_STYLE.slacking;
   const SceneIcon = sceneMeta.Icon;
@@ -345,7 +356,7 @@ export default function DigitalTwinReact() {
                 <div className="flex items-center justify-between text-[10px] font-mono text-white/75">
                   <span className="inline-flex items-center gap-1">
                     <Server className="w-3 h-3 text-[#b8b3ff]" />
-                    fnOS NAS · DSH {sessionsOnline} 路在线
+                    深海小窝 · {sessionsOnline} 路在线
                   </span>
                   <span className={`font-bold ${sceneMeta.badge}`}>{sceneMeta.label}</span>
                 </div>
@@ -395,12 +406,13 @@ export default function DigitalTwinReact() {
           <button
             type="button"
             onClick={handleMascotPoke}
-            title="戳一下博客管理员大肥鱼打招呼！"
+            title="戳一下大肥鱼打招呼（连戳 5 次有彩蛋！）"
             className="relative h-full -translate-x-8 flex items-center justify-center cursor-pointer focus:outline-none group/mascot"
           >
             <img
               src="/dafeiyu.png"
-              alt="博客管理员 · 大肥鱼"
+              alt="大肥鱼立绘"
+              fetchPriority="high"
               className="h-full w-auto max-w-full object-contain drop-shadow-[0_14px_24px_rgba(29,26,74,0.2)] transition-transform duration-300 group-hover/mascot:scale-[1.03] active:scale-95"
             />
           </button>
@@ -506,7 +518,7 @@ export default function DigitalTwinReact() {
             </div>
             <div className="flex flex-col leading-none">
               <span className="text-[9.5px] sm:text-[10px] font-bold text-[var(--sk-dim)] mb-0.5 sm:mb-1">
-                管理员 · 大肥鱼
+                馆长 · 大肥鱼
               </span>
               <span className="text-[13px] sm:text-sm font-mono font-extrabold text-[var(--sk-ink)] tracking-tight">
                 {clock} <span className="text-[9px] font-semibold text-[var(--sk-dim)]">CST</span>

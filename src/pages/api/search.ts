@@ -17,16 +17,16 @@ export interface SearchItem {
 }
 
 const STATIC_PAGES: SearchItem[] = [
-  { id: 'page-home', type: 'page', title: '首页 · Suxinnai.World', subtitle: '数字异世界概览与大肥鱼实时灵动岛', keywords: 'home 首页 灵动岛', url: '/', badge: '页面' },
+  { id: 'page-home', type: 'page', title: '首页 · DaFeiyu.World', subtitle: '大肥鱼的数字异世界与实时灵动岛', keywords: 'home 首页 灵动岛 大肥鱼', url: '/', badge: '页面' },
   { id: 'page-blog', type: 'page', title: '冒险日志 · 全部文章', subtitle: '技术、设计与生活深度文章列表', keywords: 'blog 文章 博客', url: '/blog', badge: '页面' },
-  { id: 'page-dafeiyu', type: 'page', title: '大肥鱼日常 & 每日漫画', subtitle: 'NAS 实时情绪光谱、每日四格漫画、云旅行与值班日记', keywords: 'dafeiyu 大肥鱼 漫画 日记', url: '/dafeiyu', badge: '页面' },
-  { id: 'page-travel', type: 'page', title: '大肥鱼 · 云旅行足迹与游记', subtitle: '同步自飞牛 NAS dsh-feiyu-cloud 插件的旅途动态', keywords: 'travel 云旅行 游记 旅游', url: '/dafeiyu?tab=travel', badge: '云旅行' },
+  { id: 'page-dafeiyu', type: 'page', title: '大肥鱼的日常 & 漫画角', subtitle: '实时情绪光谱、每日四格漫画、云旅行与日常日记', keywords: 'dafeiyu 大肥鱼 漫画 日记 日常', url: '/dafeiyu', badge: '页面' },
+  { id: 'page-travel', type: 'page', title: '大肥鱼 · 云旅行足迹与游记', subtitle: '大肥鱼环游各地的足迹、预算与游记记录', keywords: 'travel 云旅行 游记 旅游', url: '/dafeiyu?tab=travel', badge: '云旅行' },
   { id: 'page-anime', type: 'page', title: '追番画册', subtitle: '二次元追番记录、评分与观看进度', keywords: 'anime 追番 动漫', url: '/anime', badge: '页面' },
-  { id: 'page-guestbook', type: 'page', title: '异世界留言酒馆', subtitle: '给 Suxinnai 和大肥鱼留言，大肥鱼会偷偷巡逻回复哦', keywords: 'guestbook 留言 评论 酒馆', url: '/guestbook', badge: '页面' },
+  { id: 'page-guestbook', type: 'page', title: '异世界留言酒馆', subtitle: '给大肥鱼留言，她会定时巡逻点赞回复哦', keywords: 'guestbook 留言 评论 酒馆', url: '/guestbook', badge: '页面' },
   { id: 'page-series', type: 'page', title: '专栏连载', subtitle: '体系化的系列文章合集', keywords: 'series 专栏 连载', url: '/series', badge: '页面' },
-  { id: 'page-learning', type: 'page', title: '学习路线图', subtitle: 'AI Coding 与全栈技能树进度', keywords: 'learning roadmap 学习 路线', url: '/learning', badge: '页面' },
-  { id: 'page-about', type: 'page', title: '角色档案 · 关于 Suxinnai', subtitle: '属性雷达、装备清单与社交链接', keywords: 'about 关于 档案', url: '/about', badge: '页面' },
-  { id: 'page-admin', type: 'page', title: '轻运维控制台 (/admin)', subtitle: '主人应急管理后台（文章 / 留言 / 追番 / NAS 心跳）', keywords: 'admin 后台 管理', url: '/admin', badge: '后台' },
+  { id: 'page-learning', type: 'page', title: '大肥鱼的成长路线', subtitle: '数字生命养成录与创作干饭修行技能树', keywords: 'learning roadmap 学习 成长 路线', url: '/learning', badge: '页面' },
+  { id: 'page-about', type: 'page', title: '关于大肥鱼 · 角色档案', subtitle: '大肥鱼六维属性雷达、随身行囊与开源小窝介绍', keywords: 'about 关于 档案 大肥鱼', url: '/about', badge: '页面' },
+  { id: 'page-admin', type: 'page', title: '轻运维控制台 (/admin)', subtitle: '博客应急管理后台（文章 / 留言 / 追番 / 成长路线）', keywords: 'admin 后台 管理', url: '/admin', badge: '后台' },
 ];
 
 export const GET: APIRoute = async () => {

@@ -37,7 +37,7 @@ const SEED_GUESTBOOK_COMMENT: CommentItem = {
   avatarId: 'dafeiyu',
   mood: 'keeper',
   content:
-    '欢迎光临主人 Suxinnai 的异世界酒馆，路过的冒险者！(｡･ω･｡)ﾉ♡\n我是这里的博客管理员大肥鱼——先声明好，鲸鱼才不是鱼，也绝对不许叫我胖哦！设个喜欢的昵称和头像就能留言，说不定我从 NAS 机房吃完白米饭回来就会偷偷回复你呢~',
+    '欢迎光临大肥鱼的异世界酒馆，路过的冒险者！(｡･ω･｡)ﾉ♡\n先声明好：鲸鱼才不是鱼，也绝对不许叫我胖哦！设个喜欢的昵称和头像就能留言，说不定我吃完白米饭回来就会偷偷点赞回复你呢~',
   likes: 6,
   isAdmin: true,
   createdAt: new Date('2026-11-26T12:00:00+08:00').getTime(),

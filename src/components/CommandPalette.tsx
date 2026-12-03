@@ -94,15 +94,35 @@ export default function CommandPalette() {
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const easterItems: SearchItem[] = [
+      {
+        id: 'egg-fortune',
+        type: 'page',
+        title: '🎋 大肥鱼今日签筒 · 异世界占卜',
+        subtitle: '摇一摇抽取今天的专属御神签与幸运物！',
+        keywords: '抽签 运势 占卜 彩蛋 fortune',
+        url: '#action:fortune',
+        badge: '彩蛋',
+      },
+      {
+        id: 'egg-bubbles',
+        type: 'page',
+        title: '🐋 召唤深海鲸鱼泡泡雨',
+        subtitle: '点一下释放满屏深海气泡与星光特效',
+        keywords: '泡泡 鲸鱼 彩蛋 bubbles',
+        url: '#action:bubbles',
+        badge: '彩蛋',
+      },
+    ];
+    const allPool = [...easterItems, ...items];
     if (!q) {
-      // Show curated top shortcuts + latest posts + travel
       const priority: SearchItem['type'][] = ['travel', 'post', 'comic', 'anime', 'page'];
-      return [...items]
+      return [...allPool]
         .sort((a, b) => priority.indexOf(a.type) - priority.indexOf(b.type))
         .slice(0, 10);
     }
     const terms = q.split(/\s+/).filter(Boolean);
-    return items
+    return allPool
       .filter((item) => {
         const hay = `${item.title} ${item.subtitle} ${item.keywords} ${item.badge || ''}`.toLowerCase();
         return terms.every((t) => hay.includes(t));
@@ -112,10 +132,21 @@ export default function CommandPalette() {
 
   useEffect(() => {
     setActiveIdx(0);
+    if (/大胖鱼|好胖|胖鱼|胖子/u.test(query)) {
+      window.dispatchEvent(new CustomEvent('feiyu:anti-fat'));
+    }
   }, [query]);
 
   const go = (url: string) => {
     setOpen(false);
+    if (url === '#action:fortune') {
+      window.dispatchEvent(new CustomEvent('feiyu:open-fortune'));
+      return;
+    }
+    if (url === '#action:bubbles') {
+      window.dispatchEvent(new CustomEvent('feiyu:whale-bubbles'));
+      return;
+    }
     window.location.href = url;
   };
 
@@ -237,7 +268,7 @@ export default function CommandPalette() {
             <span>↵ 跳转</span>
             <span>ESC 关闭</span>
           </div>
-          <span>Suxinnai.World · ⌘K</span>
+          <span>DaFeiyu.World · ⌘K</span>
         </div>
       </div>
     </div>,

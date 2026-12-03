@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { animeList as staticAnimeList, type AnimeEntry, type AnimeStatus } from '../data/anime';
+import { fetchWithTimeout, invalidateTtlCache, withTtlCache } from './ttl-cache';
 
 export interface DynamicAnimeOverride extends Partial<AnimeEntry> {
   id: string;
@@ -85,8 +86,8 @@ const localStore: AnimeStore = {
 function createRedisAnimeStore(baseUrl: string, token: string): AnimeStore {
   const endpoint = baseUrl.replace(/\/$/, '');
 
-  async function readAll(): Promise<DynamicAnimeOverride[]> {
-    const res = await fetch(`${endpoint}/get/${encodeURIComponent(ANIME_KEY)}`, {
+  async function fetchFresh(): Promise<DynamicAnimeOverride[]> {
+    const res = await fetchWithTimeout(`${endpoint}/get/${encodeURIComponent(ANIME_KEY)}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) throw new Error(`Redis GET anime failed: ${res.status}`);
@@ -99,16 +100,21 @@ function createRedisAnimeStore(baseUrl: string, token: string): AnimeStore {
     return Array.isArray(parsed) ? parsed : [];
   }
 
+  async function readAll(): Promise<DynamicAnimeOverride[]> {
+    return withTtlCache('redis:dynamic_anime', 30_000, fetchFresh);
+  }
+
   async function writeAll(list: DynamicAnimeOverride[]): Promise<void> {
-    const res = await fetch(`${endpoint}/set/${encodeURIComponent(ANIME_KEY)}`, {
+    const res = await fetchWithTimeout(`${endpoint}/set/${encodeURIComponent(ANIME_KEY)}`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'text/plain',
       },
       body: JSON.stringify(list),
-    });
+    }, 6000);
     if (!res.ok) throw new Error(`Redis SET anime failed: ${res.status}`);
+    invalidateTtlCache('redis:dynamic_anime');
   }
 
   return {
@@ -194,7 +200,7 @@ export async function getMergedAnimeList(): Promise<AnimeEntry[]> {
       status: normalizeAnimeStatus(ov.status),
       rating: Math.max(0, Math.min(10, Number(ov.rating) || 8.5)),
       cover: String(ov.cover || '/images/cover-2.jpg'),
-      description: String(ov.description || '主人 Suxinnai 的追番记录~').slice(0, 300),
+      description: String(ov.description || '大肥鱼的追番画册记录~').slice(0, 300),
       year: Number(ov.year) || new Date().getFullYear(),
       genre: Array.isArray(ov.genre) && ov.genre.length > 0 ? ov.genre.slice(0, 4) : ['日常'],
       studio: String(ov.studio || 'Anime Studio').slice(0, 40),

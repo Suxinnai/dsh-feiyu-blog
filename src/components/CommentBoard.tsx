@@ -341,6 +341,13 @@ export default function CommentBoard({
 
       setComments((prev) => [data.comment!, ...prev]);
       recordVisitorCommentId(data.comment.id);
+      if (/大胖鱼|好胖|胖鱼|太胖/u.test(content)) {
+        window.dispatchEvent(
+          new CustomEvent('feiyu:anti-fat', {
+            detail: { reason: '💢 留言已收到…但是不许在酒馆里说我胖！！鲸鱼是流线型的！！🐋' },
+          })
+        );
+      }
       setContent('');
       setReplyTo(null);
       setShowEmojiBar(false);
@@ -716,7 +723,7 @@ export default function CommentBoard({
                       {item.isAdmin && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[var(--sk-pri)]/12 text-[var(--sk-pri)]">
                           <ShieldCheck className="w-3 h-3" />
-                          {isKeeper ? '管理员' : '主人'}
+                          {isKeeper ? '馆长' : '伙伴'}
                         </span>
                       )}
 
@@ -799,7 +806,7 @@ export default function CommentBoard({
                                 {rep.isAdmin && (
                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[var(--sk-pri)]/12 text-[var(--sk-pri)]">
                                     <ShieldCheck className="w-2.5 h-2.5" />
-                                    {repKeeper ? '管理员' : '主人'}
+                                    {repKeeper ? '馆长' : '伙伴'}
                                   </span>
                                 )}
                                 <time

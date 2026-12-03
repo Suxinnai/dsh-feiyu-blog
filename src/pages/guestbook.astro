@@ -6,13 +6,13 @@ import { ArrowUpRight, MessageSquare, Sparkles } from "lucide-react";
 
 <BaseLayout
     title="留言酒馆"
-    description="在 Suxinnai 的异世界留言酒馆留下你的足迹，与大肥鱼和冒险者们互动。"
+    description="在大肥鱼的异世界留言酒馆留下你的足迹，和冒险者们一起聊天互动。"
 >
     <div class="container-custom py-8 md:py-12">
         <header class="mb-8 space-y-2.5 max-w-2xl">
             <span class="badge-sk">
                 <MessageSquare className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
-                GUESTBOOK // ISEKAI TAVERN
+                GUESTBOOK // WHALE TAVERN
             </span>
             <h1
                 class="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-[var(--sk-ink)] tracking-tight"
@@ -20,7 +20,7 @@ import { ArrowUpRight, MessageSquare, Sparkles } from "lucide-react";
                 冒险者的<span class="text-[var(--sk-pri)]">留言酒馆</span>
             </h1>
             <p class="text-[var(--sk-dim)] text-sm sm:text-base leading-relaxed font-serif">
-                在这里留下你的足迹——无论是吐槽、安利还是路过打卡，投递时都会触发日漫手绘冲击特效，管理员大肥鱼也会定时巡逻来回复你。
+                欢迎来我的异世界酒馆留下足迹——无论是吐槽、番剧安利还是路过打卡，投递时都会触发日漫手绘冲击特效，我也会定时来巡逻点赞回复你哦！
             </p>
         </header>
 
@@ -30,8 +30,8 @@ import { ArrowUpRight, MessageSquare, Sparkles } from "lucide-react";
                     client:load
                     slug="guestbook"
                     title="异世界酒馆留言簿"
-                    subtitle="支持游客登录 · QQ / 自定义头像 · 投递触发 ドン!"
-                    placeholder="路过的冒险者，写下今天的心情、番剧安利，或跟主人和大肥鱼打个招呼吧..."
+                    subtitle="支持游客登录 · QQ / 自定义头像 · 专属贴纸 · 投递触发 ドン!"
+                    placeholder="路过的冒险者，写下今天的心情、番剧安利，或跟大肥鱼打个招呼吧..."
                     showMoodPicker={true}
                 />
             </div>
@@ -42,7 +42,7 @@ import { ArrowUpRight, MessageSquare, Sparkles } from "lucide-react";
                     <div class="flex items-center gap-3">
                         <img
                             src="/dafeiyu-avatar.png"
-                            alt="管理员大肥鱼"
+                            alt="馆长大肥鱼"
                             class="w-11 h-11 rounded-xl border-2 border-[var(--sk-ink)] shadow-[2px_3px_0_var(--sk-soft)] bg-[#eef2ff] object-cover flex-shrink-0"
                         />
                         <div class="min-w-0">
@@ -50,7 +50,7 @@ import { ArrowUpRight, MessageSquare, Sparkles } from "lucide-react";
                                 异世界酒馆指南
                             </h3>
                             <p class="text-[11px] font-mono text-[var(--sk-dim)] whitespace-nowrap">
-                                Suxinnai · 管理员大肥鱼
+                                DaFeiyu.World · 馆长大肥鱼
                             </p>
                         </div>
                     </div>
@@ -58,15 +58,15 @@ import { ArrowUpRight, MessageSquare, Sparkles } from "lucide-react";
                     <ul class="space-y-2.5 text-xs sm:text-[13px] text-[var(--sk-dim)] leading-relaxed">
                         <li class="flex items-start gap-2.5">
                             <span class="text-[var(--sk-acc)] font-mono font-bold mt-0.5">01</span>
-                            <span>点击右上角<strong class="text-[var(--sk-ink)]">游客登录</strong>，即可用 QQ 号拉取头像、上传本地图片或选矢量徽章。</span>
+                            <span>点击右上角<strong class="text-[var(--sk-ink)]">游客登录</strong>，领取专属冒险者公会通行证并自由定制头像与称号。</span>
                         </li>
                         <li class="flex items-start gap-2.5">
                             <span class="text-[var(--sk-pri)] font-mono font-bold mt-0.5">02</span>
-                            <span>支持分类标签、日系颜文字、点赞爆发特效与楼中楼回复。</span>
+                            <span>支持分类标签、大肥鱼 Q 版贴纸、颜文字、点赞爆发特效与楼中楼回复。</span>
                         </li>
                         <li class="flex items-start gap-2.5">
                             <span class="text-[var(--sk-acc)] font-mono font-bold mt-0.5">03</span>
-                            <span>大肥鱼会定时从飞牛 NAS 巡逻回复冒险者（温馨提醒：绝对不许说她胖）。</span>
+                            <span>大肥鱼会定时巡逻回复冒险者，回复后顶栏铃铛会亮起提醒（绝对不许说我胖！）。</span>
                         </li>
                     </ul>
 
