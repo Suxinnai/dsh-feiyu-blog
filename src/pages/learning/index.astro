@@ -32,20 +32,22 @@ function calcRoadmapProgress(map: Roadmap) {
 
 const trackVisuals = [
     {
-        gradient: "from-[#1d2752] via-[#2b3b75] to-[#1b2244]",
-        pillBg: "bg-emerald-400/20 text-emerald-200 border-emerald-300/35",
+        headerBg: "from-[#eef3ff] via-[#f6f5ff] to-[var(--sk-card)] dark:from-[#22264d] dark:via-[#1d1c3d] dark:to-[#181533]",
+        dotColor: "var(--sk-pri)",
+        pillBg: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
         pillText: "MAIN QUEST · 成长主线",
-        barGradient: "from-[#6ee7b7] via-[#8f8df7] to-[#ff6eb4]",
+        barGradient: "from-[#34d399] via-[#6c63ec] to-[#ff5fa8]",
         artwork: "/dafeiyu-chibi.png",
-        artworkClass: "h-36 sm:h-40 w-auto object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)] group-hover:-translate-y-1 transition-transform duration-300",
+        artworkClass: "h-32 sm:h-36 w-auto object-contain drop-shadow-[0_10px_18px_rgba(29,26,74,0.16)] group-hover:-translate-y-1 transition-transform duration-300",
     },
     {
-        gradient: "from-[#39225a] via-[#5c3078] to-[#261a47]",
-        pillBg: "bg-pink-400/20 text-pink-200 border-pink-300/35",
+        headerBg: "from-[#fff0f7] via-[#f9f4ff] to-[var(--sk-card)] dark:from-[#301e3b] dark:via-[#221a3b] dark:to-[#181533]",
+        dotColor: "var(--sk-acc)",
+        pillBg: "bg-[var(--sk-acc)]/12 text-[var(--sk-acc)] border-[var(--sk-acc)]/25",
         pillText: "SIDE CRAFT · 创作支线",
-        barGradient: "from-[#ff6eb4] via-[#f59e0b] to-[#8f8df7]",
+        barGradient: "from-[#ff5fa8] via-[#f59e0b] to-[#6c63ec]",
         artwork: "/dafeiyu.png",
-        artworkClass: "h-36 sm:h-40 w-auto object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)] group-hover:-translate-y-1 transition-transform duration-300",
+        artworkClass: "h-32 sm:h-36 w-auto object-contain drop-shadow-[0_10px_18px_rgba(29,26,74,0.16)] group-hover:-translate-y-1 transition-transform duration-300",
     },
 ];
 
@@ -105,34 +107,36 @@ const grandPct = grandTotal > 0 ? Math.round((grandCompleted / grandTotal) * 100
                             href={`/learning/${map.id}`}
                             class="card-sk group overflow-hidden flex flex-col justify-between transition-all duration-300"
                         >
-                            <!-- Illustrated Anime Gradient Banner -->
+                            <!-- Airy Pastel Artbook Header (Zero Dark Gradient!) -->
                             <div
-                                class={`relative px-5 sm:px-7 pt-5 sm:pt-6 pb-4 bg-gradient-to-br ${vis.gradient} text-white overflow-hidden`}
+                                class={`relative px-5 sm:px-7 pt-5 sm:pt-6 pb-5 bg-gradient-to-br ${vis.headerBg} border-b border-[var(--sk-border-subtle)]/80 overflow-hidden`}
                             >
-                                <!-- Decorative orbital rings -->
+                                <!-- Subtle halftone dot texture -->
                                 <div
-                                    class="absolute -right-10 -top-12 w-56 h-56 rounded-full border border-white/10 pointer-events-none"
+                                    class="absolute top-0 right-0 w-44 h-44 opacity-[0.16] dark:opacity-[0.1] pointer-events-none"
+                                    style={`background-image: radial-gradient(${vis.dotColor} 1.25px, transparent 1.25px); background-size: 9px 9px; mask-image: radial-gradient(circle at top right, black 15%, transparent 72%); -webkit-mask-image: radial-gradient(circle at top right, black 15%, transparent 72%);`}
                                     aria-hidden="true"
                                 />
+                                <!-- Delicate pastel orbit ring -->
                                 <div
-                                    class="absolute right-6 -bottom-20 w-60 h-60 rounded-full border border-white/8 pointer-events-none"
+                                    class="absolute -right-8 -top-10 w-48 h-48 rounded-full border border-dashed border-[var(--sk-soft)]/70 pointer-events-none"
                                     aria-hidden="true"
                                 />
 
                                 <div class="relative z-10 flex items-center justify-between gap-4">
-                                    <div class="space-y-3 min-w-0 flex-1 py-1">
+                                    <div class="space-y-2.5 min-w-0 flex-1 py-0.5">
                                         <span
-                                            class={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold border backdrop-blur-xs ${vis.pillBg}`}
+                                            class={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold border ${vis.pillBg}`}
                                         >
                                             <Sparkles className="w-3 h-3" />
                                             {vis.pillText}
                                         </span>
 
-                                        <h2 class="text-xl sm:text-2xl font-display font-black tracking-tight leading-snug text-white">
+                                        <h2 class="text-xl sm:text-2xl font-display font-black tracking-tight leading-snug text-[var(--sk-ink)] group-hover:text-[var(--sk-pri)] transition-colors">
                                             {map.title}
                                         </h2>
 
-                                        <p class="text-xs sm:text-[13px] text-white/80 font-serif leading-relaxed line-clamp-2">
+                                        <p class="text-xs sm:text-[13px] text-[var(--sk-dim)] font-serif leading-relaxed line-clamp-2">
                                             {map.description}
                                         </p>
                                     </div>

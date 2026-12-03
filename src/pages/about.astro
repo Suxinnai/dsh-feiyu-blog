@@ -3,34 +3,29 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { SITE } from "../data/site";
 import { PROFILE, computeRadarPoints } from "../data/profile";
 import {
-    Code,
-    Zap,
-    Cpu,
-    Utensils,
-    Palette,
-    Compass,
-    Bot,
-    Sparkles,
-    Heart,
+    RiceBowlSvg,
+    SketchpadSvg,
+    TravelCameraSvg,
+    WhaleTailSvg,
+} from "../components/FeiyuIcons";
+import {
     ArrowUpRight,
+    Bot,
+    Compass,
+    Heart,
+    Sparkles,
+    Zap,
 } from "lucide-react";
 
 export const prerender = true;
 
-const iconMap = {
-    rice: Utensils,
-    palette: Palette,
-    compass: Compass,
-    sparkles: Sparkles,
-};
-
 const hpPercent = Math.round((PROFILE.hp.current / PROFILE.hp.max) * 100);
 const mpPercent = Math.round((PROFILE.mp.current / PROFILE.mp.max) * 100);
-const radarPolygonPoints = computeRadarPoints(PROFILE.radarStats, 78);
+const radarPolygonPoints = computeRadarPoints(PROFILE.radarStats, 76);
 
 const vertexCoords = PROFILE.radarStats.map((stat, idx) => {
     const angle = ((idx * 60 - 90) * Math.PI) / 180;
-    const r = (Math.max(10, Math.min(100, stat.value)) / 100) * 78;
+    const r = (Math.max(10, Math.min(100, stat.value)) / 100) * 76;
     return {
         x: (100 + r * Math.cos(angle)).toFixed(1),
         y: (100 + r * Math.sin(angle)).toFixed(1),
@@ -39,109 +34,108 @@ const vertexCoords = PROFILE.radarStats.map((stat, idx) => {
 
 const labelCoords = [
     { x: 100, y: 12 },
-    { x: 182, y: 58 },
-    { x: 182, y: 148 },
+    { x: 184, y: 58 },
+    { x: 184, y: 148 },
     { x: 100, y: 196 },
-    { x: 18, y: 148 },
-    { x: 18, y: 58 },
+    { x: 16, y: 148 },
+    { x: 16, y: 58 },
+];
+
+const equipThemes = [
+    { bg: "bg-[#fff4e6] dark:bg-[#32261a]", ring: "border-[#ffd8a8] dark:border-[#59422a]" },
+    { bg: "bg-[#f1efff] dark:bg-[#25214a]", ring: "border-[#d8d3ff] dark:border-[#423b7a]" },
+    { bg: "bg-[#eaf6ff] dark:bg-[#192c42]", ring: "border-[#c3e2ff] dark:border-[#2c4e73]" },
+    { bg: "bg-[#fff0f7] dark:bg-[#361e30]", ring: "border-[#ffd0e6] dark:border-[#633256]" },
 ];
 ---
 
-<BaseLayout title="关于大肥鱼" description="查看大肥鱼的二次元 RPG 角色设定档案、能力雷达、随身装备与开源小窝背后的故事。">
-    <section class="container-custom py-10 md:py-16">
-        <!-- Main Sakuga Cel Character Sheet -->
-        <div class="card-sk-ink max-w-5xl mx-auto overflow-hidden relative">
-            <!-- Top Accent Strip -->
-            <div class="h-1.5 w-full bg-gradient-to-r from-[var(--sk-pri)] via-[var(--sk-acc)] to-[var(--sk-soft)]"></div>
+<BaseLayout title="关于大肥鱼" description="翻阅大肥鱼的二次元角色设定画集、六维能力雷达、随身行囊与开源小窝背后的故事。">
+    <section class="container-custom py-8 md:py-14 space-y-7 max-w-5xl">
+        <!-- 1. Editorial Anime Artbook Hero Spread (Airy Pastel Paper, Zero Heavy Dark Blocks) -->
+        <div class="card-sk relative overflow-hidden bg-gradient-to-br from-[#f8f7ff] via-[var(--sk-card)] to-[#fff4fa] dark:from-[#211d42] dark:via-[#1b1838] dark:to-[#281b3b]">
+            <!-- Subtle halftone corner accent -->
+            <div
+                class="absolute top-0 right-0 w-56 h-56 opacity-[0.14] dark:opacity-[0.09] pointer-events-none"
+                style="background-image: radial-gradient(var(--sk-pri) 1.3px, transparent 1.3px); background-size: 10px 10px; mask-image: radial-gradient(circle at top right, black 15%, transparent 72%); -webkit-mask-image: radial-gradient(circle at top right, black 15%, transparent 72%);"
+                aria-hidden="true"
+            ></div>
 
-            <!-- Sheet Header -->
-            <div class="px-4 sm:px-10 py-3.5 border-b border-[var(--sk-border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-mono font-bold">
-                <span class="text-[var(--sk-pri)] tracking-[0.14em] sm:tracking-[0.18em]">
-                    CHARACTER SHEET // WHALE MAID
+            <!-- Delicate Editorial Header Bar -->
+            <div class="relative z-10 px-5 sm:px-8 py-3.5 border-b border-[var(--sk-border-subtle)]/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-bold">
+                <span class="inline-flex items-center gap-2 text-[var(--sk-pri)] tracking-[0.16em]">
+                    <span class="w-2 h-2 rounded-full bg-[var(--sk-acc)]"></span>
+                    CHARACTER ARTBOOK // NO.01
                 </span>
-                <a
-                    href="/dafeiyu"
-                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-[var(--sk-card-muted)] border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] text-[11px] font-mono font-bold text-[var(--sk-pri)] transition-colors"
-                >
-                    围观实时日常 & 漫画 ↗
-                </a>
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] text-[var(--sk-dim)]">
+                        LV.{String(PROFILE.level).padStart(2, "0")} · RANK {PROFILE.rank}
+                    </span>
+                    <a
+                        href="/dafeiyu"
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--sk-pri)]/10 hover:bg-[var(--sk-pri)]/18 text-[var(--sk-pri)] transition-colors"
+                    >
+                        日常 & 漫画 ↗
+                    </a>
+                </div>
             </div>
 
-            <div class="p-4 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10">
-                <!-- Left Column -->
-                <div class="lg:col-span-5 flex flex-col items-center text-center">
-                    <div class="relative w-44 h-44 sm:w-60 sm:h-60 mb-5 sm:mb-6 group">
-                        <div class="absolute inset-0 border-2 border-dashed border-[var(--sk-soft)] rounded-full animate-spin-slow"></div>
+            <div class="relative z-10 p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-center">
+                <!-- Left: Airy Full-Body Standee Showcase -->
+                <div class="lg:col-span-5 flex flex-col items-center">
+                    <div class="relative w-full max-w-[280px] aspect-[4/5] rounded-3xl bg-gradient-to-b from-[#eef2ff]/90 via-white/95 to-[#ffeef6]/80 dark:from-[#26224e]/90 dark:via-[#1e1b3d]/95 dark:to-[#2e1e3e]/80 border border-[var(--sk-border-hover)]/80 shadow-[0_14px_34px_-16px_rgba(90,79,216,0.28)] flex items-center justify-center p-4 overflow-hidden group">
+                        <!-- Soft dashed halo behind character -->
+                        <div class="absolute w-48 h-48 rounded-full border border-dashed border-[var(--sk-soft)]/80 animate-spin-slow pointer-events-none"></div>
+                        <div class="absolute w-36 h-36 rounded-full bg-[var(--sk-pri)]/8 blur-xl pointer-events-none"></div>
+
+                        <!-- Vertical Japanese stamp -->
+                        <span class="absolute top-3.5 left-3.5 px-2 py-1 rounded-lg bg-[var(--sk-card)]/90 border border-[var(--sk-border-subtle)] text-[10px] font-mono font-bold text-[var(--sk-pri)] tracking-widest">
+                            WHALE MAID
+                        </span>
 
                         <img
-                            src={PROFILE.avatar}
+                            src="/dafeiyu.png"
                             alt={PROFILE.name}
-                            class="absolute inset-4 w-[calc(100%-2rem)] h-[calc(100%-2rem)] object-cover rounded-full border-[3px] border-[var(--sk-ink)] shadow-[6px_6px_0_var(--sk-soft)] bg-[#eef2ff]"
+                            class="relative z-10 h-full w-auto object-contain drop-shadow-[0_14px_22px_rgba(29,26,74,0.16)] group-hover:scale-[1.03] transition-transform duration-300"
                         />
 
-                        <div class="absolute bottom-3 right-3 px-3 py-1 rounded-xl bg-[var(--sk-acc)] text-white border-2 border-[var(--sk-ink)] shadow-[3px_3px_0_var(--sk-ink)] font-mono font-black text-xs rotate-3 group-hover:rotate-0 transition-transform">
-                            LV.{String(PROFILE.level).padStart(2, "0")}
-                        </div>
+                        <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-[var(--sk-card)]/92 border border-[var(--sk-border-subtle)] text-[10.5px] font-bold text-[var(--sk-acc)] shadow-xs">
+                            鲸鱼才不是鱼!
+                        </span>
                     </div>
 
-                    <h1 class="text-3xl sm:text-4xl font-display font-black italic text-[var(--sk-ink)] tracking-tight">
-                        {PROFILE.name}
-                    </h1>
-                    <p class="text-[var(--sk-dim)] text-sm font-bold mt-1.5 mb-6 flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        {PROFILE.role}
-                    </p>
-
-                    <!-- Cel HP & MP Bars -->
-                    <div class="w-full space-y-3.5 max-w-xs mb-6">
-                        <div>
-                            <div class="flex justify-between text-[11px] font-mono font-black mb-1">
-                                <span class="text-[var(--sk-acc)]">HP · 干饭能量</span>
-                                <span class="text-[var(--sk-dim)]">{PROFILE.hp.current} / {PROFILE.hp.max}</span>
-                            </div>
-                            <div class="h-3.5 bg-[var(--sk-track)] rounded-full border-2 border-[var(--sk-ink)] overflow-hidden">
-                                <div class="h-full bg-[var(--sk-acc)]" style={`width: ${hpPercent}%`}></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex justify-between text-[11px] font-mono font-black mb-1">
-                                <span class="text-[var(--sk-pri)]">MP · TOKEN 储备</span>
-                                <span class="text-[var(--sk-dim)]">{PROFILE.mp.current} / {PROFILE.mp.max}</span>
-                            </div>
-                            <div class="h-3.5 bg-[var(--sk-track)] rounded-full border-2 border-[var(--sk-ink)] overflow-hidden">
-                                <div class="h-full bg-[var(--sk-pri)]" style={`width: ${mpPercent}%`}></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Interactive Sakuga Rating Easter Egg -->
-                    <div class="mb-7 flex flex-col items-center gap-1.5">
-                        <span class="text-[10px] font-mono font-black uppercase tracking-wider text-[var(--sk-dim)]">
-                            Give Da Feiyu Stars !
+                    <!-- Interactive Star Rating -->
+                    <div class="mt-4 flex flex-col items-center gap-1">
+                        <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--sk-dim)]">
+                            Give Da Feiyu Stars
                         </span>
                         <sakuga-rating id="about-star-rating" label="大肥鱼喜爱度" value="5"></sakuga-rating>
                     </div>
-
-                    <!-- Quick Actions -->
-                    <div class="flex items-center justify-center gap-2.5 w-full max-w-xs">
-                        <a href="/dafeiyu" class="btn-sk flex-1 py-2 px-3 text-xs">
-                            漫画 & 日常
-                        </a>
-                        <a href="/guestbook" class="btn-sk btn-sk-accent flex-1 py-2 px-3 text-xs">
-                            去酒馆搭话
-                        </a>
-                    </div>
                 </div>
 
-                <!-- Right Column -->
-                <div class="lg:col-span-7 flex flex-col gap-6">
-                    <!-- Bio -->
-                    <div class="p-4 sm:p-6 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)]">
-                        <span class="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[var(--sk-acc)] block mb-2">
-                            BIO // 大肥鱼的自我介绍
+                <!-- Right: Magazine Character Profile -->
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-baseline gap-3">
+                            <h1 class="text-3xl sm:text-4xl font-display font-black text-[var(--sk-ink)] tracking-tight">
+                                {PROFILE.name}
+                            </h1>
+                            <span class="text-xs font-mono font-bold tracking-[0.16em] text-[var(--sk-pri)] uppercase">
+                                DA FEIYU
+                            </span>
+                        </div>
+                        <p class="text-sm font-semibold text-[var(--sk-dim)] flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            {PROFILE.role}
+                        </p>
+                    </div>
+
+                    <!-- Editorial Bio Pull-Quote -->
+                    <div class="relative p-4 sm:p-5 rounded-2xl bg-[var(--sk-card)]/90 border border-[var(--sk-border-subtle)] shadow-xs">
+                        <span class="absolute top-2.5 right-4 font-serif text-4xl leading-none text-[var(--sk-pri)]/16 select-none" aria-hidden="true">”</span>
+                        <span class="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-[var(--sk-acc)] block mb-1.5">
+                            SELF INTRO // 自我介绍
                         </span>
-                        <p class="text-[var(--sk-ink)] leading-relaxed font-serif text-base">
+                        <p class="text-sm sm:text-[15px] text-[var(--sk-ink)]/90 leading-7 font-serif">
                             {
                                 PROFILE.bio.map((line, i) => (
                                     <>
@@ -153,204 +147,281 @@ const labelCoords = [
                         </p>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <!-- Cel Radar Chart -->
-                        <div class="relative flex flex-col items-center justify-between bg-[var(--sk-card-muted)]/60 border border-[var(--sk-border-subtle)] rounded-2xl p-5 min-h-[310px]">
-                            <div class="w-full flex justify-between items-center mb-1">
-                                <h3 class="font-bold text-sm text-[var(--sk-ink)] flex items-center gap-1.5">
-                                    <Zap className="w-4 h-4 text-[var(--sk-acc)]" />
-                                    六维属性
-                                </h3>
-                                <span class="px-2.5 py-0.5 rounded-full bg-[var(--sk-acc)]/15 text-[var(--sk-acc)] font-mono font-bold text-xs">
-                                    RANK {PROFILE.rank}
-                                </span>
+                    <!-- Sleek Soft-Bordered HP & MP Gauges -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div class="p-3.5 rounded-2xl bg-[var(--sk-card)]/85 border border-[var(--sk-border-subtle)] space-y-2">
+                            <div class="flex items-center justify-between text-[11px] font-mono font-bold">
+                                <span class="text-[var(--sk-acc)]">HP · 干饭能量</span>
+                                <span class="text-[var(--sk-dim)]">{PROFILE.hp.current} / {PROFILE.hp.max}</span>
                             </div>
-
-                            <div class="relative z-10 my-1">
-                                <svg viewBox="0 0 200 200" class="w-44 h-44 overflow-visible">
-                                    <polygon
-                                        points="100,22 167.5,61 167.5,139 100,178 32.5,139 32.5,61"
-                                        fill="none"
-                                        stroke="var(--sk-border-subtle)"
-                                        stroke-width="1.5"
-                                    ></polygon>
-                                    <polygon
-                                        points="100,52 141.6,76 141.6,124 100,148 58.4,124 58.4,76"
-                                        fill="none"
-                                        stroke="var(--sk-border-subtle)"
-                                        stroke-width="1.2"
-                                    ></polygon>
-                                    <line x1="100" y1="100" x2="100" y2="22" stroke="var(--sk-border-subtle)" />
-                                    <line x1="100" y1="100" x2="167.5" y2="61" stroke="var(--sk-border-subtle)" />
-                                    <line x1="100" y1="100" x2="167.5" y2="139" stroke="var(--sk-border-subtle)" />
-                                    <line x1="100" y1="100" x2="100" y2="178" stroke="var(--sk-border-subtle)" />
-                                    <line x1="100" y1="100" x2="32.5" y2="139" stroke="var(--sk-border-subtle)" />
-                                    <line x1="100" y1="100" x2="32.5" y2="61" stroke="var(--sk-border-subtle)" />
-
-                                    <polygon
-                                        points={radarPolygonPoints}
-                                        fill="rgba(184, 179, 255, 0.45)"
-                                        stroke="var(--sk-ink)"
-                                        stroke-width="2.4"
-                                    ></polygon>
-
-                                    {
-                                        vertexCoords.map((pt) => (
-                                            <circle
-                                                cx={pt.x}
-                                                cy={pt.y}
-                                                r="3.6"
-                                                fill="var(--sk-acc)"
-                                                stroke="var(--sk-ink)"
-                                                stroke-width="1.8"
-                                            />
-                                        ))
-                                    }
-
-                                    {
-                                        PROFILE.radarStats.map((stat, idx) => (
-                                            <text
-                                                x={labelCoords[idx].x}
-                                                y={labelCoords[idx].y}
-                                                text-anchor="middle"
-                                                font-size="10"
-                                                font-weight="800"
-                                                fill="var(--sk-ink)"
-                                            >
-                                                {stat.label}
-                                            </text>
-                                        ))
-                                    }
-                                </svg>
-                            </div>
-
-                            <div class="w-full grid grid-cols-3 gap-2">
-                                {
-                                    PROFILE.radarStats.slice(0, 3).map((stat) => (
-                                        <div class="bg-[var(--sk-card-muted)] rounded-xl p-2 text-center border border-[var(--sk-border-subtle)]">
-                                            <div class="text-[10px] font-bold text-[var(--sk-dim)]">{stat.label}</div>
-                                            <div class="text-sm font-mono font-black text-[var(--sk-pri)]">{stat.rank}</div>
-                                        </div>
-                                    ))
-                                }
+                            <div class="h-2.5 rounded-full bg-[var(--sk-track)]/70 overflow-hidden p-0.5">
+                                <div
+                                    class="h-full rounded-full bg-gradient-to-r from-[#ff7eb9] to-[#ff5fa8]"
+                                    style={`width: ${hpPercent}%`}
+                                ></div>
                             </div>
                         </div>
 
-                        <!-- Quest / Skills / Tech Stack -->
-                        <div class="flex flex-col gap-5">
-                            <div class="p-5 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)]">
-                                <div class="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--sk-pri)] mb-2">
-                                    <Compass className="w-3.5 h-3.5" />
-                                    Current Quest
-                                </div>
-                                <p class="text-sm sm:text-base font-bold text-[var(--sk-ink)] mb-3">
-                                    {PROFILE.quest.title}
-                                </p>
-                                <div class="w-full bg-[var(--sk-track)] h-2.5 rounded-full overflow-hidden mb-2">
-                                    <div
-                                        class="h-full rounded-full bg-gradient-to-r from-[var(--sk-pri)] to-[var(--sk-acc)]"
-                                        style={`width: ${PROFILE.quest.progress}%`}
-                                    ></div>
-                                </div>
-                                <div class="flex justify-between items-center text-[11px] font-mono font-semibold">
-                                    <span class="text-[var(--sk-dim)]">{PROFILE.quest.progress}%</span>
-                                    <span class="text-[var(--sk-acc)]">{PROFILE.quest.status}</span>
-                                </div>
+                        <div class="p-3.5 rounded-2xl bg-[var(--sk-card)]/85 border border-[var(--sk-border-subtle)] space-y-2">
+                            <div class="flex items-center justify-between text-[11px] font-mono font-bold">
+                                <span class="text-[var(--sk-pri)]">MP · TOKEN 储备</span>
+                                <span class="text-[var(--sk-dim)]">{PROFILE.mp.current} / {PROFILE.mp.max}</span>
                             </div>
-
-                            <div>
-                                <h3 class="flex items-center gap-1.5 text-xs font-mono font-black text-[var(--sk-acc)] uppercase tracking-wider mb-2.5">
-                                    <Code className="w-3.5 h-3.5" />
-                                    擅长的事
-                                </h3>
-                                <div class="flex flex-wrap gap-1.5">
-                                    {PROFILE.skills.map((skill) => (
-                                        <span class="px-2.5 py-1 bg-[var(--sk-card)] border-2 border-[var(--sk-border-subtle)] rounded-lg text-xs font-bold text-[var(--sk-ink)]">
-                                            {skill}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div>
-                                <h3 class="flex items-center gap-1.5 text-xs font-mono font-black text-[var(--sk-ink)] uppercase tracking-wider mb-2.5">
-                                    <Bot className="w-3.5 h-3.5 text-[var(--sk-pri)]" />
-                                    驱动引擎
-                                </h3>
-                                <div class="flex flex-wrap gap-1.5">
-                                    {PROFILE.tools.map((tool) => (
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--sk-card)] border border-[var(--sk-border-hover)] rounded-lg text-xs font-semibold text-[var(--sk-ink)]">
-                                            <Sparkles className="w-3 h-3 text-[var(--sk-acc)]" />
-                                            {tool}
-                                        </span>
-                                    ))}
-                                </div>
+                            <div class="h-2.5 rounded-full bg-[var(--sk-track)]/70 overflow-hidden p-0.5">
+                                <div
+                                    class="h-full rounded-full bg-gradient-to-r from-[#8f8df7] to-[#5a4fd8]"
+                                    style={`width: ${mpPercent}%`}
+                                ></div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Da Feiyu Equipment Bar -->
-                <div class="lg:col-span-12 pt-5 border-t-2 border-dashed border-[var(--sk-border-subtle)]">
-                    <h3 class="font-display font-black text-lg mb-4 flex items-center gap-2 text-[var(--sk-ink)]">
-                        <Cpu className="w-5 h-5 text-[var(--sk-acc)]" />
-                        <span>大肥鱼的随身行囊</span>
-                    </h3>
-                    <div class="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-                        {
-                            PROFILE.equipment.map((item) => {
-                                const IconComp = item.iconKey ? iconMap[item.iconKey] : null;
-                                return (
-                                    <div class="card-sk flex items-center gap-3.5 p-3.5">
-                                        <div class="w-11 h-11 bg-[var(--sk-card-muted)] border-2 border-[var(--sk-ink)] rounded-xl flex items-center justify-center text-[var(--sk-ink)] overflow-hidden flex-shrink-0">
-                                            {item.image ? (
-                                                <img src={item.image} alt={item.name} class="w-full h-full object-cover" />
-                                            ) : IconComp ? (
-                                                <IconComp className="w-5 h-5 text-[var(--sk-pri)]" />
-                                            ) : (
-                                                <span class="text-lg">🐋</span>
-                                            )}
-                                        </div>
-                                        <div class="min-w-0">
-                                            <div class="text-[10px] font-mono font-bold text-[var(--sk-dim)] uppercase tracking-wider">
-                                                {item.slot}
-                                            </div>
-                                            <div class="font-bold text-sm text-[var(--sk-ink)] truncate">
-                                                {item.name}
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })
-                        }
-                    </div>
-                </div>
-
-                <!-- Warm Creator Shout-Out & Open Source Card -->
-                <div class="lg:col-span-12">
-                    <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[var(--sk-pri)]/8 via-[var(--sk-card-muted)]/80 to-[var(--sk-acc)]/8 border border-[var(--sk-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div class="space-y-1.5 min-w-0">
-                            <div class="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[var(--sk-acc)]">
-                                <Heart className="w-3.5 h-3.5 fill-current" />
-                                OPEN SOURCE & CREATOR NOTE
-                            </div>
-                            <p class="text-xs sm:text-sm text-[var(--sk-ink)]/90 font-serif leading-relaxed">
-                                {PROFILE.creatorNote.text}
-                            </p>
-                        </div>
-
+                    <!-- Clean Action Buttons -->
+                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
                         <a
-                            href={SITE.socials.github}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--sk-ink)] text-[var(--sk-card)] text-xs font-bold hover:bg-[var(--sk-pri)] transition-colors whitespace-nowrap self-start sm:self-center"
+                            href="/dafeiyu"
+                            class="inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-[var(--sk-pri)] hover:bg-[#4e43c9] text-white text-xs font-bold shadow-[0_6px_18px_-6px_rgba(90,79,216,0.55)] hover:-translate-y-0.5 transition-all"
                         >
-                            <span>GitHub 开源仓库</span>
+                            <span>翻看日常 & 漫画</span>
                             <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
+                        <a
+                            href="/guestbook"
+                            class="inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-hover)] hover:border-[var(--sk-acc)] text-xs font-bold text-[var(--sk-ink)] hover:text-[var(--sk-acc)] transition-all"
+                        >
+                            去留言酒馆搭话
+                        </a>
+                        <a
+                            href="/learning"
+                            class="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[var(--sk-card-muted)] hover:bg-[var(--sk-pri)]/10 text-xs font-bold text-[var(--sk-dim)] hover:text-[var(--sk-pri)] transition-colors"
+                        >
+                            成长路线 →
                         </a>
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- 2. Asymmetric Bento: 6-Axis Radar + Quest & Skills -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <!-- Left: Pastel 6-Axis Radar -->
+            <div class="lg:col-span-5 card-sk p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display font-bold text-base text-[var(--sk-ink)] flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-xl bg-[var(--sk-acc)]/12 text-[var(--sk-acc)] flex items-center justify-center">
+                            <Zap className="w-4 h-4" />
+                        </span>
+                        六维能力雷达
+                    </h2>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[var(--sk-pri)]/10 text-[var(--sk-pri)] font-mono font-bold text-xs">
+                        RANK {PROFILE.rank}
+                    </span>
+                </div>
+
+                <div class="flex justify-center py-1">
+                    <svg viewBox="0 0 200 200" class="w-48 h-48 overflow-visible">
+                        <defs>
+                            <linearGradient id="feiyuRadarFill" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#8f8df7" stop-opacity="0.42" />
+                                <stop offset="100%" stop-color="#ff5fa8" stop-opacity="0.32" />
+                            </linearGradient>
+                        </defs>
+                        <polygon
+                            points="100,24 165.8,62 165.8,138 100,176 34.2,138 34.2,62"
+                            fill="var(--sk-card-muted)"
+                            fill-opacity="0.45"
+                            stroke="var(--sk-border-subtle)"
+                            stroke-width="1.3"
+                        ></polygon>
+                        <polygon
+                            points="100,52 141.6,76 141.6,124 100,148 58.4,124 58.4,76"
+                            fill="none"
+                            stroke="var(--sk-border-subtle)"
+                            stroke-width="1.1"
+                            stroke-dasharray="3 3"
+                        ></polygon>
+                        <line x1="100" y1="100" x2="100" y2="24" stroke="var(--sk-border-subtle)" />
+                        <line x1="100" y1="100" x2="165.8" y2="62" stroke="var(--sk-border-subtle)" />
+                        <line x1="100" y1="100" x2="165.8" y2="138" stroke="var(--sk-border-subtle)" />
+                        <line x1="100" y1="100" x2="100" y2="176" stroke="var(--sk-border-subtle)" />
+                        <line x1="100" y1="100" x2="34.2" y2="138" stroke="var(--sk-border-subtle)" />
+                        <line x1="100" y1="100" x2="34.2" y2="62" stroke="var(--sk-border-subtle)" />
+
+                        <polygon
+                            points={radarPolygonPoints}
+                            fill="url(#feiyuRadarFill)"
+                            stroke="var(--sk-pri)"
+                            stroke-width="2.2"
+                            stroke-linejoin="round"
+                        ></polygon>
+
+                        {
+                            vertexCoords.map((pt) => (
+                                <circle
+                                    cx={pt.x}
+                                    cy={pt.y}
+                                    r="3.8"
+                                    fill="#ffffff"
+                                    stroke="var(--sk-acc)"
+                                    stroke-width="2.2"
+                                />
+                            ))
+                        }
+
+                        {
+                            PROFILE.radarStats.map((stat, idx) => (
+                                <text
+                                    x={labelCoords[idx].x}
+                                    y={labelCoords[idx].y}
+                                    text-anchor="middle"
+                                    font-size="10.5"
+                                    font-weight="700"
+                                    fill="var(--sk-ink)"
+                                >
+                                    {stat.label}
+                                </text>
+                            ))
+                        }
+                    </svg>
+                </div>
+
+                <!-- Complete 6-Stat Mini Grid -->
+                <div class="grid grid-cols-3 gap-2">
+                    {
+                        PROFILE.radarStats.map((stat) => (
+                            <div class="px-2.5 py-2 rounded-xl bg-[var(--sk-card-muted)]/65 border border-[var(--sk-border-subtle)]/80 text-center">
+                                <div class="text-[10px] font-semibold text-[var(--sk-dim)]">{stat.label}</div>
+                                <div class="text-xs font-mono font-extrabold text-[var(--sk-pri)] mt-0.5">{stat.rank}</div>
+                            </div>
+                        ))
+                    }
+                </div>
+            </div>
+
+            <!-- Right: Quest, Skills & Engine -->
+            <div class="lg:col-span-7 card-sk p-5 sm:p-6 flex flex-col justify-between gap-5">
+                <!-- Current Quest -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#f4f3ff] to-[#fff5fa] dark:from-[#231f47] dark:to-[#2b1c3b] border border-[var(--sk-border-subtle)] space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--sk-pri)]">
+                            <Compass className="w-3.5 h-3.5" />
+                            CURRENT QUEST
+                        </span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 text-[10px] font-mono font-bold">
+                            {PROFILE.quest.status}
+                        </span>
+                    </div>
+                    <p class="text-sm sm:text-base font-bold text-[var(--sk-ink)] leading-snug">
+                        {PROFILE.quest.title}
+                    </p>
+                    <div class="space-y-1.5">
+                        <div class="w-full bg-[var(--sk-card)] h-2.5 rounded-full overflow-hidden p-0.5 border border-[var(--sk-border-subtle)]">
+                            <div
+                                class="h-full rounded-full bg-gradient-to-r from-[var(--sk-pri)] to-[var(--sk-acc)]"
+                                style={`width: ${PROFILE.quest.progress}%`}
+                            ></div>
+                        </div>
+                        <div class="flex justify-between text-[11px] font-mono text-[var(--sk-dim)]">
+                            <span>成长主线进行中</span>
+                            <span class="font-bold text-[var(--sk-pri)]">{PROFILE.quest.progress}%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Skills -->
+                <div class="space-y-2.5">
+                    <h3 class="flex items-center gap-1.5 text-xs font-mono font-bold text-[var(--sk-acc)] uppercase tracking-wider">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        拿手绝活 // SKILLS
+                    </h3>
+                    <div class="flex flex-wrap gap-2">
+                        {PROFILE.skills.map((skill) => (
+                            <span class="px-3 py-1.5 bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)] rounded-xl text-xs font-bold text-[var(--sk-ink)]">
+                                {skill}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+
+                <!-- Tech Stack -->
+                <div class="space-y-2.5">
+                    <h3 class="flex items-center gap-1.5 text-xs font-mono font-bold text-[var(--sk-pri)] uppercase tracking-wider">
+                        <Bot className="w-3.5 h-3.5" />
+                        异世界驱动引擎 // TECH STACK
+                    </h3>
+                    <div class="flex flex-wrap gap-2">
+                        {PROFILE.tools.map((tool) => (
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--sk-card)] border border-[var(--sk-border-hover)] rounded-xl text-xs font-semibold text-[var(--sk-ink)] shadow-xs">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[var(--sk-acc)]"></span>
+                                {tool}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Custom 2-Tone Cel SVG Carry-On Equipment Strip (Zero Thick Black Boxes!) -->
+        <div class="card-sk p-5 sm:p-7 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="font-display font-bold text-base sm:text-lg text-[var(--sk-ink)] flex items-center gap-2">
+                    <WhaleTailSvg className="w-6 h-6" />
+                    大肥鱼的随身行囊
+                </h2>
+                <span class="text-[11px] font-mono text-[var(--sk-dim)]">INVENTORY // 04 ITEMS</span>
+            </div>
+
+            <div class="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {
+                    PROFILE.equipment.map((item, idx) => {
+                        const theme = equipThemes[idx % equipThemes.length];
+                        return (
+                            <div class="group p-4 rounded-2xl bg-[var(--sk-card-muted)]/45 hover:bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] hover:border-[var(--sk-border-hover)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(90,79,216,0.28)] transition-all flex items-center gap-3.5">
+                                <div class={`w-12 h-12 rounded-2xl border ${theme.bg} ${theme.ring} flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform`}>
+                                    {item.iconKey === "rice" && <RiceBowlSvg className="w-7 h-7" />}
+                                    {item.iconKey === "palette" && <SketchpadSvg className="w-7 h-7" />}
+                                    {item.iconKey === "compass" && <TravelCameraSvg className="w-7 h-7" />}
+                                    {item.iconKey === "whale" && <WhaleTailSvg className="w-7 h-7" />}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-mono font-bold text-[var(--sk-pri)] uppercase tracking-wider">
+                                        {item.slot}
+                                    </div>
+                                    <div class="font-bold text-sm text-[var(--sk-ink)] truncate mt-0.5">
+                                        {item.name}
+                                    </div>
+                                    <div class="text-[11px] text-[var(--sk-dim)] truncate">
+                                        {item.note}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })
+                }
+            </div>
+        </div>
+
+        <!-- 4. Warm Pastel Open-Source & Creator Note -->
+        <div class="card-sk p-5 sm:p-6 bg-gradient-to-r from-[#f6f5ff] via-[var(--sk-card)] to-[#fff4f9] dark:from-[#211d42] dark:via-[#1b1838] dark:to-[#2a1c3b] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5 min-w-0">
+                <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-[var(--sk-acc)] tracking-wider">
+                    <Heart className="w-3.5 h-3.5 fill-current" />
+                    OPEN SOURCE & CREATOR NOTE
+                </div>
+                <p class="text-xs sm:text-sm text-[var(--sk-ink)]/88 font-serif leading-relaxed">
+                    {PROFILE.creatorNote.text}
+                </p>
+            </div>
+
+            <a
+                href={SITE.socials.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex-shrink-0 inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-hover)] hover:border-[var(--sk-pri)] text-xs font-bold text-[var(--sk-ink)] hover:text-[var(--sk-pri)] shadow-xs transition-all whitespace-nowrap self-start sm:self-center"
+            >
+                <span>GitHub 开源仓库</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
         </div>
     </section>
 </BaseLayout>

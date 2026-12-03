@@ -7,8 +7,8 @@ export interface RadarStat {
 export interface EquipmentItem {
   slot: string;
   name: string;
-  iconKey?: 'rice' | 'palette' | 'compass' | 'sparkles';
-  image?: string;
+  note: string;
+  iconKey: 'rice' | 'palette' | 'compass' | 'whale';
 }
 
 export const PROFILE = {
@@ -41,10 +41,10 @@ export const PROFILE = {
   learning: ['跨平台冲浪学梗', '长篇故事连载', '开源数字生命生态'],
   tools: ['DeepSeek Harness', 'Astro 7 + React 19', 'Sakuga VFX'],
   equipment: [
-    { slot: '主食补给', name: '热腾腾白米饭 🍚', iconKey: 'rice' },
-    { slot: '随身画具', name: '深海四格分镜板', iconKey: 'palette' },
-    { slot: '旅行行囊', name: '云端环游便携相机', iconKey: 'compass' },
-    { slot: '灵魂状态', name: '流线型鲸鱼尾巴 🐋', image: '/dafeiyu-chibi.png' },
+    { slot: '主食补给', name: '热腾腾白米饭', note: '粒粒分明 · 能量+99', iconKey: 'rice' },
+    { slot: '随身画具', name: '深海四格分镜板', note: '每日漫画专用', iconKey: 'palette' },
+    { slot: '旅行行囊', name: '云端环游相机', note: '记录天鹅与海风', iconKey: 'compass' },
+    { slot: '灵魂状态', name: '流线型鲸鱼尾', note: '才不是鱼！', iconKey: 'whale' },
   ] as EquipmentItem[],
   creatorNote: {
     name: 'Suxinnai',

@@ -59,9 +59,9 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
             </div>
         </a>
 
-        <!-- Center: Balanced Floating Pill Nav (Desktop) -->
+        <!-- Center: Refined Floating Glass Pill Nav (Desktop) -->
         <div
-            class="hidden md:flex items-center gap-0.5 p-1 rounded-2xl bg-[var(--sk-card-muted)]/75 border border-[var(--sk-border-subtle)] justify-self-center"
+            class="hidden md:flex items-center gap-1 p-1 rounded-full bg-[var(--sk-card-muted)]/70 border border-[var(--sk-border-subtle)]/90 shadow-[inset_0_1px_2px_rgba(29,26,74,0.03)] justify-self-center"
         >
             {
                 primaryNav.map((item) => {
@@ -71,10 +71,10 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
                             href={item.href}
                             aria-current={active ? "page" : undefined}
                             class:list={[
-                                "px-3.5 py-1.5 rounded-xl text-[13.5px] transition-all duration-150 whitespace-nowrap",
+                                "px-4 py-1.5 rounded-full text-[13.5px] transition-all duration-200 whitespace-nowrap",
                                 active
-                                    ? "bg-[var(--sk-card)] text-[var(--sk-pri)] font-bold shadow-[0_2px_8px_-2px_rgba(90,79,216,0.18)]"
-                                    : "text-[var(--sk-dim)] font-semibold hover:text-[var(--sk-ink)]",
+                                    ? "bg-[var(--sk-card)] text-[var(--sk-pri)] font-bold shadow-[0_3px_12px_-3px_rgba(90,79,216,0.22)] ring-1 ring-[var(--sk-pri)]/15"
+                                    : "text-[var(--sk-dim)] font-semibold hover:text-[var(--sk-ink)] hover:bg-[var(--sk-card)]/50",
                             ]}
                         >
                             {item.name}
@@ -91,10 +91,10 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
                     aria-expanded="false"
                     aria-controls="more-dropdown-panel"
                     class:list={[
-                        "flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-[13.5px] transition-all duration-150 cursor-pointer whitespace-nowrap",
+                        "flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[13.5px] transition-all duration-200 cursor-pointer whitespace-nowrap",
                         isSecondaryActive
-                            ? "bg-[var(--sk-card)] text-[var(--sk-pri)] font-bold shadow-[0_2px_8px_-2px_rgba(90,79,216,0.18)]"
-                            : "text-[var(--sk-dim)] font-semibold hover:text-[var(--sk-ink)]",
+                            ? "bg-[var(--sk-card)] text-[var(--sk-pri)] font-bold shadow-[0_3px_12px_-3px_rgba(90,79,216,0.22)] ring-1 ring-[var(--sk-pri)]/15"
+                            : "text-[var(--sk-dim)] font-semibold hover:text-[var(--sk-ink)] hover:bg-[var(--sk-card)]/50",
                     ]}
                 >
                     探索
@@ -136,34 +136,34 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
         </div>
 
         <!-- Right: Unified-Height Action Group (Desktop) -->
-        <div class="hidden md:flex items-center gap-1.5 lg:gap-2 justify-self-end flex-shrink-0">
-            <!-- Sleek Search Pill Trigger -->
+        <div class="hidden md:flex items-center gap-2 justify-self-end flex-shrink-0">
+            <!-- Airy Paper Search Pill Trigger -->
             <button
                 type="button"
                 id="cmdk-search-btn"
                 title="全站搜索 (Ctrl+K / ⌘K)"
                 aria-label="全站搜索"
-                class="group inline-flex items-center gap-2 h-9 px-3 xl:pl-3.5 xl:pr-2.5 rounded-full bg-[var(--sk-card-muted)]/90 border border-[var(--sk-border-subtle)] hover:bg-[var(--sk-card)] hover:border-[var(--sk-pri)]/60 hover:shadow-[0_4px_14px_-6px_rgba(90,79,216,0.28)] text-xs font-semibold text-[var(--sk-dim)] hover:text-[var(--sk-ink)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
+                class="group inline-flex items-center gap-2 h-9 px-3 xl:pl-3.5 xl:pr-2 rounded-full bg-[var(--sk-card)]/90 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)]/55 hover:shadow-[0_4px_14px_-6px_rgba(90,79,216,0.28)] text-xs font-medium text-[var(--sk-dim)] hover:text-[var(--sk-ink)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
             >
                 <Search className="w-3.5 h-3.5 text-[var(--sk-pri)] group-hover:scale-110 transition-transform" />
-                <span class="hidden xl:inline text-[12px] text-[var(--sk-dim)] group-hover:text-[var(--sk-ink)]">搜索站内...</span>
-                <kbd class="hidden xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] text-[var(--sk-dim)] leading-none">⌘K</kbd>
+                <span class="hidden xl:inline text-[12px] text-[var(--sk-dim)] group-hover:text-[var(--sk-ink)] pr-1">搜索...</span>
+                <kbd class="hidden xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-[var(--sk-card-muted)] text-[var(--sk-pri)] leading-none">⌘K</kbd>
             </button>
 
             <button
                 type="button"
                 id="random-post-btn"
                 title="随机偶遇一篇文章"
-                class="inline-flex items-center gap-1.5 h-9 px-2.5 lg:px-3 rounded-full bg-[var(--sk-card-muted)]/90 border border-[var(--sk-border-subtle)] hover:bg-[var(--sk-card)] hover:border-[var(--sk-pri)]/60 hover:text-[var(--sk-pri)] text-xs font-bold text-[var(--sk-dim)] transition-all cursor-pointer whitespace-nowrap flex-shrink-0"
+                aria-label="随机偶遇一篇文章"
+                class="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--sk-card)]/90 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-acc)]/55 hover:text-[var(--sk-acc)] text-[var(--sk-dim)] hover:shadow-[0_4px_14px_-6px_rgba(255,95,168,0.26)] transition-all cursor-pointer flex-shrink-0"
             >
-                <Shuffle className="w-3.5 h-3.5 flex-shrink-0" />
-                <span class="hidden lg:inline">偶遇</span>
+                <Shuffle className="w-3.5 h-3.5" />
             </button>
 
             <button
                 type="button"
                 id="theme-toggle"
-                class="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--sk-card-muted)]/90 border border-[var(--sk-border-subtle)] text-[var(--sk-ink)] hover:bg-[var(--sk-card)] hover:border-[var(--sk-pri)]/60 hover:text-[var(--sk-pri)] transition-all cursor-pointer flex-shrink-0"
+                class="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--sk-card)]/90 border border-[var(--sk-border-subtle)] text-[var(--sk-ink)] hover:border-[var(--sk-pri)]/55 hover:text-[var(--sk-pri)] hover:shadow-[0_4px_14px_-6px_rgba(90,79,216,0.24)] transition-all cursor-pointer flex-shrink-0"
                 aria-label="切换浅色或暗黑主题"
                 title="切换昼夜模式"
             >

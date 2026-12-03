@@ -175,7 +175,7 @@ export default function CommandPalette() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] bg-[#141033]/55 backdrop-blur-sm flex items-start justify-center p-3 sm:p-6 pt-[10vh] sm:pt-[12vh]"
+      className="fixed inset-0 z-[100] bg-[#1d1a4a]/35 backdrop-blur-sm flex items-start justify-center p-3 sm:p-6 pt-[10vh] sm:pt-[12vh]"
       onClick={(e) => {
         if (e.target === e.currentTarget) setOpen(false);
       }}
@@ -184,7 +184,7 @@ export default function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label="全站搜索"
-        className="w-full max-w-xl rounded-2xl bg-[var(--sk-card)] border-[2.4px] border-[var(--sk-ink)] shadow-[8px_10px_0_var(--sk-soft)] overflow-hidden animate-fade-in-up"
+        className="w-full max-w-xl rounded-3xl bg-[var(--sk-card)] border border-[var(--sk-border-hover)] shadow-[0_24px_60px_-20px_rgba(29,26,74,0.32)] overflow-hidden animate-fade-in-up"
       >
         {/* Search Input Header */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--sk-border-subtle)]">

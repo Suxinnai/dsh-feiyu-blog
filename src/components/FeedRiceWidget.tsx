@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, Sparkles, Utensils } from 'lucide-react';
+import { RiceBowlSvg } from './FeiyuIcons';
 
 interface Props {
   slug: string;
@@ -107,7 +108,7 @@ export default function FeedRiceWidget({ slug, mode = 'article', trackView = fal
           title={quote || '给大肥鱼投喂一碗白米饭 🍚'}
           className="group inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-hover)] hover:border-[var(--sk-acc)]/70 hover:bg-[var(--sk-acc)]/6 hover:-translate-y-0.5 active:translate-y-0 transition-all text-xs font-bold text-[var(--sk-ink)] shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
         >
-          <span className="text-sm leading-none group-hover:scale-110 transition-transform">🍚</span>
+          <RiceBowlSvg className="w-5 h-5 group-hover:scale-110 transition-transform" />
           <span>投喂白米饭</span>
           <span className="px-1.5 py-0.5 rounded-full bg-[var(--sk-acc)]/14 text-[var(--sk-acc)] font-mono text-[11px] font-extrabold leading-none">
             {globalRice}
@@ -149,14 +150,14 @@ export default function FeedRiceWidget({ slug, mode = 'article', trackView = fal
         type="button"
         onClick={handleFeed}
         disabled={feeding}
-        className="flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--sk-ink)] text-[var(--sk-card)] border-2 border-[var(--sk-ink)] shadow-[3px_4px_0_var(--sk-soft)] hover:bg-[var(--sk-pri)] hover:border-[var(--sk-pri)] hover:-translate-y-0.5 active:translate-y-0 transition-all text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-60"
+        className="flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#6c63ec] to-[#ff5fa8] text-white shadow-[0_8px_20px_-6px_rgba(108,99,236,0.5)] hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 transition-all text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-60"
       >
-        <span className="text-base leading-none">🍚</span>
+        <RiceBowlSvg className="w-5 h-5" />
         <span>投喂白米饭{fedCountLocal > 0 ? ` ×${fedCountLocal}` : ''}</span>
-        <span className="px-2 py-0.5 rounded-lg bg-white/15 font-mono text-xs font-extrabold">
+        <span className="px-2 py-0.5 rounded-full bg-white/20 font-mono text-xs font-extrabold">
           {rice}
         </span>
-        <Sparkles className="w-3.5 h-3.5 text-[#ffd7ec]" />
+        <Sparkles className="w-3.5 h-3.5 text-[#ffe3f2]" />
       </button>
     </div>
   );

@@ -5,11 +5,11 @@ import {
   ImagePlus,
   LogOut,
   MessageSquare,
-  Sparkles,
   UserRound,
   X,
 } from 'lucide-react';
 import AvatarView from './AvatarView';
+import { GuildCrestSvg } from './FeiyuIcons';
 import {
   AVATAR_PRESETS,
   GUEST_PROFILE_EVENT,
@@ -177,12 +177,12 @@ export default function GuestAuthButton() {
         type="button"
         onClick={openEditor}
         title={profile ? `当前冒险者：${profile.nickname}（点击修改）` : '游客登录，设置昵称和头像'}
-        className={`inline-flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3 rounded-xl transition-all cursor-pointer whitespace-nowrap flex-shrink-0 max-w-[140px] sm:max-w-[156px] ${
+        className={`inline-flex items-center gap-1.5 sm:gap-2 h-9 px-3 sm:px-3.5 rounded-full transition-all cursor-pointer whitespace-nowrap flex-shrink-0 max-w-[144px] sm:max-w-[160px] ${
           !mounted
             ? 'bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] text-transparent w-[72px] sm:w-[96px]'
             : profile
-            ? 'bg-[var(--sk-card)] border-[1.5px] border-[var(--sk-border-hover)] hover:border-[var(--sk-ink)] text-[var(--sk-ink)] shadow-[2px_2px_0_var(--sk-soft)]'
-            : 'bg-[var(--sk-ink)] text-[var(--sk-card)] border-[1.5px] border-[var(--sk-ink)] shadow-[2px_3px_0_var(--sk-soft)] hover:-translate-y-0.5'
+            ? 'bg-[var(--sk-card)] border border-[var(--sk-border-hover)] hover:border-[var(--sk-pri)] text-[var(--sk-ink)] shadow-[0_3px_12px_-6px_rgba(90,79,216,0.28)]'
+            : 'bg-gradient-to-r from-[#6c63ec] to-[#ff5fa8] text-white border border-transparent shadow-[0_6px_16px_-6px_rgba(108,99,236,0.5)] hover:brightness-105 hover:-translate-y-0.5'
         }`}
       >
         {!mounted ? (
@@ -212,33 +212,33 @@ export default function GuestAuthButton() {
         open &&
         createPortal(
           <div
-            className="fixed inset-0 z-[120] bg-[#141033]/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-[120] bg-[#1d1a4a]/35 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
             onClick={() => setOpen(false)}
           >
             <div
-              className="w-full sm:max-w-md max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[var(--sk-card)] border-t-2 sm:border-2 border-[var(--sk-ink)] sm:shadow-[8px_9px_0_var(--sk-soft)] overflow-hidden animate-comic-pop"
+              className="w-full sm:max-w-md max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[var(--sk-card)] border border-[var(--sk-border-hover)] shadow-[0_24px_60px_-20px_rgba(29,26,74,0.32)] overflow-hidden animate-comic-pop"
               style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
-              <div className="px-5 sm:px-6 py-4 border-b border-[var(--sk-border-subtle)] flex items-center justify-between flex-shrink-0">
+              <div className="px-5 sm:px-6 py-4 border-b border-[var(--sk-border-subtle)] flex items-center justify-between flex-shrink-0 bg-gradient-to-r from-[#f7f6ff] via-[var(--sk-card)] to-[#fff5fa] dark:from-[#211d42] dark:via-[#1b1838] dark:to-[#281b3b]">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-8 h-8 rounded-xl bg-[var(--sk-pri)]/12 text-[var(--sk-pri)] flex items-center justify-center flex-shrink-0">
-                    <Sparkles className="w-4 h-4" />
+                  <span className="w-9 h-9 rounded-2xl bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] shadow-xs flex items-center justify-center flex-shrink-0">
+                    <GuildCrestSvg className="w-5 h-5" />
                   </span>
                   <div className="min-w-0">
                     <h2 className="font-display font-bold text-base text-[var(--sk-ink)] leading-tight">
-                      冒险者身份卡
+                      冒险者通行证
                     </h2>
                     <p className="text-[11px] text-[var(--sk-dim)] truncate">
-                      免注册游客登录 · 留言与评论全站同步
+                      免注册领取 · 留言与评论全站同步
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-[var(--sk-card-muted)] hover:bg-[var(--sk-border-subtle)] text-[var(--sk-dim)] flex items-center justify-center cursor-pointer flex-shrink-0"
+                  className="w-8 h-8 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] text-[var(--sk-dim)] hover:text-[var(--sk-ink)] flex items-center justify-center cursor-pointer flex-shrink-0 transition-colors"
                   aria-label="关闭窗口"
                 >
                   <X className="w-4 h-4" />
@@ -246,31 +246,24 @@ export default function GuestAuthButton() {
               </div>
 
               <form onSubmit={handleSave} className="p-5 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto">
-                {/* Collectible Anime Guild Pass Preview */}
-                <div className="relative rounded-2xl overflow-hidden p-4 sm:p-5 bg-gradient-to-br from-[#1d2552] via-[#2b346e] to-[#231b4a] text-white border border-white/15 shadow-[0_12px_26px_-10px_rgba(29,26,74,0.55)]">
-                  {/* Subtle orbital rings & shimmer */}
+                {/* Airy Pastel Japanese Guild Boarding Pass Preview (Zero Dark Gradient!) */}
+                <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#f5f3ff] via-[#ffffff] to-[#fff1f8] dark:from-[#231f47] dark:via-[#1c1939] dark:to-[#2c1d3d] border border-[var(--sk-border-hover)] shadow-[0_10px_26px_-14px_rgba(90,79,216,0.28)]">
+                  {/* Subtle halftone dot corner */}
                   <div
-                    className="absolute -right-8 -top-10 w-36 h-36 rounded-full border border-white/12 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <div
-                    className="absolute right-4 -bottom-14 w-32 h-32 rounded-full bg-[#ff6eb4]/20 blur-2xl pointer-events-none"
+                    className="absolute top-0 right-0 w-36 h-36 opacity-[0.18] pointer-events-none"
+                    style={{
+                      backgroundImage: 'radial-gradient(var(--sk-pri) 1.2px, transparent 1.2px)',
+                      backgroundSize: '8px 8px',
+                      maskImage: 'radial-gradient(circle at top right, black 15%, transparent 72%)',
+                      WebkitMaskImage: 'radial-gradient(circle at top right, black 15%, transparent 72%)',
+                    }}
                     aria-hidden="true"
                   />
 
-                  <div className="relative z-10 flex items-center justify-between text-[10px] font-mono tracking-[0.14em] text-white/65 mb-3">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
-                      DAFEIYU GUILD PASS
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-white/10 text-white/85 font-bold">
-                      #{computeGuildCode(nickname)}
-                    </span>
-                  </div>
-
-                  <div className="relative z-10 flex items-center gap-3.5">
-                    <div className="p-0.5 rounded-2xl bg-gradient-to-tr from-[#6ee7b7] via-[#8f8df7] to-[#ff6eb4] shadow-md flex-shrink-0">
-                      <div className="rounded-[14px] overflow-hidden bg-[#1b1742]">
+                  {/* Top ticket section */}
+                  <div className="relative z-10 p-4 pb-3.5 flex items-center gap-3.5">
+                    <div className="p-0.5 rounded-2xl bg-gradient-to-tr from-[#8f8df7] via-[#c7c3ff] to-[#ff6eb4] shadow-xs flex-shrink-0">
+                      <div className="rounded-[14px] overflow-hidden bg-[var(--sk-card)]">
                         <AvatarView
                           avatarId={avatarId}
                           avatarUrl={previewAvatarUrl}
@@ -280,22 +273,40 @@ export default function GuestAuthButton() {
                       </div>
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold tracking-[0.14em] text-[var(--sk-pri)] uppercase">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        DAFEIYU GUILD PASS
+                      </div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-display font-extrabold text-lg text-white truncate">
+                        <span className="font-display font-extrabold text-lg text-[var(--sk-ink)] truncate">
                           {nickname.trim() || '未命名冒险者'}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ff6eb4]/25 text-[#ffd4ea] border border-[#ff6eb4]/40 flex-shrink-0">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--sk-acc)]/12 text-[var(--sk-acc)] border border-[var(--sk-acc)]/25 flex-shrink-0">
                           {advTitle}
                         </span>
                       </div>
-                      <p className="text-[11px] text-white/70 font-mono">
-                        {avatarTab === 'qq'
-                          ? '头像源 · QQ 实时同步'
-                          : avatarTab === 'custom'
-                          ? '头像源 · 本地自定义头像'
-                          : '头像源 · 异世界矢量徽章'}
-                      </p>
                     </div>
+                  </div>
+
+                  {/* Perforated Ticket Stub Divider with side cutouts */}
+                  <div className="relative flex items-center">
+                    <span className="w-3.5 h-3.5 -ml-2 rounded-full bg-[var(--sk-card)] border-r border-[var(--sk-border-hover)] flex-shrink-0" />
+                    <div className="flex-1 border-t border-dashed border-[var(--sk-border-hover)]/80" />
+                    <span className="w-3.5 h-3.5 -mr-2 rounded-full bg-[var(--sk-card)] border-l border-[var(--sk-border-hover)] flex-shrink-0" />
+                  </div>
+
+                  {/* Bottom Ticket Stub Metadata */}
+                  <div className="relative z-10 px-4 py-2.5 flex items-center justify-between text-[10.5px] font-mono text-[var(--sk-dim)]">
+                    <span>
+                      {avatarTab === 'qq'
+                        ? 'AVATAR · QQ 实时同步'
+                        : avatarTab === 'custom'
+                        ? 'AVATAR · 本地自定义'
+                        : 'AVATAR · 异世界徽章'}
+                    </span>
+                    <span className="font-extrabold text-[var(--sk-pri)]">
+                      #{computeGuildCode(nickname)}
+                    </span>
                   </div>
                 </div>
 
@@ -454,10 +465,10 @@ export default function GuestAuthButton() {
 
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[var(--sk-ink)] text-[var(--sk-card)] border-2 border-[var(--sk-ink)] shadow-[3px_4px_0_var(--sk-soft)] hover:-translate-y-0.5 text-xs font-bold transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#6c63ec] to-[#ff5fa8] text-white shadow-[0_8px_18px_-6px_rgba(108,99,236,0.5)] hover:brightness-105 hover:-translate-y-0.5 text-xs font-bold transition-all cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    保存并登录
+                    签发通行证
                   </button>
                 </div>
               </form>

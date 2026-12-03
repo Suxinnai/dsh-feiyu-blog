@@ -2,10 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCw, Sparkles, X } from 'lucide-react';
 import { getGuestProfile } from '../lib/guest-profile';
+import { OmikujiTubeSvg } from './FeiyuIcons';
 
 interface FortuneEntry {
   rank: string;
-  badgeCls: string;
+  stampText: string;
   poem: string;
   good: string;
   avoid: string;
@@ -15,43 +16,43 @@ interface FortuneEntry {
 const FORTUNES: FortuneEntry[] = [
   {
     rank: '干饭大吉',
-    badgeCls: 'bg-amber-400/20 text-amber-200 border-amber-300/40',
+    stampText: '大吉',
     poem: '热气腾腾白米饭，万事顺遂无烦恼！今天灵感和胃口都会拉满哦~',
     good: '多吃一碗白米饭、写下新想法、看一集治愈番',
     avoid: '空腹改代码、说大肥鱼胖',
-    luckyItem: '刚出锅的白米饭 🍚',
+    luckyItem: '刚出锅的白米饭',
   },
   {
     rank: '摸鱼特吉',
-    badgeCls: 'bg-emerald-400/20 text-emerald-200 border-emerald-300/40',
+    stampText: '特吉',
     poem: '深海微风吹过呆毛，今天效率翻倍，剩下的时间可以理直气壮摸鱼！',
     good: '逛小红书找灵感、给大肥鱼留言、听轻音乐',
     avoid: '熬夜内耗、忘记保存进度',
-    luckyItem: '冰镇海盐汽水 🫧',
+    luckyItem: '冰镇海盐汽水',
   },
   {
     rank: '星咏大吉',
-    badgeCls: 'bg-pink-400/20 text-pink-200 border-pink-300/40',
+    stampText: '大吉',
     poem: '异世界星光正落在你肩上，卡壳许久的难题今天会突然冒出妙解！',
     good: '开启新副本、分享作品、偶遇一篇旧日志',
     avoid: '自我怀疑、半夜重构',
-    luckyItem: '蓝色鲸鱼发卡 🐋',
+    luckyItem: '蓝色鲸鱼发卡',
   },
   {
     rank: '云旅中吉',
-    badgeCls: 'bg-sky-400/20 text-sky-200 border-sky-300/40',
+    stampText: '中吉',
     poem: '海风与远方都在等你，哪怕不出门，心里也能装下一整片晴朗海岸。',
     good: '看大肥鱼云游记、出门散步吹风、拍张天空照',
     avoid: '一直盯着屏幕不眨眼',
-    luckyItem: '便携云旅行相机 📷',
+    luckyItem: '便携云旅行相机',
   },
   {
     rank: '傲娇小吉',
-    badgeCls: 'bg-violet-400/20 text-violet-200 border-violet-300/40',
+    stampText: '小吉',
     poem: '哼、虽然嘴上不承认，但今天其实有悄悄的好运正在向你靠近呢！',
     good: '夸大肥鱼可爱、喝杯热茶、早点钻进被窝',
     avoid: '叫鲸鱼是鱼、戳大肥鱼呆毛超过 5 次',
-    luckyItem: '四格漫画手账本 📒',
+    luckyItem: '四格漫画手账本',
   },
 ];
 
@@ -172,17 +173,17 @@ export default function FeiyuEasterEggs() {
 
   return createPortal(
     <>
-      {/* 1. Anti-Fat Tsundere Comic Banner */}
+      {/* 1. Anti-Fat Tsundere Airy Comic Alert Banner */}
       {antiFatMsg && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[140] w-[calc(100%-24px)] max-w-lg animate-comic-pop pointer-events-none">
-          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#1d1a4a] text-white border-2 border-[#ff5fa8] shadow-[6px_6px_0_rgba(255,95,168,0.45)]">
+          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--sk-card)] text-[var(--sk-ink)] border-2 border-[var(--sk-acc)] shadow-[0_14px_32px_-12px_rgba(255,95,168,0.45)]">
             <img
               src="/dafeiyu-avatar.png"
               alt="炸毛的大肥鱼"
-              className="w-11 h-11 rounded-xl border-2 border-white/80 object-cover flex-shrink-0"
+              className="w-11 h-11 rounded-xl border border-[var(--sk-acc)]/40 object-cover flex-shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[10px] font-mono font-extrabold text-[#ff88be] tracking-wider uppercase">
+              <div className="text-[10px] font-mono font-extrabold text-[var(--sk-acc)] tracking-wider uppercase">
                 DAFEIYU ALERT // 炸毛警告
               </div>
               <p className="text-xs sm:text-sm font-bold leading-snug">{antiFatMsg}</p>
@@ -219,10 +220,10 @@ export default function FeiyuEasterEggs() {
         </div>
       )}
 
-      {/* 3. Daily Fortune Shrine Slip Modal */}
+      {/* 3. Authentic Pastel Japanese Washi Paper Omikuji Modal (Zero Dark Gradient!) */}
       {fortuneOpen && (
         <div
-          className="fixed inset-0 z-[135] bg-[#141033]/65 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[135] bg-[#1d1a4a]/35 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setFortuneOpen(false);
           }}
@@ -231,73 +232,91 @@ export default function FeiyuEasterEggs() {
             role="dialog"
             aria-modal="true"
             aria-label="大肥鱼今日签筒"
-            className={`w-full max-w-md rounded-3xl overflow-hidden bg-[var(--sk-card)] border-[2.4px] border-[var(--sk-ink)] shadow-[8px_10px_0_var(--sk-soft)] animate-comic-pop transition-transform ${
+            className={`w-full max-w-[410px] rounded-3xl overflow-hidden bg-gradient-to-b from-[#fffdf9] via-[var(--sk-card)] to-[#f7f5ff] dark:from-[#211d40] dark:via-[#1b1838] dark:to-[#181533] border border-[var(--sk-border-hover)] shadow-[0_24px_60px_-20px_rgba(29,26,74,0.32)] p-3 animate-comic-pop transition-transform ${
               shaking ? 'scale-95 rotate-1' : ''
             }`}
           >
-            {/* Ocean Shrine Top */}
-            <div className="relative px-6 py-5 bg-gradient-to-br from-[#1d2752] via-[#2c3a74] to-[#231b4a] text-white">
+            {/* Delicate Japanese Washi Inner Frame */}
+            <div className="relative rounded-[1.25rem] border border-dashed border-[var(--sk-acc)]/35 p-5 sm:p-6 space-y-5 overflow-hidden">
+              {/* Subtle sakura corner halftone */}
+              <div
+                className="absolute top-0 right-0 w-36 h-36 opacity-[0.16] pointer-events-none"
+                style={{
+                  backgroundImage: 'radial-gradient(var(--sk-acc) 1.2px, transparent 1.2px)',
+                  backgroundSize: '8px 8px',
+                  maskImage: 'radial-gradient(circle at top right, black 15%, transparent 72%)',
+                  WebkitMaskImage: 'radial-gradient(circle at top right, black 15%, transparent 72%)',
+                }}
+                aria-hidden="true"
+              />
+
               <button
                 type="button"
                 onClick={() => setFortuneOpen(false)}
                 aria-label="关闭签筒"
-                className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-white/12 hover:bg-white/22 text-white flex items-center justify-center cursor-pointer"
+                className="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] text-[var(--sk-dim)] hover:text-[var(--sk-ink)] flex items-center justify-center cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
 
-              <div className="flex items-center gap-3.5">
-                <img
-                  src="/dafeiyu-chibi.png"
-                  alt="大肥鱼签筒"
-                  className="h-16 w-auto object-contain drop-shadow-md flex-shrink-0"
-                />
-                <div className="space-y-1.5">
-                  <div className="text-[10.5px] font-mono tracking-widest text-white/70 uppercase">
+              {/* Shrine Header + Vermilion Seal Stamp */}
+              <div className="relative z-10 flex items-center gap-3.5 pr-8">
+                <div className="w-14 h-14 rounded-2xl bg-[#fff3f8] dark:bg-[#331c31] border border-[#ffd0e6] dark:border-[#5e2f56] flex items-center justify-center flex-shrink-0">
+                  <OmikujiTubeSvg className="w-10 h-10" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="text-[10.5px] font-mono font-bold tracking-[0.16em] text-[var(--sk-pri)] uppercase">
                     {getBeijingDateKey()} · 异世界御神签
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-2xl font-display font-black tracking-tight">
+                    <span className="text-2xl font-display font-black text-[var(--sk-ink)] tracking-tight">
                       {fortune.rank}
                     </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${fortune.badgeCls}`}>
-                      大肥鱼亲签
+                    <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md border-2 border-[#e11d74]/70 text-[#e11d74] dark:text-[#ff7eb9] text-[10px] font-serif font-black -rotate-6">
+                      {fortune.stampText}
                     </span>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Slip Body */}
-            <div className="p-6 space-y-4">
-              <p className="text-sm sm:text-[15px] font-serif text-[var(--sk-ink)] leading-relaxed bg-[var(--sk-card-muted)]/70 p-4 rounded-2xl border border-[var(--sk-border-subtle)]">
-                「{fortune.poem}」
-              </p>
+              {/* Poem Box with mini Da Feiyu peeking */}
+              <div className="relative z-10 flex items-center gap-3 p-4 rounded-2xl bg-[var(--sk-card-muted)]/65 border border-[var(--sk-border-subtle)]">
+                <img
+                  src="/dafeiyu-chibi.png"
+                  alt="大肥鱼签灵"
+                  className="h-16 w-auto object-contain flex-shrink-0 drop-shadow-sm"
+                />
+                <p className="text-sm font-serif text-[var(--sk-ink)]/92 leading-relaxed">
+                  「{fortune.poem}」
+                </p>
+              </div>
 
-              <div className="grid grid-cols-1 gap-2.5 text-xs">
+              {/* Good / Avoid / Lucky Item */}
+              <div className="relative z-10 space-y-2 text-xs">
                 <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/8 border border-emerald-500/20">
-                  <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold flex-shrink-0">
+                  <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/18 text-emerald-700 dark:text-emerald-300 font-bold flex-shrink-0">
                     宜
                   </span>
                   <span className="text-[var(--sk-ink)]/90 leading-relaxed">{fortune.good}</span>
                 </div>
                 <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-rose-500/8 border border-rose-500/20">
-                  <span className="px-1.5 py-0.5 rounded-md bg-rose-500/20 text-rose-700 dark:text-rose-300 font-bold flex-shrink-0">
+                  <span className="px-1.5 py-0.5 rounded-md bg-rose-500/18 text-rose-700 dark:text-rose-300 font-bold flex-shrink-0">
                     忌
                   </span>
                   <span className="text-[var(--sk-ink)]/90 leading-relaxed">{fortune.avoid}</span>
                 </div>
-                <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[var(--sk-card-muted)]/60">
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[var(--sk-card-muted)]/65 border border-[var(--sk-border-subtle)]/70">
                   <span className="font-mono text-[var(--sk-dim)] font-bold">今日幸运物</span>
                   <span className="font-bold text-[var(--sk-pri)]">{fortune.luckyItem}</span>
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-between gap-3">
+              {/* Actions */}
+              <div className="relative z-10 pt-1 flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={rerollFortune}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--sk-card-muted)] hover:bg-[var(--sk-pri)]/12 text-xs font-bold text-[var(--sk-ink)] hover:text-[var(--sk-pri)] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] text-xs font-bold text-[var(--sk-ink)] hover:text-[var(--sk-pri)] transition-colors cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${shaking ? 'animate-spin' : ''}`} />
                   再摇一签
@@ -305,7 +324,7 @@ export default function FeiyuEasterEggs() {
                 <button
                   type="button"
                   onClick={() => setFortuneOpen(false)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--sk-ink)] text-[var(--sk-card)] text-xs font-bold hover:bg-[var(--sk-pri)] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-gradient-to-r from-[#6c63ec] to-[#ff5fa8] text-white text-xs font-bold shadow-[0_6px_16px_-6px_rgba(108,99,236,0.5)] hover:brightness-105 transition-all cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   收下好运

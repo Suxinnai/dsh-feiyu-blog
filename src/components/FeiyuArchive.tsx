@@ -26,6 +26,7 @@ import type { FeiyuComicEntry, FeiyuDiaryEntry, FeiyuFeedData } from '../lib/daf
 import type { DeviceStatus, FeiyuEmotionDims } from '../lib/status-store';
 import type { SakugaTabsElement } from '../types/sakuga';
 import FeedRiceWidget from './FeedRiceWidget';
+import { OmikujiTubeSvg } from './FeiyuIcons';
 
 interface Props {
   initialStatus: DeviceStatus;
@@ -334,8 +335,8 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
             <button
               type="button"
               onClick={handlePoke}
-              title="点一下戳戳管理员大肥鱼！"
-              className="relative w-24 sm:w-32 aspect-[3/4] rounded-2xl bg-gradient-to-b from-[#eef2ff] to-[#e8f0ff] dark:from-[#1f2459] dark:to-[#241b4b] border-2 border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] flex items-center justify-center p-2 flex-shrink-0 cursor-pointer group"
+              title="点一下戳戳大肥鱼！"
+              className="relative w-24 sm:w-32 aspect-[3/4] rounded-2xl bg-gradient-to-b from-[#eef2ff] via-[#f8f7ff] to-[#fff1f8] dark:from-[#1f2459] dark:to-[#241b4b] border border-[var(--sk-border-hover)] shadow-[0_10px_24px_-12px_rgba(90,79,216,0.28)] flex items-center justify-center p-2 flex-shrink-0 cursor-pointer group"
             >
               <img
                 src="/dafeiyu.png"
@@ -562,9 +563,9 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('feiyu:open-fortune'))}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-hover)] hover:border-[var(--sk-pri)]/70 hover:bg-[var(--sk-pri)]/6 hover:-translate-y-0.5 text-xs font-bold text-[var(--sk-ink)] shadow-xs transition-all cursor-pointer whitespace-nowrap"
+            className="group inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-hover)] hover:border-[var(--sk-pri)]/70 hover:bg-[var(--sk-pri)]/6 hover:-translate-y-0.5 text-xs font-bold text-[var(--sk-ink)] shadow-xs transition-all cursor-pointer whitespace-nowrap"
           >
-            <span>🎋</span>
+            <OmikujiTubeSvg className="w-5 h-5 group-hover:rotate-6 transition-transform" />
             <span>今日抽签</span>
           </button>
           <a
@@ -676,15 +677,21 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
             </div>
           ) : (
             <>
-              {/* Hero Ocean-Indigo Journey Banner */}
-              <div className="relative rounded-[1.5rem] overflow-hidden border-[2.2px] border-[var(--sk-ink)] shadow-[6px_7px_0_var(--sk-soft)] bg-gradient-to-br from-[#1f294d] via-[#283666] to-[#1b2242] text-white p-5 sm:p-8">
-                {/* Subtle orbital rings decoration */}
+              {/* Airy Coastal Sky-Lavender Postcard Banner (Zero Dark Gradient!) */}
+              <div className="card-sk relative overflow-hidden bg-gradient-to-br from-[#edf4ff] via-[#f7f6ff] to-[#fff2f9] dark:from-[#1f264c] dark:via-[#1b1c3c] dark:to-[#271b3b] p-5 sm:p-8">
+                {/* Subtle halftone sky texture & orbital rings */}
                 <div
-                  className="absolute -right-12 -top-12 w-72 h-72 rounded-full border border-white/10 pointer-events-none"
+                  className="absolute top-0 right-0 w-64 h-64 opacity-[0.16] dark:opacity-[0.1] pointer-events-none"
+                  style={{
+                    backgroundImage: 'radial-gradient(var(--sk-pri) 1.3px, transparent 1.3px)',
+                    backgroundSize: '10px 10px',
+                    maskImage: 'radial-gradient(circle at top right, black 15%, transparent 72%)',
+                    WebkitMaskImage: 'radial-gradient(circle at top right, black 15%, transparent 72%)',
+                  }}
                   aria-hidden="true"
                 />
                 <div
-                  className="absolute right-8 -bottom-24 w-80 h-80 rounded-full border border-white/8 pointer-events-none"
+                  className="absolute -right-12 -top-12 w-72 h-72 rounded-full border border-dashed border-[var(--sk-soft)]/70 pointer-events-none"
                   aria-hidden="true"
                 />
 
@@ -692,27 +699,27 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                   <div className="flex-1 min-w-0 space-y-4 w-full">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
                           travel.traveling
-                            ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30'
-                            : 'bg-white/15 text-white/85 border border-white/20'
+                            ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                            : 'bg-[var(--sk-card)] text-[var(--sk-dim)] border-[var(--sk-border-subtle)]'
                         }`}
                       >
                         <span className="relative flex h-2 w-2">
                           {travel.traveling && (
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                           )}
                           <span
                             className={`relative inline-flex rounded-full h-2 w-2 ${
-                              travel.traveling ? 'bg-emerald-300' : 'bg-white/60'
+                              travel.traveling ? 'bg-emerald-500' : 'bg-[var(--sk-dim)]'
                             }`}
                           />
                         </span>
                         {travel.traveling ? '旅途中' : '已返程休整'}
                       </span>
 
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-mono text-white/80">
-                        <Calendar className="w-3 h-3" />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--sk-card)]/90 border border-[var(--sk-border-subtle)] text-[11px] font-mono text-[var(--sk-dim)]">
+                        <Calendar className="w-3 h-3 text-[var(--sk-pri)]" />
                         {travel.startedAt} 出发
                       </span>
 
@@ -727,7 +734,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                             window.showSakugaToast?.('复制失败，请手动复制地址栏~');
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/12 hover:bg-white/22 text-[11px] font-bold text-white/90 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--sk-card)]/90 hover:bg-[var(--sk-pri)]/12 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)]/45 text-[11px] font-bold text-[var(--sk-pri)] transition-colors cursor-pointer"
                         title="复制云旅行游记直达链接"
                       >
                         <Share2 className="w-3 h-3" />
@@ -736,34 +743,34 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                     </div>
 
                     <div className="space-y-1.5">
-                      <h3 className="text-2xl sm:text-3xl font-display font-black tracking-tight flex items-center gap-2">
-                        <MapPin className="w-6 h-6 text-[#7ee8c7] flex-shrink-0" />
+                      <h3 className="text-2xl sm:text-3xl font-display font-black tracking-tight text-[var(--sk-ink)] flex items-center gap-2">
+                        <MapPin className="w-6 h-6 text-[var(--sk-acc)] flex-shrink-0" />
                         <span>{travel.destination}</span>
                       </h3>
                       {travel.why && (
-                        <p className="text-sm sm:text-[15px] text-white/82 font-serif leading-relaxed max-w-xl">
+                        <p className="text-sm sm:text-[15px] text-[var(--sk-dim)] font-serif leading-relaxed max-w-xl">
                           {travel.why}
                         </p>
                       )}
                     </div>
 
                     {travel.mood && (
-                      <p className="text-xs font-medium text-white/75">
-                        此刻心情 · <span className="text-[#ffd7ec] font-semibold">{travel.mood}</span>
+                      <p className="text-xs font-medium text-[var(--sk-dim)]">
+                        此刻心情 · <span className="text-[var(--sk-acc)] font-bold">{travel.mood}</span>
                       </p>
                     )}
 
                     {/* Progress Bar */}
                     <div className="space-y-1.5 max-w-md pt-1">
-                      <div className="flex items-center justify-between text-xs font-mono text-white/80">
+                      <div className="flex items-center justify-between text-xs font-mono text-[var(--sk-dim)]">
                         <span>
-                          已完成 {travel.completedDays} / {travel.plannedDays} 天
+                          已完成 <strong className="text-[var(--sk-ink)]">{travel.completedDays} / {travel.plannedDays}</strong> 天
                         </span>
-                        <span className="font-bold text-[#7ee8c7]">{travelProgressPct}%</span>
+                        <span className="font-bold text-[var(--sk-pri)]">{travelProgressPct}%</span>
                       </div>
-                      <div className="h-2.5 w-full rounded-full bg-white/15 overflow-hidden">
+                      <div className="h-2.5 w-full rounded-full bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] p-0.5 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#6ee7b7] via-[#8f8df7] to-[#ff6eb4] transition-all duration-500"
+                          className="h-full rounded-full bg-gradient-to-r from-[#34d399] via-[#6c63ec] to-[#ff5fa8] transition-all duration-500"
                           style={{ width: `${Math.max(travelProgressPct, 8)}%` }}
                         />
                       </div>
@@ -775,7 +782,7 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                     <img
                       src="/dafeiyu-chibi.png"
                       alt="云旅行中的大肥鱼"
-                      className="h-40 sm:h-52 w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.35)]"
+                      className="h-40 sm:h-48 w-auto object-contain drop-shadow-[0_12px_20px_rgba(29,26,74,0.16)]"
                     />
                   </div>
                 </div>
