@@ -18,9 +18,13 @@ const {
 } = Astro.props;
 
 const siteTitle = title.includes(SITE.author) ? title : `${title} | ${SITE.author}`;
-const ogImageUrl = image.startsWith("http")
-    ? image
-    : new URL(image, Astro.site || Astro.url).toString();
+const useDynamicOg = !image || image === SITE.defaultOgImage;
+const resolvedImage = useDynamicOg
+    ? `/api/og?title=${encodeURIComponent(title)}&subtitle=${encodeURIComponent(description)}`
+    : image;
+const ogImageUrl = resolvedImage.startsWith("http")
+    ? resolvedImage
+    : new URL(resolvedImage, Astro.site || Astro.url).toString();
 ---
 
 <!-- Global Metadata -->

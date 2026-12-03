@@ -2,6 +2,7 @@
 import { render } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CommentBoard from "../../components/CommentBoard";
+import FeedRiceWidget from "../../components/FeedRiceWidget";
 import {
     Calendar,
     ArrowLeft,
@@ -21,6 +22,7 @@ import {
 import { renderDynamicMarkdown } from "../../lib/markdown";
 
 export const prerender = false;
+Astro.response.headers.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=180");
 
 const rawSlug = Astro.params.slug || "";
 const post = await getPostBySlug(rawSlug);
@@ -216,6 +218,14 @@ const tocIndentMap: Record<number, string> = {
                     </div>
                 </div>
 
+                <!-- 投喂大肥鱼白米饭 & 真实阅读量统计 -->
+                <FeedRiceWidget
+                    client:visible
+                    slug={`blog/${post.id}`}
+                    mode="article"
+                    trackView={true}
+                />
+
                 <!-- Prev / Next Navigation -->
                 {
                     (prevPost || nextPost) && (
@@ -353,6 +363,38 @@ const tocIndentMap: Record<number, string> = {
                     }
                 });
                 pre.appendChild(btn);
+            });
+
+            // 文章正文图片点击灯箱放大预览
+            prose.querySelectorAll("img").forEach((img) => {
+                if (img.dataset.lightboxBound === "1") return;
+                img.dataset.lightboxBound = "1";
+                img.classList.add("cursor-zoom-in", "transition-transform", "duration-200", "hover:scale-[1.01]");
+                img.addEventListener(
+                    "click",
+                    () => {
+                        const overlay = document.createElement("div");
+                        overlay.className =
+                            "fixed inset-0 z-[110] bg-[#141033]/88 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 cursor-zoom-out";
+                        const zoomed = document.createElement("img");
+                        zoomed.src = img.currentSrc || img.src;
+                        zoomed.alt = img.alt || "";
+                        zoomed.className =
+                            "max-w-[94vw] max-h-[88vh] rounded-2xl border-2 border-white/25 shadow-2xl object-contain";
+                        overlay.appendChild(zoomed);
+                        const close = () => {
+                            overlay.remove();
+                            window.removeEventListener("keydown", onEsc);
+                        };
+                        const onEsc = (ev: KeyboardEvent) => {
+                            if (ev.key === "Escape") close();
+                        };
+                        overlay.addEventListener("click", close);
+                        window.addEventListener("keydown", onEsc);
+                        document.body.appendChild(overlay);
+                    },
+                    { signal }
+                );
             });
         }
 

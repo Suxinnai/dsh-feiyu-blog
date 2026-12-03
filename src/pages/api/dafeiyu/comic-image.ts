@@ -20,12 +20,23 @@ export const GET: APIRoute = async ({ request }) => {
   }
 
   try {
-    const dataUrl = await getDafeiyuStore().getComicImage(day, page);
-    if (!dataUrl) {
+    const stored = await getDafeiyuStore().getComicImage(day, page);
+    if (!stored) {
       return new Response('Not Found', { status: 404 });
     }
 
-    const match = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    // If stored as an external Vercel Blob / R2 HTTPS URL, redirect cleanly with long CDN cache
+    if (/^https?:\/\//i.test(stored)) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: stored,
+          'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000',
+        },
+      });
+    }
+
+    const match = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(stored);
     if (!match) {
       return new Response('Corrupted image data', { status: 500 });
     }
@@ -36,7 +47,7 @@ export const GET: APIRoute = async ({ request }) => {
       status: 200,
       headers: {
         'Content-Type': mime,
-        'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
+        'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000',
       },
     });
   } catch (error) {
@@ -90,11 +101,59 @@ export const POST: APIRoute = async ({ request }) => {
       );
     }
 
-    await getDafeiyuStore().saveComicImage(day, page, dataUrl);
-    const publicUrl = `/api/dafeiyu/comic-image?day=${day}&page=${page}`;
+    // Optional Vercel Blob offload: when BLOB_READ_WRITE_TOKEN is configured in Vercel,
+    // upload image bytes directly to Vercel Blob and store only the lightweight URL in Redis!
+    const blobToken =
+      process.env.BLOB_READ_WRITE_TOKEN || import.meta.env.BLOB_READ_WRITE_TOKEN;
+    let storedValue = dataUrl;
+    let publicUrl = `/api/dafeiyu/comic-image?day=${day}&page=${page}`;
+    let storage: 'blob' | 'redis' = 'redis';
+
+    if (blobToken) {
+      const m = /^data:(image\/(webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+      if (m) {
+        try {
+          const ext = m[2] === 'jpeg' ? 'jpg' : m[2];
+          const bytes = Buffer.from(m[3], 'base64');
+          const pathname = `dafeiyu/comics/${day}-p${page}.${ext}`;
+          const blobRes = await fetch(
+            `https://blob.vercel-storage.com/${encodeURIComponent(pathname)}`,
+            {
+              method: 'PUT',
+              headers: {
+                Authorization: `Bearer ${blobToken}`,
+                'x-content-type': m[1],
+                'x-add-random-suffix': '0',
+                'x-api-version': '7',
+              },
+              body: bytes,
+            }
+          );
+          if (blobRes.ok) {
+            const blobJson = (await blobRes.json()) as { url?: string };
+            if (blobJson.url) {
+              storedValue = blobJson.url;
+              publicUrl = blobJson.url;
+              storage = 'blob';
+            }
+          }
+        } catch (blobErr) {
+          console.warn('[api/dafeiyu/comic-image] Vercel Blob upload failed, falling back to Redis:', blobErr);
+        }
+      }
+    }
+
+    await getDafeiyuStore().saveComicImage(day, page, storedValue);
 
     return new Response(
-      JSON.stringify({ success: true, day, page, url: publicUrl, size: dataUrl.length }),
+      JSON.stringify({
+        success: true,
+        day,
+        page,
+        url: publicUrl,
+        storage,
+        size: dataUrl.length,
+      }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   } catch (error) {

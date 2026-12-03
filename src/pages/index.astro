@@ -13,12 +13,19 @@ import {
     MessageSquare,
     Layers,
 } from "lucide-react";
-import { getActiveRoadmap, roadmaps } from "../data/roadmaps/index";
-import { animeList } from "../data/anime";
+import { getMergedActiveRoadmap, getMergedRoadmaps } from "../lib/roadmap-store";
+import { getMergedAnimeList } from "../lib/anime-store";
 import { getPublishedPosts } from "../lib/posts";
 import { SITE } from "../data/site";
 
-const roadmapData = getActiveRoadmap();
+Astro.response.headers.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=180");
+
+const [roadmapData, roadmaps, animeList, allPosts] = await Promise.all([
+    getMergedActiveRoadmap(),
+    getMergedRoadmaps(),
+    getMergedAnimeList(),
+    getPublishedPosts(),
+]);
 
 // 与路线图详情页保持统一：按主线任务项统计，避免数字不一致
 let totalItems = 0;
@@ -41,7 +48,6 @@ const activeSectionTitle =
     roadmapData.sections[0]?.title ||
     "主线修炼";
 
-const allPosts = await getPublishedPosts();
 const latestPosts = allPosts.slice(0, 3);
 const seriesCount = new Set(
     allPosts.map((p) => p.data.series).filter(Boolean)

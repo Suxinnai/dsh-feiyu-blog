@@ -55,9 +55,28 @@ export const GET: APIRoute = async ({ request }) => {
   const url = new URL(request.url);
   const authed = isAuthorizedAdmin(request);
   const slugParam = url.searchParams.get('slug');
+  const randomMode = url.searchParams.get('random') === '1';
   const includeDrafts = authed && url.searchParams.get('includeDrafts') === '1';
 
   try {
+    if (randomMode) {
+      const posts = await getAllPosts({ includeDrafts: false });
+      const ids = posts.map((p) => p.id);
+      const exclude = url.searchParams.get('exclude') || '';
+      const pool = ids.filter((id) => id !== exclude);
+      const pick =
+        pool.length > 0
+          ? pool[Math.floor(Math.random() * pool.length)]
+          : ids[0] || '';
+      return new Response(JSON.stringify({ ids, random: pick }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        },
+      });
+    }
+
     if (slugParam) {
       const post = await getPostBySlug(slugParam, includeDrafts || authed);
       if (!post) {

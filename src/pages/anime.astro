@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { animeList } from "../data/anime";
+import { getMergedAnimeList } from "../lib/anime-store";
 import {
     Star,
     Play,
@@ -13,6 +13,9 @@ import {
     ChevronDown,
     Check,
 } from "lucide-react";
+
+Astro.response.headers.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=180");
+const animeList = await getMergedAnimeList();
 
 const stats = {
     total: animeList.length,

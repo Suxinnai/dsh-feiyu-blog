@@ -1,0 +1,30 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import AdminDashboard from "../components/AdminDashboard";
+import { ShieldCheck } from "lucide-react";
+
+export const prerender = false;
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+---
+
+<BaseLayout
+    title="轻运维控制台"
+    description="Suxinnai.World 应急管理后台（受 STATUS_SECRET 鉴权保护）。"
+>
+    <section class="container-custom py-8 md:py-14">
+        <header class="mb-8 space-y-2.5 max-w-3xl">
+            <span class="badge-sk">
+                <ShieldCheck className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
+                ADMIN CONSOLE // PROTECTED
+            </span>
+            <h1 class="text-3xl sm:text-4xl font-display font-bold text-[var(--sk-ink)] tracking-tight">
+                异世界<span class="text-[var(--sk-pri)]">轻运维后台</span>
+            </h1>
+            <p class="text-sm text-[var(--sk-dim)] font-serif">
+                平时在 QQ 喊大肥鱼管理即可；这里用于长文排版、批量审留言、改追番/路线进度与查看 NAS 同步心跳。
+            </p>
+        </header>
+
+        <AdminDashboard client:load />
+    </section>
+</BaseLayout>

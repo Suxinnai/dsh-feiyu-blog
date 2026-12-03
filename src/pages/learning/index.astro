@@ -1,7 +1,11 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { roadmaps, type Roadmap } from "../../data/roadmaps/index";
+import { type Roadmap } from "../../data/roadmaps/index";
+import { getMergedRoadmaps } from "../../lib/roadmap-store";
 import { Map, Trophy, ArrowUpRight, Sparkles } from "lucide-react";
+
+Astro.response.headers.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=180");
+const roadmaps = await getMergedRoadmaps();
 
 function calcRoadmapProgress(map: Roadmap) {
     let total = 0;

@@ -25,6 +25,7 @@ import {
   saveGuestProfile,
   type GuestProfile,
 } from '../lib/guest-profile';
+import { recordVisitorCommentId } from './FeiyuReplyBell';
 
 interface Props {
   slug: string;
@@ -90,6 +91,49 @@ const QUICK_KAOMOJIS = [
   '(ノへ￣、)',
   'Σ(っ °Д °;)っ',
 ];
+
+const FEIYU_STICKERS: Array<{ id: string; label: string; caption: string; img: string; accent: string }> = [
+  { id: '干饭', label: '🍚 干饭大肥鱼', caption: '白米饭真香!', img: '/dafeiyu-avatar.jpg', accent: 'bg-amber-500/12 border-amber-500/30 text-amber-700 dark:text-amber-300' },
+  { id: '傲娇', label: '😤 才不是鱼', caption: '鲸鱼才不是鱼!', img: '/dafeiyu-avatar.jpg', accent: 'bg-rose-500/12 border-rose-500/30 text-rose-700 dark:text-rose-300' },
+  { id: '摸鱼', label: '🫧 深海摸鱼', caption: '机房摸鱼中~', img: '/dafeiyu-chibi.png', accent: 'bg-sky-500/12 border-sky-500/30 text-sky-700 dark:text-sky-300' },
+  { id: '贴贴', label: '💖 冒险者贴贴', caption: '贴贴 ♡', img: '/dafeiyu-avatar.jpg', accent: 'bg-pink-500/12 border-pink-500/30 text-pink-700 dark:text-pink-300' },
+  { id: '旅行', label: '🧳 云旅行出发', caption: '去看世界!', img: '/dafeiyu-chibi.png', accent: 'bg-indigo-500/12 border-indigo-500/30 text-indigo-700 dark:text-indigo-300' },
+  { id: '加油', label: '✨ 冲呀', caption: '今天也要加油!', img: '/dafeiyu-chibi.png', accent: 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300' },
+];
+
+function renderCommentContent(text: string) {
+  const regex = /\[贴纸:([^\]]{1,12})\]/g;
+  const parts: Array<string | (typeof FEIYU_STICKERS)[number]> = [];
+  let lastIdx = 0;
+  let m: RegExpExecArray | null;
+  while ((m = regex.exec(text)) !== null) {
+    if (m.index > lastIdx) parts.push(text.slice(lastIdx, m.index));
+    const found = FEIYU_STICKERS.find((s) => s.id === m![1]);
+    if (found) parts.push(found);
+    else parts.push(m[0]);
+    lastIdx = m.index + m[0].length;
+  }
+  if (lastIdx < text.length) parts.push(text.slice(lastIdx));
+  if (parts.length === 1 && typeof parts[0] === 'string') return text;
+
+  return parts.map((p, idx) =>
+    typeof p === 'string' ? (
+      <span key={idx}>{p}</span>
+    ) : (
+      <span
+        key={idx}
+        className={`inline-flex items-center gap-1.5 align-middle mx-1 my-0.5 pl-1 pr-2.5 py-0.5 rounded-xl border text-xs font-bold ${p.accent}`}
+      >
+        <img
+          src={p.img}
+          alt={p.caption}
+          className="w-6 h-6 rounded-lg object-cover bg-white/80 flex-shrink-0"
+        />
+        <span>{p.caption}</span>
+      </span>
+    )
+  );
+}
 
 function resolveTagBadge(raw?: string): {
   label: string;
@@ -296,6 +340,7 @@ export default function CommentBoard({
       }
 
       setComments((prev) => [data.comment!, ...prev]);
+      recordVisitorCommentId(data.comment.id);
       setContent('');
       setReplyTo(null);
       setShowEmojiBar(false);
@@ -519,17 +564,36 @@ export default function CommentBoard({
             />
 
             {showEmojiBar && (
-              <div className="mx-3 mb-2 flex flex-wrap gap-1.5 p-2 rounded-xl bg-[var(--sk-card)] border border-[var(--sk-border-subtle)]">
-                {QUICK_KAOMOJIS.map((token) => (
-                  <button
-                    key={token}
-                    type="button"
-                    onClick={() => insertToken(token)}
-                    className="px-2 py-1 rounded-lg text-xs font-mono font-medium bg-[var(--sk-card-muted)]/70 text-[var(--sk-ink)] hover:bg-[var(--sk-acc)]/12 hover:text-[var(--sk-acc)] transition-colors cursor-pointer"
-                  >
-                    {token}
-                  </button>
-                ))}
+              <div className="mx-3 mb-2 space-y-2 p-2.5 rounded-xl bg-[var(--sk-card)] border border-[var(--sk-border-subtle)]">
+                <div className="flex flex-wrap gap-1.5">
+                  {FEIYU_STICKERS.map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => insertToken(` [贴纸:${st.id}] `)}
+                      className={`inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-lg border text-[11px] font-bold hover:scale-[1.03] transition-transform cursor-pointer ${st.accent}`}
+                    >
+                      <img
+                        src={st.img}
+                        alt={st.caption}
+                        className="w-5 h-5 rounded-md object-cover bg-white/80"
+                      />
+                      <span>{st.id}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1.5 border-t border-[var(--sk-border-subtle)]/70">
+                  {QUICK_KAOMOJIS.map((token) => (
+                    <button
+                      key={token}
+                      type="button"
+                      onClick={() => insertToken(token)}
+                      className="px-2 py-1 rounded-lg text-xs font-mono font-medium bg-[var(--sk-card-muted)]/70 text-[var(--sk-ink)] hover:bg-[var(--sk-acc)]/12 hover:text-[var(--sk-acc)] transition-colors cursor-pointer"
+                    >
+                      {token}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -570,7 +634,7 @@ export default function CommentBoard({
                   }`}
                 >
                   <Smile className="w-3.5 h-3.5" />
-                  颜文字
+                  表情 / 贴纸
                 </button>
               </div>
 
@@ -628,7 +692,8 @@ export default function CommentBoard({
             return (
               <article
                 key={item.id}
-                className={`card-sk p-4 sm:p-6 ${
+                id={`cmt-${item.id}`}
+                className={`card-sk p-4 sm:p-6 scroll-mt-24 ${
                   isKeeper
                     ? 'border-[var(--sk-pri)]/30 bg-gradient-to-br from-[var(--sk-card)] via-[var(--sk-card)] to-[#f5f4ff] dark:to-[#1d1a3d]'
                     : ''
@@ -674,7 +739,7 @@ export default function CommentBoard({
                     </div>
 
                     <p className="text-sm text-[var(--sk-ink)]/90 leading-7 whitespace-pre-wrap break-words">
-                      {item.content}
+                      {renderCommentContent(item.content)}
                     </p>
 
                     <div className="flex items-center gap-2 mt-3">
@@ -716,7 +781,8 @@ export default function CommentBoard({
                       return (
                         <div
                           key={rep.id}
-                          className="p-3 sm:p-3.5 rounded-xl bg-[var(--sk-card-muted)]/65"
+                          id={`cmt-${rep.id}`}
+                          className="p-3 sm:p-3.5 rounded-xl bg-[var(--sk-card-muted)]/65 scroll-mt-24"
                         >
                           <div className="flex items-start gap-2.5">
                             <AvatarView
@@ -745,7 +811,7 @@ export default function CommentBoard({
                                 </time>
                               </div>
                               <p className="text-[13px] sm:text-sm text-[var(--sk-ink)]/90 leading-relaxed whitespace-pre-wrap break-words">
-                                {rep.content}
+                                {renderCommentContent(rep.content)}
                               </p>
                               <div className="flex items-center gap-2 mt-2">
                                 <button

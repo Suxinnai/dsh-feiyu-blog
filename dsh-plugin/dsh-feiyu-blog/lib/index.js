@@ -1203,7 +1203,7 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
   return {
     name: TOOL_NAME,
     description:
-      '管理主人 Suxinnai 的个人博客（https://www.sunoiny.online / Suxinnai.World）。仅主人绑定 QQ 私聊和大肥鱼自主值班会话可用。支持完整博客管理：查看概览(overview)、同步实时状态(sync_status)、同步日记(sync_diaries)、同步每日漫画(sync_comics)、查看留言/文章评论(list_comments)、点赞或取消点赞留言/评论(like_comment)、回复留言或文章评论并可顺手点赞(reply_comment)、发布酒馆动态(post_note)、删除垃圾留言(delete_comment)、查看文章列表(list_posts)、读取文章正文(get_post)、发布新文章(publish_post)、编辑已有文章(edit_post)、删除文章(delete_post)。严禁在公开内容中暴露 QQ 号、群号、NAS 路径或密钥。',
+      '管理主人 Suxinnai 的个人博客（https://www.sunoiny.online / Suxinnai.World）。仅主人绑定 QQ 私聊和大肥鱼自主值班会话可用。支持完整博客管理：查看概览(overview)、同步实时状态(sync_status)、同步日记(sync_diaries)、同步每日漫画(sync_comics)、同步云旅行(sync_travel)、查看留言/文章评论(list_comments)、点赞或取消点赞留言/评论(like_comment)、回复留言或文章评论并可顺手点赞(reply_comment)、发布酒馆动态(post_note)、删除垃圾留言(delete_comment)、查看文章列表(list_posts)、读取文章正文(get_post)、发布新文章(publish_post)、编辑已有文章(edit_post)、删除文章(delete_post)、追番管理(list_anime/upsert_anime/delete_anime)、学习路线管理(list_roadmaps/toggle_roadmap_item)。严禁在公开内容中暴露 QQ 号、群号、NAS 路径或密钥。',
     timeoutMs: 45_000,
     parameters: {
       type: 'object',
@@ -1226,6 +1226,11 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
             'publish_post',
             'edit_post',
             'delete_post',
+            'list_anime',
+            'upsert_anime',
+            'delete_anime',
+            'list_roadmaps',
+            'toggle_roadmap_item',
           ],
           description: '要执行的博客管理操作',
         },
@@ -1313,6 +1318,47 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
         force: {
           type: 'boolean',
           description: 'reply_comment 强制追加回复，或 sync_comics 强制重新同步最近漫画',
+        },
+        animeId: {
+          type: 'string',
+          description: 'upsert_anime / delete_anime 时的番剧 ID（可留空，会自动按 title 匹配或生成）',
+        },
+        animeStatus: {
+          type: 'string',
+          enum: ['watching', 'completed', 'planned'],
+          description: 'upsert_anime 时的追番状态（watching/completed/planned）',
+        },
+        progress: {
+          type: 'integer',
+          minimum: 0,
+          description: 'upsert_anime 时的已看集数',
+        },
+        totalEpisodes: {
+          type: 'integer',
+          minimum: 1,
+          description: 'upsert_anime 时的总集数',
+        },
+        rating: {
+          type: 'number',
+          minimum: 0,
+          maximum: 10,
+          description: 'upsert_anime 时的评分（0-10）',
+        },
+        studio: {
+          type: 'string',
+          description: 'upsert_anime 时的制作公司',
+        },
+        roadmapId: {
+          type: 'string',
+          description: 'toggle_roadmap_item 时的路线图 ID（如 ai-coding / web-fullstack）',
+        },
+        itemId: {
+          type: 'string',
+          description: 'toggle_roadmap_item 时的任务项 ID',
+        },
+        completed: {
+          type: 'boolean',
+          description: 'toggle_roadmap_item 时显式设置完成状态（留空则自动翻转）',
         },
       },
       required: ['action'],
@@ -1776,6 +1822,128 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
           action: 'delete_post',
           baseUrl: res.baseUrl,
           summary: `已从博客移除文章 ${targetSlug}。`,
+          data: res.data,
+        }
+      }
+
+      if (args.action === 'list_anime') {
+        const res = await callBlogApi(pluginConfig, secret, '/api/anime', { signal })
+        if (!res.ok) {
+          return { ok: false, action: 'list_anime', summary: `获取追番列表失败：${res.error}` }
+        }
+        const list = Array.isArray(res.data?.anime) ? res.data.anime : []
+        const brief = list
+          .slice(0, 12)
+          .map((a) => `${a.title}（${a.id}，${a.status}，${a.progress}/${a.totalEpisodes}集，★${a.rating}）`)
+          .join('；')
+        return {
+          ok: true,
+          action: 'list_anime',
+          baseUrl: res.baseUrl,
+          summary: `共 ${list.length} 部追番记录：${brief}`,
+          data: list,
+        }
+      }
+
+      if (args.action === 'upsert_anime') {
+        const res = await callBlogApi(pluginConfig, secret, '/api/anime', {
+          method: 'POST',
+          body: {
+            action: 'upsert',
+            ...(args.animeId ? { id: String(args.animeId) } : {}),
+            ...(args.title ? { title: sanitizeText(String(args.title)) } : {}),
+            ...(args.animeStatus ? { status: args.animeStatus } : {}),
+            ...(args.progress !== undefined ? { progress: Number(args.progress) } : {}),
+            ...(args.totalEpisodes !== undefined ? { totalEpisodes: Number(args.totalEpisodes) } : {}),
+            ...(args.rating !== undefined ? { rating: Number(args.rating) } : {}),
+            ...(args.description ? { description: sanitizeText(String(args.description)) } : {}),
+            ...(args.coverImage ? { cover: String(args.coverImage) } : {}),
+            ...(args.studio ? { studio: sanitizeText(String(args.studio)) } : {}),
+            ...(Array.isArray(args.tags) ? { genre: args.tags } : {}),
+          },
+          signal,
+        })
+        if (!res.ok) {
+          return { ok: false, action: 'upsert_anime', summary: `更新追番失败：${res.error}` }
+        }
+        const a = res.data?.anime
+        return {
+          ok: true,
+          action: 'upsert_anime',
+          baseUrl: res.baseUrl,
+          summary: `已更新追番《${a?.title || args.title || args.animeId}》：${a?.progress}/${a?.totalEpisodes} 集（${a?.status}）！`,
+          data: a,
+        }
+      }
+
+      if (args.action === 'delete_anime') {
+        const id = String(args.animeId || args.slug || '').trim()
+        if (!id) {
+          return { ok: false, action: 'delete_anime', summary: '删除追番需要提供 animeId。' }
+        }
+        const res = await callBlogApi(pluginConfig, secret, '/api/anime', {
+          method: 'POST',
+          body: { action: 'delete', id },
+          signal,
+        })
+        if (!res.ok) {
+          return { ok: false, action: 'delete_anime', summary: `删除追番失败：${res.error}` }
+        }
+        return {
+          ok: true,
+          action: 'delete_anime',
+          baseUrl: res.baseUrl,
+          summary: `已从追番画册移除 ${id}。`,
+          data: res.data,
+        }
+      }
+
+      if (args.action === 'list_roadmaps') {
+        const res = await callBlogApi(pluginConfig, secret, '/api/roadmaps', { signal })
+        if (!res.ok) {
+          return { ok: false, action: 'list_roadmaps', summary: `获取学习路线失败：${res.error}` }
+        }
+        const list = Array.isArray(res.data?.roadmaps) ? res.data.roadmaps : []
+        const brief = list
+          .map((r) => `${r.title}（${r.id}，${r.completed}/${r.total}，${r.percent}%）`)
+          .join('；')
+        return {
+          ok: true,
+          action: 'list_roadmaps',
+          baseUrl: res.baseUrl,
+          summary: `当前学习路线：${brief}`,
+          data: list,
+        }
+      }
+
+      if (args.action === 'toggle_roadmap_item') {
+        const roadmapId = String(args.roadmapId || '').trim()
+        const itemId = String(args.itemId || '').trim()
+        if (!roadmapId || !itemId) {
+          return {
+            ok: false,
+            action: 'toggle_roadmap_item',
+            summary: '更新学习路线任务需要提供 roadmapId 和 itemId。',
+          }
+        }
+        const res = await callBlogApi(pluginConfig, secret, '/api/roadmaps', {
+          method: 'POST',
+          body: {
+            action: 'toggle_item',
+            roadmapId,
+            itemId,
+            ...(typeof args.completed === 'boolean' ? { completed: args.completed } : {}),
+          },
+          signal,
+        })
+        if (!res.ok) {
+          return { ok: false, action: 'toggle_roadmap_item', summary: `更新路线图任务失败：${res.error}` }
+        }
+        return {
+          ok: true,
+          action: 'toggle_roadmap_item',
+          baseUrl: res.baseUrl,
+          summary: `已将学习路线 ${roadmapId} 的任务 ${itemId} 标记为${res.data?.completed ? '已完成 ✅' : '待攻克'}！`,
           data: res.data,
         }
       }

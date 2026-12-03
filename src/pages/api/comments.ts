@@ -5,6 +5,7 @@ import {
   SEED_GUESTBOOK_COMMENT,
   type CommentItem,
 } from '../../lib/comments-store';
+import { checkRateLimit, detectSpamContent } from '../../lib/rate-limit';
 
 export const prerender = false;
 
@@ -61,6 +62,55 @@ function sanitizeAvatarUrl(raw: unknown): string | undefined {
 
 export const GET: APIRoute = async ({ request }) => {
   const url = new URL(request.url);
+
+  const checkRepliesRaw = url.searchParams.get('checkReplies');
+  if (checkRepliesRaw) {
+    const ids = Array.from(
+      new Set(
+        checkRepliesRaw
+          .split(',')
+          .map((s) => s.trim())
+          .filter((s) => /^[a-z0-9_-]{6,64}$/i.test(s))
+      )
+    ).slice(0, 20);
+    if (ids.length === 0) {
+      return new Response(JSON.stringify({ notifications: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+      });
+    }
+    try {
+      const recent = await getCommentsStore().listAllRecent(80);
+      const idSet = new Set(ids);
+      const notifications = recent
+        .filter((c) => c.parentId && idSet.has(c.parentId) && c.isAdmin)
+        .map((c) => ({
+          id: c.id,
+          parentId: c.parentId,
+          slug: c.slug,
+          author: c.author,
+          avatarId: c.avatarId,
+          content: c.content.slice(0, 120),
+          createdAt: c.createdAt,
+          url: c.slug === 'guestbook' ? `/guestbook#cmt-${c.id}` : `/${c.slug}/#cmt-${c.id}`,
+        }))
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, 10);
+      return new Response(JSON.stringify({ notifications }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'private, max-age=15',
+        },
+      });
+    } catch (error) {
+      console.warn('[api/comments GET checkReplies] fallback:', error);
+      return new Response(JSON.stringify({ notifications: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+  }
 
   if (url.searchParams.get('pending') === '1') {
     if (!isAuthorizedAdmin(request)) {
@@ -153,6 +203,15 @@ export const POST: APIRoute = async ({ request }) => {
     const store = getCommentsStore();
 
     if (action === 'like' || action === 'unlike') {
+      if (!isAuthorizedAdmin(request)) {
+        const rl = await checkRateLimit(request, 'comment-like', 30, 300);
+        if (!rl.allowed) {
+          return new Response(JSON.stringify({ error: '点赞太快啦，请稍等几分钟再试~' }), {
+            status: 429,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+      }
       const id = String(body.id || '').trim();
       if (!id) {
         return new Response(JSON.stringify({ error: '缺少评论 ID' }), {
@@ -284,6 +343,14 @@ export const POST: APIRoute = async ({ request }) => {
       });
     }
 
+    const rl = await checkRateLimit(request, 'comment-create', 5, 600);
+    if (!rl.allowed) {
+      return new Response(
+        JSON.stringify({ error: '发送太频繁啦，大肥鱼忙不过来了，请稍等片刻再留言~' }),
+        { status: 429, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     const author = String(body.author || '').trim().slice(0, 24);
     const content = String(body.content || '').trim().slice(0, 600);
 
@@ -295,6 +362,13 @@ export const POST: APIRoute = async ({ request }) => {
     }
     if (!content) {
       return new Response(JSON.stringify({ error: '留言内容不能为空哦~' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    const spamReason = detectSpamContent(content);
+    if (spamReason) {
+      return new Response(JSON.stringify({ error: spamReason }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });

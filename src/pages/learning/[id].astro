@@ -1,12 +1,13 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getRoadmapById } from "../../data/roadmaps/index";
+import { getMergedRoadmapById } from "../../lib/roadmap-store";
 import { Check, Star, ArrowLeft } from "lucide-react";
 
 export const prerender = false;
+Astro.response.headers.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=180");
 
 const { id } = Astro.params;
-const roadmapData = getRoadmapById(id || "");
+const roadmapData = await getMergedRoadmapById(id || "");
 
 if (!roadmapData) {
     return Astro.redirect("/404");

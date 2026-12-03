@@ -4,6 +4,7 @@ import { getPublishedPosts } from "../../lib/posts";
 import { BookOpen, Layers, ArrowUpRight } from "lucide-react";
 
 const allPosts = await getPublishedPosts();
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=180');
 
 const seriesMap = new Map<
     string,

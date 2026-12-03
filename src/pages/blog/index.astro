@@ -5,6 +5,7 @@ import { getPublishedPosts } from "../../lib/posts";
 import { ChevronDown, Search, Tag, X } from "lucide-react";
 
 const posts = await getPublishedPosts();
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=180');
 
 const tagCounts = new Map<string, number>();
 posts.forEach((post) => {

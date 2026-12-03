@@ -15,6 +15,7 @@ import {
   Maximize2,
   Send,
   Server,
+  Share2,
   Sparkles,
   Users,
   Wallet,
@@ -24,6 +25,7 @@ import {
 import type { FeiyuComicEntry, FeiyuDiaryEntry, FeiyuFeedData } from '../lib/dafeiyu-store';
 import type { DeviceStatus, FeiyuEmotionDims } from '../lib/status-store';
 import type { SakugaTabsElement } from '../types/sakuga';
+import FeedRiceWidget from './FeedRiceWidget';
 
 interface Props {
   initialStatus: DeviceStatus;
@@ -185,6 +187,15 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
 
   useEffect(() => {
     setMounted(true);
+    try {
+      const url = new URL(window.location.href);
+      const qTab = url.searchParams.get('tab') || url.hash.replace(/^#/, '');
+      if (qTab === 'comics' || qTab === 'travel' || qTab === 'diaries') {
+        setActiveTab(qTab);
+      }
+    } catch {
+      // ignore
+    }
   }, []);
 
   useEffect(() => {
@@ -196,6 +207,15 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
       const val = detail?.value || el.value;
       if (val === 'comics' || val === 'travel' || val === 'diaries') {
         setActiveTab(val);
+        try {
+          const url = new URL(window.location.href);
+          if (val === 'comics') url.searchParams.delete('tab');
+          else url.searchParams.set('tab', val);
+          url.hash = '';
+          window.history.replaceState({}, '', url.toString());
+        } catch {
+          // ignore
+        }
       }
     };
     el.addEventListener('change', onChange);
@@ -537,12 +557,15 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
           )}
         </div>
 
-        <a
-          href="/guestbook"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sk-pri)] hover:text-[var(--sk-acc)] transition-colors self-start sm:self-auto"
-        >
-          去留言酒馆和大肥鱼搭话 →
-        </a>
+        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+          <FeedRiceWidget slug="dafeiyu" mode="compact" />
+          <a
+            href="/guestbook"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sk-pri)] hover:text-[var(--sk-acc)] transition-colors"
+          >
+            去留言酒馆和大肥鱼搭话 →
+          </a>
+        </div>
       </div>
 
       {/* Tab 1: Compact 2-Column Daily Comics Gallery (No Giant Full-Screen Bloat!) */}
@@ -683,6 +706,24 @@ export default function FeiyuArchive({ initialStatus, initialFeed }: Props) {
                         <Calendar className="w-3 h-3" />
                         {travel.startedAt} 出发
                       </span>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const shareUrl = `${window.location.origin}/dafeiyu?tab=travel`;
+                            await navigator.clipboard.writeText(shareUrl);
+                            window.showSakugaToast?.('云旅行直达链接已复制！');
+                          } catch {
+                            window.showSakugaToast?.('复制失败，请手动复制地址栏~');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/12 hover:bg-white/22 text-[11px] font-bold text-white/90 transition-colors cursor-pointer"
+                        title="复制云旅行游记直达链接"
+                      >
+                        <Share2 className="w-3 h-3" />
+                        分享游记
+                      </button>
                     </div>
 
                     <div className="space-y-1.5">

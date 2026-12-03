@@ -13,6 +13,7 @@ import {
   Music,
   Palette,
   PenTool,
+  Plane,
   Server,
   Smartphone,
   Sparkles,
@@ -523,14 +524,26 @@ export default function DigitalTwinReact() {
               </div>
             </div>
           ) : (
-            <a
-              href="/dafeiyu"
-              title="查看大肥鱼的值班日记与每日四格漫画"
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--sk-card-muted)] hover:bg-[var(--sk-pri)]/15 text-[var(--sk-ink)] hover:text-[var(--sk-pri)] transition-colors flex-shrink-0 whitespace-nowrap group/link"
-            >
-              <span className="text-[11px] font-bold">日记 & 漫画</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-[var(--sk-acc)] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-transform" />
-            </a>
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              {travelInfo && (
+                <a
+                  href="/dafeiyu?tab=travel"
+                  title={`查看大肥鱼在 ${travelInfo.destination} 的云游记`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-500/12 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 transition-colors whitespace-nowrap"
+                >
+                  <Plane className="w-3 h-3" />
+                  <span className="text-[11px] font-bold">云游记</span>
+                </a>
+              )}
+              <a
+                href="/dafeiyu"
+                title="查看大肥鱼的值班日记与每日四格漫画"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--sk-card-muted)] hover:bg-[var(--sk-pri)]/15 text-[var(--sk-ink)] hover:text-[var(--sk-pri)] transition-colors whitespace-nowrap group/link"
+              >
+                <span className="text-[11px] font-bold">日记 & 漫画</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-[var(--sk-acc)] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-transform" />
+              </a>
+            </div>
           )}
         </div>
 

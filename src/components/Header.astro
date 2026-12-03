@@ -1,7 +1,7 @@
 ---
-import { Menu, X, Sun, Moon, ChevronDown, Shuffle } from "lucide-react";
-import { getPublishedPosts } from "../lib/posts";
+import { Menu, X, Sun, Moon, ChevronDown, Shuffle, Search } from "lucide-react";
 import GuestAuthButton from "./GuestAuthButton";
+import FeiyuReplyBell from "./FeiyuReplyBell";
 
 const primaryNav = [
     { name: "首页", href: "/", alt: "Home" },
@@ -16,9 +16,6 @@ const secondaryNav = [
     { name: "留言酒馆", href: "/guestbook", alt: "Guestbook" },
     { name: "角色档案", href: "/about", alt: "Profile" },
 ];
-
-const allPosts = await getPublishedPosts();
-const allPostIds = allPosts.map((post) => post.id);
 
 const isPathActive = (href: string) =>
     href === "/"
@@ -142,8 +139,18 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
         <div class="hidden md:flex items-center gap-2 justify-self-end">
             <button
                 type="button"
+                id="cmdk-search-btn"
+                title="全站搜索 (Ctrl+K / ⌘K)"
+                aria-label="全站搜索"
+                class="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-pri)] text-xs font-bold text-[var(--sk-dim)] transition-all cursor-pointer"
+            >
+                <Search className="w-3.5 h-3.5" />
+                <kbd class="hidden xl:inline px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-[var(--sk-card)] border border-[var(--sk-border-subtle)] text-[var(--sk-dim)]">⌘K</kbd>
+            </button>
+
+            <button
+                type="button"
                 id="random-post-btn"
-                data-slugs={JSON.stringify(allPostIds)}
                 title="随机偶遇一篇文章"
                 class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[var(--sk-card-muted)]/85 border border-[var(--sk-border-subtle)] hover:border-[var(--sk-pri)] hover:text-[var(--sk-pri)] text-xs font-bold text-[var(--sk-dim)] transition-all cursor-pointer"
             >
@@ -168,6 +175,10 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
                 </div>
             </button>
 
+            <div transition:persist="feiyu-bell-desktop">
+                <FeiyuReplyBell client:load />
+            </div>
+
             <div transition:persist="guest-auth-desktop">
                 <GuestAuthButton client:load />
             </div>
@@ -175,6 +186,18 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
 
         <!-- Mobile Actions -->
         <div class="md:hidden flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <button
+                type="button"
+                id="mobile-cmdk-btn"
+                aria-label="全站搜索"
+                title="全站搜索"
+                class="w-9 h-9 rounded-xl flex items-center justify-center bg-[var(--sk-card-muted)] border border-[var(--sk-border-subtle)] text-[var(--sk-ink)] active:scale-95 transition-transform cursor-pointer"
+            >
+                <Search className="w-4 h-4" />
+            </button>
+            <div transition:persist="feiyu-bell-mobile">
+                <FeiyuReplyBell client:load />
+            </div>
             <div transition:persist="guest-auth-mobile">
                 <GuestAuthButton client:load />
             </div>
@@ -366,32 +389,44 @@ const isSecondaryActive = secondaryNav.some((item) => isPathActive(item.href));
             link.addEventListener("click", () => setMobileMenuOpen(false), { signal });
         });
 
+        [
+            document.getElementById("cmdk-search-btn"),
+            document.getElementById("mobile-cmdk-btn"),
+        ].forEach((btn) => {
+            btn?.addEventListener(
+                "click",
+                () => {
+                    setMobileMenuOpen(false);
+                    window.dispatchEvent(new CustomEvent("suxinnai:open-search"));
+                },
+                { signal }
+            );
+        });
+
         randomBtns.forEach((btn) => {
             btn?.addEventListener(
                 "click",
-                (e) => {
+                async (e) => {
                     const fx = window.SakugaFX;
                     const target = e.currentTarget as HTMLElement | null;
                     if (fx?.at && target) {
                         const c = fx.at(target);
                         fx.shards?.(c.x, c.y, { n: 6, speed: 140, size: 5, life: 0.55, arc: 6.28, grav: 200 });
                     }
-                    const desktopBtn = document.getElementById("random-post-btn");
-                    const raw = desktopBtn?.dataset.slugs;
-                    if (raw) {
-                        try {
-                            const ids = JSON.parse(raw) as string[];
-                            if (ids.length > 0) {
-                                const randomId =
-                                    ids[Math.floor(Math.random() * ids.length)];
-                                setTimeout(() => {
-                                    window.location.href = `/blog/${encodeURIComponent(randomId)}`;
-                                }, 180);
+                    try {
+                        const curPath = window.location.pathname.replace(/^\/blog\/|\/$/g, "");
+                        const res = await fetch(
+                            `/api/posts?random=1&exclude=${encodeURIComponent(curPath)}`
+                        );
+                        if (res.ok) {
+                            const data = (await res.json()) as { random?: string };
+                            if (data.random) {
+                                window.location.href = `/blog/${encodeURIComponent(data.random)}/`;
                                 return;
                             }
-                        } catch (err) {
-                            console.error("Failed to parse post ids", err);
                         }
+                    } catch (err) {
+                        console.error("Failed to fetch random post", err);
                     }
                     window.location.href = "/blog";
                 },

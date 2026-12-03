@@ -6,6 +6,7 @@ import { getStatusStore, normalizeStatus } from "../lib/status-store";
 import { Sparkles } from "lucide-react";
 
 export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=120');
 
 const [rawStatus, initialFeed] = await Promise.all([
     getStatusStore().get().catch(() => null),
