@@ -29,13 +29,36 @@ const DEFAULT_HEADERS = {
   Accept: 'application/json, text/plain, */*',
 };
 
-function cleanText(raw: unknown, maxLen = 140): string {
+const SPAM_TITLE_RE =
+  /开户|免五|免\s*5|返利|抽奖|拼车|代购|佣金|优惠券|低费率|万\s*0\.|推广|招募代理|私信领/u;
+const BLOCKED_V2EX_NODES = new Set([
+  '推广',
+  '交易',
+  '二手交易',
+  '优惠信息',
+  '酷工作',
+  '求职',
+  '宽带症候群',
+]);
+
+function cleanText(raw: unknown, maxLen = 120): string {
   const cleaned = String(raw || '')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/#{1,6}\s*/g, '')
+    .replace(/#[^#\s]{1,24}#/g, '')
+    .replace(/[*_`~>]+/g, ' ')
+    .replace(/[⚠️🔥🚨👇👉]+/gu, ' ')
+    .replace(/>>+/g, ' ')
+    .replace(/\|/g, '｜')
     .replace(/\s+/g, ' ')
     .trim();
   if (cleaned.length <= maxLen) return cleaned;
   return `${cleaned.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+function isSpamItem(title: string, summary = ''): boolean {
+  return SPAM_TITLE_RE.test(title) || SPAM_TITLE_RE.test(summary);
 }
 
 function formatWan(num: unknown): string | undefined {
@@ -200,16 +223,18 @@ async function fetchV2exHot(limit = 5): Promise<HotTrendItem[]> {
 
   const items: HotTrendItem[] = [];
   for (const row of rawList) {
-    const title = cleanText(row?.title, 90);
+    const title = cleanText(row?.title, 76);
     const url = typeof row?.url === 'string' ? row.url : '';
-    if (!title || !url) continue;
     const node = cleanText(row?.node?.title, 20);
+    const summary = cleanText(row?.content, 90);
+    if (!title || !url) continue;
+    if (BLOCKED_V2EX_NODES.has(node) || isSpamItem(title, summary)) continue;
     items.push({
       title,
       url,
       source: node ? `V2EX · ${node}` : 'V2EX 热议',
       category: '极客社区',
-      summary: cleanText(row?.content, 100) || undefined,
+      summary: summary || undefined,
       heat: row?.replies ? `${row.replies} 回复` : undefined,
       rank: items.length + 1,
     });
@@ -248,6 +273,7 @@ export async function fetchDailyHotTrends(): Promise<HotTrendsBundle> {
   const merged: HotTrendItem[] = [];
   for (const res of settled) {
     for (const item of res.items) {
+      if (isSpamItem(item.title, item.summary || '')) continue;
       const key = item.title.toLowerCase().replace(/[\s\p{P}]+/gu, '').slice(0, 28);
       if (!key || seen.has(key)) continue;
       seen.add(key);

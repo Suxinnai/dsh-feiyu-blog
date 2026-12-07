@@ -50,6 +50,26 @@ export function renderDynamicMarkdown(markdown: string): {
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;');
       },
+      table(token) {
+        const headerCells = token.header
+          .map((cell, idx) => {
+            const align = token.align[idx] ? ` style="text-align:${token.align[idx]}"` : '';
+            return `<th${align}>${this.parser.parseInline(cell.tokens)}</th>`;
+          })
+          .join('');
+        const bodyRows = token.rows
+          .map((row) => {
+            const cells = row
+              .map((cell, idx) => {
+                const align = token.align[idx] ? ` style="text-align:${token.align[idx]}"` : '';
+                return `<td${align}>${this.parser.parseInline(cell.tokens)}</td>`;
+              })
+              .join('');
+            return `<tr>${cells}</tr>`;
+          })
+          .join('');
+        return `<div class="article-table-wrap"><table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>\n`;
+      },
     },
   });
 

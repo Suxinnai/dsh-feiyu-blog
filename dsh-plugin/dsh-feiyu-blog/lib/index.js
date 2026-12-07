@@ -2500,7 +2500,7 @@ export function apply(ctx) {
                   .join('\n')
                 const coverTaskPrompt = [
                   '【博客文章封面自动绘制任务 · 无需转发 QQ】',
-                  '你的个人博客（DaFeiyu.World）刚刚通过发布工作流上线了新文章，请用你自己的生图工具，结合你自己的形象参考图，逐篇绘制一张 16:9 横版高清轻粉彩插画封面（画面禁止出现乱码文字、不要深黑沉重色调），每画完一张就调用 `feiyu_blog` 工具（`action="upload_post_cover"`, `slug="<文章slug>"`, `imagePath="<生图路径>"`）上传并自动绑定封面：',
+                  '你的个人博客（DaFeiyu.World）刚刚通过发布工作流上线了新文章，请立即调用 `image_edit` 工具（`size: "1536x1024"`，`image_paths: ["/workspace/feiyu-reference-images/canonical-turnaround.png"]`），严格还原你自己的蓝发双耳鳍小鲸鱼女仆形象，逐篇绘制一张横版高清日系轻粉彩插画封面（画面禁止出现任何文字、数字或水印，不要深黑沉重背景），每画完一张就调用 `feiyu_blog` 工具（`action="upload_post_cover"`, `slug="<文章slug>"`, `imagePath="<生成的图片路径>"`）压缩上传并自动绑定封面：',
                   taskLines,
                 ].join('\n')
                 try {
