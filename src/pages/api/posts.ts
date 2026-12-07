@@ -9,11 +9,10 @@ import {
 export const prerender = false;
 
 const COVER_POOL = [
-  '/images/cover-1.jpg',
-  '/images/cover-2.jpg',
-  '/images/cover-3.jpg',
-  '/images/cover-4.jpg',
-  '/images/cover-5.jpg',
+  '/车站.jpg',
+  '/车站2.png',
+  '/你的名字.png',
+  '/冬至快乐.jpg',
 ];
 
 function extractBearerToken(request: Request): string | null {

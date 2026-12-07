@@ -24,7 +24,7 @@ export interface BlogPost {
   staticEntry?: StaticBlogPost;
 }
 
-const DEFAULT_COVER = '/images/cover-1.jpg';
+const DEFAULT_COVER = '/车站.jpg';
 
 function toUnifiedStatic(entry: StaticBlogPost): BlogPost {
   return {

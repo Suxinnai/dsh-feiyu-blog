@@ -2,7 +2,13 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import BlogCard from "../../components/BlogCard.astro";
 import { getPublishedPosts } from "../../lib/posts";
-import { ArrowLeft, Layers } from "lucide-react";
+import {
+    getSolarTermState,
+    matchSolarTermOrder,
+    SOLAR_SERIES_NAME,
+} from "../../lib/solar-terms";
+import { DAILY_HOT_SERIES_NAME } from "../../lib/article-workflow";
+import { ArrowLeft, Calendar, CheckCircle2, Layers, Sparkles } from "lucide-react";
 
 const { series } = Astro.params;
 const decodedSeries = series ? decodeURIComponent(series) : "";
@@ -14,7 +20,19 @@ if (!posts || posts.length === 0) {
     return Astro.redirect("/404");
 }
 
+const isSolarSeries = decodedSeries === SOLAR_SERIES_NAME;
+const isDailyHotSeries = decodedSeries === DAILY_HOT_SERIES_NAME;
+
 const sortedPosts = [...posts].sort((a, b) => {
+    if (isSolarSeries) {
+        const orderA = matchSolarTermOrder(a) ?? a.data.seriesOrder ?? 99;
+        const orderB = matchSolarTermOrder(b) ?? b.data.seriesOrder ?? 99;
+        if (orderA !== orderB) return orderA - orderB;
+        return a.data.pubDate.valueOf() - b.data.pubDate.valueOf();
+    }
+    if (isDailyHotSeries) {
+        return b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
+    }
     if (a.data.seriesOrder !== undefined && b.data.seriesOrder !== undefined) {
         return a.data.seriesOrder - b.data.seriesOrder;
     }
@@ -22,6 +40,48 @@ const sortedPosts = [...posts].sort((a, b) => {
     if (b.data.seriesOrder !== undefined) return 1;
     return a.data.pubDate.valueOf() - b.data.pubDate.valueOf();
 });
+
+const latestUpdatedDate = posts.reduce(
+    (max, p) => (p.data.pubDate > max ? p.data.pubDate : max),
+    posts[0].data.pubDate
+);
+
+// 二十四节气专栏专属进度墙（严格按 01 立春 -> 24 大寒排序）
+const solarState = isSolarSeries ? getSolarTermState() : null;
+const publishedSolarMap = new Map<number, (typeof sortedPosts)[number]>();
+if (isSolarSeries) {
+    for (const p of sortedPosts) {
+        const ord = matchSolarTermOrder(p);
+        if (ord && !publishedSolarMap.has(ord)) {
+            publishedSolarMap.set(ord, p);
+        }
+    }
+}
+const solarPublishedCount = publishedSolarMap.size;
+const solarPercent = Math.round((solarPublishedCount / 24) * 100);
+
+const SEASON_STYLE: Record<string, { badge: string; ring: string; label: string }> = {
+    spring: {
+        badge: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60",
+        ring: "hover:border-emerald-300",
+        label: "春",
+    },
+    summer: {
+        badge: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/60",
+        ring: "hover:border-sky-300",
+        label: "夏",
+    },
+    autumn: {
+        badge: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60",
+        ring: "hover:border-amber-300",
+        label: "秋",
+    },
+    winter: {
+        badge: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60",
+        ring: "hover:border-indigo-300",
+        label: "冬",
+    },
+};
 ---
 
 <BaseLayout title={`${decodedSeries} | 专栏`} description={`专栏 ${decodedSeries} 的所有文章`}>
@@ -34,14 +94,14 @@ const sortedPosts = [...posts].sort((a, b) => {
             返回专栏列表
         </a>
 
-        <div class="card-sk-ink p-5 sm:p-8 mb-8 sm:mb-14 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+        <div class="card-sk-ink p-5 sm:p-8 mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
             <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 bg-[var(--sk-acc)] border-[2.5px] border-[var(--sk-ink)] shadow-[4px_4px_0_var(--sk-soft)] rounded-2xl flex items-center justify-center text-white flex-shrink-0">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-[#eef0ff] to-[#fdebf6] dark:from-[#262350] dark:to-[#352048] border-[2px] border-[var(--sk-pri)]/35 shadow-[3px_3px_0_var(--sk-soft)] rounded-2xl flex items-center justify-center text-[var(--sk-pri)] flex-shrink-0">
                     <Layers className="w-6 h-6 sm:w-7 sm:h-7" />
                 </div>
                 <div class="min-w-0">
                     <span class="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--sk-pri)] font-black">
-                        Series Collection
+                        {isSolarSeries ? "24 Solar Terms · Auto Calendar" : "Series Collection"}
                     </span>
                     <h1 class="text-xl sm:text-3xl font-display font-bold text-[var(--sk-ink)] leading-tight mt-0.5 break-words">
                         {decodedSeries}
@@ -50,44 +110,147 @@ const sortedPosts = [...posts].sort((a, b) => {
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs font-mono font-bold text-[var(--sk-ink)]">
-                <span class="px-3.5 py-1.5 rounded-xl bg-[var(--sk-card-muted)] border-2 border-[var(--sk-ink)]">
-                    共 {posts.length} 篇
+                <span class="px-3.5 py-1.5 rounded-xl bg-[var(--sk-card-muted)] border border-[var(--sk-pri)]/25 text-[var(--sk-pri)]">
+                    {isSolarSeries ? `已更新 ${solarPublishedCount} / 24 节气` : `共 ${posts.length} 篇`}
                 </span>
-                <span class="px-3.5 py-1.5 rounded-xl bg-[var(--sk-card-muted)] border-2 border-[var(--sk-border-subtle)] text-[var(--sk-dim)]">
-                    Updated {sortedPosts[sortedPosts.length - 1].data.pubDate.toLocaleDateString("zh-CN")}
+                <span class="px-3.5 py-1.5 rounded-xl bg-[var(--sk-card-muted)] border border-[var(--sk-border-subtle)] text-[var(--sk-dim)]">
+                    Updated {latestUpdatedDate.toLocaleDateString("zh-CN")}
                 </span>
             </div>
         </div>
+
+        {isSolarSeries && solarState && (
+            <div class="mb-12 rounded-[26px] border border-[var(--sk-border-subtle)] bg-gradient-to-br from-[#ffffff] via-[#faf9ff] to-[#fff6fb] dark:from-[#18172b] dark:via-[#1c1a34] dark:to-[#221a30] p-5 sm:p-7 shadow-[0_14px_34px_-22px_rgba(90,79,216,0.22)]">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-dashed border-[var(--sk-border-subtle)]">
+                    <div class="space-y-1">
+                        <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-extrabold uppercase tracking-[0.16em] text-[var(--sk-pri)]">
+                            <Sparkles className="w-3.5 h-3.5 text-[var(--sk-acc)]" />
+                            SOLAR TERMS ATLAS // 按立春 01 → 大寒 24 严格排序自动更新
+                        </div>
+                        <p class="text-sm text-[var(--sk-dim)]">
+                            当前节气：<strong class="text-[var(--sk-ink)]">第 {String(solarState.currentTerm.order).padStart(2, "0")} 候 · {solarState.currentTerm.name}</strong>
+                            <span class="mx-2 opacity-40">|</span>
+                            下一节气：<strong class="text-[var(--sk-pri)]">{solarState.nextTerm.name}</strong>（{solarState.nextTermDate}，还有 {solarState.daysUntilNext} 天）
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-3 min-w-[200px]">
+                        <div class="flex-1 h-2.5 rounded-full bg-[var(--sk-card-muted)] overflow-hidden border border-[var(--sk-border-subtle)]">
+                            <div
+                                class="h-full rounded-full bg-gradient-to-r from-[#6c63ec] to-[#ff5fa8] transition-all"
+                                style={`width: ${Math.max(4, solarPercent)}%`}
+                            />
+                        </div>
+                        <span class="text-xs font-mono font-black text-[var(--sk-pri)] whitespace-nowrap">
+                            {solarPublishedCount}/24 ({solarPercent}%)
+                        </span>
+                    </div>
+                </div>
+
+                <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+                    {solarState.calendar.map((entry) => {
+                        const published = publishedSolarMap.get(entry.term.order);
+                        const style = SEASON_STYLE[entry.term.season] || SEASON_STYLE.winter;
+                        const isCurrent = entry.term.order === solarState.currentTerm.order;
+                        const orderStr = String(entry.term.order).padStart(2, "0");
+
+                        if (published) {
+                            return (
+                                <a
+                                    href={`/blog/${encodeURIComponent(published.id)}/`}
+                                    class={`group relative rounded-2xl border p-3 bg-[var(--sk-card)] transition-all hover:-translate-y-0.5 hover:shadow-sm ${
+                                        isCurrent
+                                            ? "border-[var(--sk-pri)] ring-2 ring-[var(--sk-pri)]/15"
+                                            : "border-[var(--sk-border-subtle)] " + style.ring
+                                    }`}
+                                >
+                                    <div class="flex items-center justify-between gap-1 mb-1">
+                                        <span class="text-[10px] font-mono font-black text-[var(--sk-pri)]">
+                                            #{orderStr}
+                                        </span>
+                                        <span class={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${style.badge}`}>
+                                            {style.label}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="text-sm font-black text-[var(--sk-ink)] group-hover:text-[var(--sk-pri)] transition-colors">
+                                            {entry.term.name}
+                                        </span>
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                                    </div>
+                                    <div class="mt-1 text-[10px] font-mono text-[var(--sk-dim)] truncate">
+                                        {isCurrent ? "当令已更新" : "点击阅读 ↗"}
+                                    </div>
+                                </a>
+                            );
+                        }
+
+                        return (
+                            <div
+                                class={`rounded-2xl border border-dashed p-3 bg-[var(--sk-card-muted)]/45 opacity-80 ${
+                                    isCurrent
+                                        ? "border-[var(--sk-acc)]/70 bg-[#fff5fa] dark:bg-[#2a1a2a]"
+                                        : "border-[var(--sk-border-subtle)]"
+                                }`}
+                            >
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="text-[10px] font-mono font-bold text-[var(--sk-dim)]">
+                                        #{orderStr}
+                                    </span>
+                                    <span class={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border opacity-75 ${style.badge}`}>
+                                        {style.label}
+                                    </span>
+                                </div>
+                                <div class="text-sm font-bold text-[var(--sk-ink)]/75">
+                                    {entry.term.name}
+                                </div>
+                                <div class="mt-1 flex items-center gap-1 text-[10px] font-mono text-[var(--sk-dim)]">
+                                    <Calendar className="w-2.5 h-2.5 flex-shrink-0" />
+                                    <span>{entry.nextDate.slice(5)}</span>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        )}
 
         <div class="relative max-w-5xl mx-auto">
             <div class="absolute left-4 md:left-1/2 top-0 bottom-0 w-0.5 bg-[var(--sk-soft)] -translate-x-1/2 hidden md:block"></div>
 
             <div class="space-y-14 pb-14">
                 {
-                    sortedPosts.map((post, index) => (
-                        <div class={`relative flex flex-col md:flex-row gap-10 md:gap-20 items-center ${index % 2 === 0 ? "md:flex-row-reverse" : ""} group`}>
-                            <div class="absolute left-1/2 -translate-x-1/2 w-10 h-10 rounded-xl bg-[var(--sk-card)] border-[2.5px] border-[var(--sk-ink)] shadow-[3px_3px_0_var(--sk-soft)] z-10 hidden md:flex items-center justify-center group-hover:bg-[var(--sk-acc)] group-hover:text-white transition-colors">
-                                <span class="text-xs font-black font-mono">
-                                    {post.data.seriesOrder ?? index + 1}
-                                </span>
-                            </div>
+                    sortedPosts.map((post, index) => {
+                        const displayOrder = isSolarSeries
+                            ? (matchSolarTermOrder(post) ?? post.data.seriesOrder ?? index + 1)
+                            : isDailyHotSeries
+                            ? index + 1
+                            : (post.data.seriesOrder ?? index + 1);
+                        return (
+                            <div class={`relative flex flex-col md:flex-row gap-10 md:gap-20 items-center ${index % 2 === 0 ? "md:flex-row-reverse" : ""} group`}>
+                                <div class="absolute left-1/2 -translate-x-1/2 w-10 h-10 rounded-xl bg-[var(--sk-card)] border-[2.5px] border-[var(--sk-ink)] shadow-[3px_3px_0_var(--sk-soft)] z-10 hidden md:flex items-center justify-center group-hover:bg-[var(--sk-acc)] group-hover:text-white transition-colors">
+                                    <span class="text-xs font-black font-mono">
+                                        {displayOrder}
+                                    </span>
+                                </div>
 
-                            <div class="w-full md:w-[calc(50%-4.5rem)]">
-                                <BlogCard post={post} />
-                            </div>
+                                <div class="w-full md:w-[calc(50%-4.5rem)]">
+                                    <BlogCard post={post} />
+                                </div>
 
-                            <div class="hidden md:flex w-[calc(50%-4.5rem)] items-center justify-center select-none pointer-events-none">
-                                <div class={`${index % 2 === 0 ? "text-left" : "text-right"} opacity-55 group-hover:opacity-100 transition-opacity`}>
-                                    <div class="text-[11px] font-mono font-black tracking-[0.26em] text-[var(--sk-acc)] uppercase mb-1">
-                                        Chapter
-                                    </div>
-                                    <div class="text-6xl font-display font-black italic text-[var(--sk-ink)]">
-                                        {String(post.data.seriesOrder ?? index + 1).padStart(2, "0")}
+                                <div class="hidden md:flex w-[calc(50%-4.5rem)] items-center justify-center select-none pointer-events-none">
+                                    <div class={`${index % 2 === 0 ? "text-left" : "text-right"} opacity-55 group-hover:opacity-100 transition-opacity`}>
+                                        <div class="text-[11px] font-mono font-black tracking-[0.26em] text-[var(--sk-acc)] uppercase mb-1">
+                                            {isSolarSeries ? "Solar Term" : isDailyHotSeries ? "Issue" : "Chapter"}
+                                        </div>
+                                        <div class="text-6xl font-display font-black italic text-[var(--sk-ink)]">
+                                            {String(displayOrder).padStart(2, "0")}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    ))
+                        );
+                    })
                 }
             </div>
         </div>

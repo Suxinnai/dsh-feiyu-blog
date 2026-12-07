@@ -55,6 +55,7 @@ function readSyncState() {
     syncedComics: s && typeof s.syncedComics === 'object' ? s.syncedComics : {},
     comicMeta: s && typeof s.comicMeta === 'object' ? s.comicMeta : {},
     patrolledComments: Array.isArray(s?.patrolledComments) ? s.patrolledComments.slice(-120) : [],
+    lastWorkflowDate: typeof s?.lastWorkflowDate === 'string' ? s.lastWorkflowDate : '',
   }
 }
 
@@ -63,6 +64,7 @@ function saveSyncState(state) {
     syncedComics: state.syncedComics || {},
     comicMeta: state.comicMeta || {},
     patrolledComments: (state.patrolledComments || []).slice(-120),
+    lastWorkflowDate: state.lastWorkflowDate || '',
     updatedAt: Date.now(),
   })
 }
@@ -103,6 +105,10 @@ export function readPluginConfig() {
     autoSyncComics: cfg.autoSyncComics !== false,
     autoSyncTravel: cfg.autoSyncTravel !== false,
     autoPatrolComments: cfg.autoPatrolComments !== false,
+    autoPublishWorkflow: cfg.autoPublishWorkflow !== false,
+    workflowStartHourBjt: Number.isFinite(Number(cfg.workflowStartHourBjt))
+      ? Math.max(0, Math.min(23, Math.floor(Number(cfg.workflowStartHourBjt))))
+      : 8,
     syncIntervalMs: Math.max(30_000, Number(cfg.syncIntervalMs) || 45_000),
     diarySyncIntervalMs: Math.max(300_000, Number(cfg.diarySyncIntervalMs) || 1_200_000),
     comicSyncIntervalMs: Math.max(120_000, Number(cfg.comicSyncIntervalMs) || 300_000),
@@ -1231,6 +1237,7 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
             'delete_anime',
             'list_roadmaps',
             'toggle_roadmap_item',
+            'run_publish_workflow',
           ],
           description: '要执行的博客管理操作',
         },
@@ -1360,6 +1367,17 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
           type: 'boolean',
           description: 'toggle_roadmap_item 时显式设置完成状态（留空则自动翻转）',
         },
+        workflowJob: {
+          type: 'string',
+          enum: ['all', 'daily-hot', 'solar-term'],
+          description: 'run_publish_workflow 时要执行的任务：all(全部) / daily-hot(每日热点) / solar-term(二十四节气)',
+        },
+        termOrder: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 24,
+          description: 'run_publish_workflow 手动指定发布第 1~24 个节气（留空则按当天北京时间自动判断）',
+        },
       },
       required: ['action'],
       additionalProperties: false,
@@ -1417,6 +1435,37 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
         150_000,
         3
       )
+
+      if (args.action === 'run_publish_workflow') {
+        const job =
+          args.workflowJob === 'daily-hot' || args.workflowJob === 'solar-term'
+            ? args.workflowJob
+            : 'all'
+        const res = await callBlogApi(pluginConfig, secret, '/api/workflows/publish', {
+          method: 'POST',
+          body: {
+            job,
+            force: Boolean(args.force),
+            termOrder: args.termOrder,
+            trigger: 'manual',
+          },
+          signal,
+        })
+        if (!res.ok) {
+          return {
+            ok: false,
+            action: 'run_publish_workflow',
+            summary: `触发文章发布工作流失败：${res.error}`,
+          }
+        }
+        return {
+          ok: true,
+          action: 'run_publish_workflow',
+          baseUrl: res.baseUrl,
+          summary: res.data?.run?.summary || '发布工作流执行完成！',
+          data: res.data,
+        }
+      }
 
       if (args.action === 'sync_status') {
         const payload = buildLiveStatusPayload(pluginConfig, liveTracker)
@@ -2269,6 +2318,27 @@ export function apply(ctx) {
             lastTravelSyncAt = now
             console.info(
               `dsh-feiyu-blog: auto-synced cloud travel (${travel.destination}, ${travel.completedDays}/${travel.plannedDays}d, ${travel.journals.length} journals) -> ${res.baseUrl}`
+            )
+          }
+        }
+      }
+
+      // C3. Daily article publishing workflow (daily trending news + 24 solar terms auto-update)
+      if (pluginConfig.autoPublishWorkflow) {
+        const bjtNow = new Date(now + 8 * 3600_000)
+        const bjtDate = bjtNow.toISOString().slice(0, 10)
+        const bjtHour = bjtNow.getUTCHours()
+        const wfState = readSyncState()
+        if (bjtHour >= pluginConfig.workflowStartHourBjt && wfState.lastWorkflowDate !== bjtDate) {
+          const wfRes = await callBlogApi(pluginConfig, secret, '/api/workflows/publish', {
+            method: 'POST',
+            body: { job: 'all', date: bjtDate, trigger: 'auto' },
+          })
+          if (wfRes.ok) {
+            wfState.lastWorkflowDate = bjtDate
+            saveSyncState(wfState)
+            console.info(
+              `dsh-feiyu-blog: auto-ran daily publish workflow (${bjtDate}) -> ${wfRes.data?.run?.summary || 'ok'}`
             )
           }
         }

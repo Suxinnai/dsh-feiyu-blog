@@ -1,6 +1,6 @@
 {
   "name": "dsh-feiyu-blog",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "连接 DeepSeek Harness (大肥鱼) 与个人博客 Suxinnai.World：实时同步大肥鱼群聊/私聊/旅游/自拍/刷抖音小红书学习等状态，自动同步每日漫画与值班日记，自动巡逻点赞并回复留言与文章评论，并支持通过主人 QQ 或大肥鱼自主发布/编辑博客文章。",
   "license": "MIT",
   "author": "Suxinnai",

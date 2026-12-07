@@ -1,0 +1,80 @@
+name: Daily Blog Publish Workflow
+
+on:
+  schedule:
+    # 每天北京时间 08:30（UTC 00:30）自动运行：抓取每日网络热点发布 + 检测二十四节气自动更新
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: '要执行的工作流任务'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - daily-hot
+          - solar-term
+      force:
+        description: '是否强制覆盖今日已发布文章'
+        required: false
+        default: false
+        type: boolean
+      term_order:
+        description: '可选：手动指定发布第 N 个节气（1=立春 ~ 24=大寒，留空按当天日期自动判断）'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Blog Publish Workflow API
+        env:
+          BLOG_BASE_URL: ${{ vars.BLOG_BASE_URL || 'https://www.sunoiny.online' }}
+          STATUS_SECRET: ${{ secrets.STATUS_SECRET }}
+          INPUT_JOB: ${{ github.event.inputs.job || 'all' }}
+          INPUT_FORCE: ${{ github.event.inputs.force || 'false' }}
+          INPUT_TERM_ORDER: ${{ github.event.inputs.term_order || '' }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ -z "$STATUS_SECRET" ]; then
+            echo "::error::请在 GitHub 仓库 Settings -> Secrets and variables -> Actions 中配置 STATUS_SECRET"
+            exit 1
+          fi
+
+          TRIGGER="cron"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TRIGGER="manual"
+          fi
+
+          PAYLOAD=$(node -e '
+            const body = {
+              job: process.env.INPUT_JOB || "all",
+              force: process.env.INPUT_FORCE === "true",
+              trigger: process.env.TRIGGER,
+            };
+            const ord = Number(process.env.INPUT_TERM_ORDER);
+            if (Number.isInteger(ord) && ord >= 1 && ord <= 24) {
+              body.termOrder = ord;
+            }
+            console.log(JSON.stringify(body));
+          ' TRIGGER="$TRIGGER")
+
+          echo "Calling ${BLOG_BASE_URL}/api/workflows/publish with payload: $PAYLOAD"
+
+          HTTP_CODE=$(curl -sS -o response.json -w "%{http_code}" \
+            -X POST "${BLOG_BASE_URL%/}/api/workflows/publish" \
+            -H "Authorization: Bearer ${STATUS_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD")
+
+          echo "HTTP Status: $HTTP_CODE"
+          cat response.json
+          echo ""
+
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "::error::发布工作流调用失败 (HTTP $HTTP_CODE)"
+            exit 1
+          fi
