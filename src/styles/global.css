@@ -632,8 +632,8 @@ html.dark {
   }
 
   #article-prose[data-series-style="daily-hot"] ul {
-    list-style: none;
-    padding-left: 0;
+    list-style: none !important;
+    padding-left: 0 !important;
     margin: 1.1rem 0 1.8rem;
     display: flex;
     flex-direction: column;
@@ -641,6 +641,7 @@ html.dark {
   }
 
   #article-prose[data-series-style="daily-hot"] ul > li {
+    list-style: none !important;
     margin: 0;
     padding: 0.9rem 1.15rem;
     border-radius: 1rem;
@@ -649,6 +650,13 @@ html.dark {
     line-height: 1.72;
     font-size: 0.95rem;
     transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+  }
+
+  #article-prose[data-series-style="daily-hot"] ul > li::marker,
+  #article-prose[data-series-style="solar-term"] h2 + p + ul > li::marker,
+  #article-prose[data-series-style="solar-term"] h2 + ul > li::marker {
+    content: none !important;
+    display: none;
   }
 
   #article-prose[data-series-style="daily-hot"] ul > li:hover {
@@ -676,8 +684,8 @@ html.dark {
 
   #article-prose[data-series-style="solar-term"] h2 + p + ul,
   #article-prose[data-series-style="solar-term"] h2 + ul {
-    list-style: none;
-    padding-left: 0;
+    list-style: none !important;
+    padding-left: 0 !important;
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
     gap: 0.85rem;
