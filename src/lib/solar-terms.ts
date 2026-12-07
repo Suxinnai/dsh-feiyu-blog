@@ -904,7 +904,7 @@ export function buildSolarTermCoverUrl(term: SolarTermSpec): string {
     term: term.name,
     title: term.headline,
     subtitle: `${term.poem} —— ${term.poemAuthor}`,
-    tag: `二十四节气 · 第 ${String(term.order).padStart(2, '0')} 候`,
+    tag: `二十四节气 · 第 ${String(term.order).padStart(2, '0')} 节气`,
   });
   return `/api/og?${params.toString()}`;
 }
@@ -958,5 +958,5 @@ ${wellnessMd}
 
 ---
 
-*本文收录于「${SOLAR_SERIES_NAME}」专栏（第 ${orderPad} / 24 篇，按立春至大寒顺序排列）。随着四时更迭，异世界档案馆会准时为你更新下一枚节气风物志。*`;
+*本文收录于「${SOLAR_SERIES_NAME}」专栏（岁序第 ${orderPad} / 24 节气，按立春至大寒顺序排列）。专栏随四时节气逐步更新，直至集齐全部二十四节气风物志。*`;
 }

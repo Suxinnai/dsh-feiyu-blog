@@ -106,6 +106,7 @@ export function readPluginConfig() {
     autoSyncTravel: cfg.autoSyncTravel !== false,
     autoPatrolComments: cfg.autoPatrolComments !== false,
     autoPublishWorkflow: cfg.autoPublishWorkflow !== false,
+    autoGenerateCover: cfg.autoGenerateCover !== false,
     workflowStartHourBjt: Number.isFinite(Number(cfg.workflowStartHourBjt))
       ? Math.max(0, Math.min(23, Math.floor(Number(cfg.workflowStartHourBjt))))
       : 8,
@@ -566,8 +567,8 @@ function collectCloudTravelData() {
   }
 }
 
-async function compressImageToWebpDataUrl(filePath) {
-  const outPath = join(tmpdir(), `feiyu-comic-${randomUUID()}.webp`)
+async function compressImageToWebpDataUrl(filePath, maxWidth = 960) {
+  const outPath = join(tmpdir(), `feiyu-img-${randomUUID()}.webp`)
   try {
     const env = {
       ...process.env,
@@ -582,17 +583,17 @@ async function compressImageToWebpDataUrl(filePath) {
         '-i',
         filePath,
         '-vf',
-        "scale='min(960,iw)':-2",
+        `scale='min(${maxWidth},iw)':-2`,
         '-c:v',
         'libwebp',
         '-quality',
-        '80',
+        '82',
         outPath,
       ],
       { env, timeout: 20_000 }
     )
     const buf = readFileSync(outPath)
-    if (buf.length < 500 || buf.length > 650_000) {
+    if (buf.length < 500 || buf.length > 850_000) {
       throw new Error(`Unexpected webp size: ${buf.length}`)
     }
     return `data:image/webp;base64,${buf.toString('base64')}`
@@ -603,6 +604,27 @@ async function compressImageToWebpDataUrl(filePath) {
       // ignore cleanup error
     }
   }
+}
+
+function findLatestGeneratedImage(withinMs = 15 * 60_000) {
+  const genDir = join(WORKSPACE, 'generated-images')
+  if (!existsSync(genDir)) return null
+  const now = Date.now()
+  let best = null
+  for (const name of readdirSync(genDir)) {
+    if (!/\.(png|jpe?g|webp)$/iu.test(name)) continue
+    const full = join(genDir, name)
+    try {
+      const st = statSync(full)
+      if (!st.isFile() || now - st.mtimeMs > withinMs) continue
+      if (!best || st.mtimeMs > best.mtimeMs) {
+        best = { path: full, mtimeMs: st.mtimeMs }
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return best?.path || null
 }
 
 function findComicImagesForReceipt(receipt) {
@@ -1238,6 +1260,7 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
             'list_roadmaps',
             'toggle_roadmap_item',
             'run_publish_workflow',
+            'upload_post_cover',
           ],
           description: '要执行的博客管理操作',
         },
@@ -1378,6 +1401,10 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
           maximum: 24,
           description: 'run_publish_workflow 手动指定发布第 1~24 个节气（留空则按当天北京时间自动判断）',
         },
+        imagePath: {
+          type: 'string',
+          description: 'upload_post_cover 时本地生成的图片路径（留空则自动选取 /workspace/generated-images 最新生图）',
+        },
       },
       required: ['action'],
       additionalProperties: false,
@@ -1436,6 +1463,60 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
         3
       )
 
+      if (args.action === 'upload_post_cover') {
+        const targetSlug = String(args.slug || '').trim()
+        if (!targetSlug) {
+          return {
+            ok: false,
+            action: 'upload_post_cover',
+            summary: '上传文章封面需要提供目标文章的 slug。',
+          }
+        }
+        let localPath = String(args.imagePath || '').trim()
+        if (!localPath) {
+          localPath = findLatestGeneratedImage(30 * 60_000) || ''
+        }
+        if (!localPath || !existsSync(localPath)) {
+          return {
+            ok: false,
+            action: 'upload_post_cover',
+            summary: '未找到待上传的封面图片文件（请先调用生图工具生成图片，或传入有效的 imagePath）。',
+          }
+        }
+        try {
+          const dataUrl = await compressImageToWebpDataUrl(localPath, 1200)
+          const res = await callBlogApi(pluginConfig, secret, '/api/posts/cover', {
+            method: 'POST',
+            body: {
+              slug: targetSlug,
+              dataUrl,
+              bindPost: true,
+            },
+            signal,
+          })
+          if (!res.ok) {
+            return {
+              ok: false,
+              action: 'upload_post_cover',
+              summary: `上传文章封面失败：${res.error}`,
+            }
+          }
+          return {
+            ok: true,
+            action: 'upload_post_cover',
+            baseUrl: res.baseUrl,
+            summary: `已将大肥鱼生图压缩为 WebP 并绑定为文章 ${targetSlug} 的专属封面！封面地址：${res.baseUrl}${res.data?.url || ''}`,
+            data: res.data,
+          }
+        } catch (err) {
+          return {
+            ok: false,
+            action: 'upload_post_cover',
+            summary: `封面压缩或上传出错：${err?.message || err}`,
+          }
+        }
+      }
+
       if (args.action === 'run_publish_workflow') {
         const job =
           args.workflowJob === 'daily-hot' || args.workflowJob === 'solar-term'
@@ -1458,11 +1539,18 @@ export function createBlogTool({ ctx, isAllowed, liveTracker, onPendingChanged }
             summary: `触发文章发布工作流失败：${res.error}`,
           }
         }
+        const newlyPublished = (res.data?.results || []).filter(
+          (r) => (r.status === 'published' || r.status === 'updated') && r.slug
+        )
+        const coverHint =
+          newlyPublished.length > 0
+            ? `\n提示：你可以顺手用生图工具结合自己的形象为新文章绘制 16:9 封面，再调用 feiyu_blog(action="upload_post_cover", slug=...) 绑定封面！`
+            : ''
         return {
           ok: true,
           action: 'run_publish_workflow',
           baseUrl: res.baseUrl,
-          summary: res.data?.run?.summary || '发布工作流执行完成！',
+          summary: (res.data?.run?.summary || '发布工作流执行完成！') + coverHint,
           data: res.data,
         }
       }
@@ -2253,6 +2341,63 @@ export function apply(ctx) {
     let lastTravelSyncAt = 0
     let lastPatrolAt = 0
 
+    const wakeHomeAgentWithPrompt = async (prompt, sourceKind) => {
+      const life = readJson(join(HOME, 'worlds/dafeiyu/life.json')) || {}
+      const rawHomeId = String(life.homeSessionId || '').trim()
+      const homeSid = sessionKey(rawHomeId)
+      const findHomeAgent = () =>
+        ctx.agents.list().find((a) => keyForAgent(a) === homeSid)
+
+      let homeAgent = homeSid ? findHomeAgent() : null
+      if (!homeAgent && rawHomeId && typeof ctx.agents.resume === 'function') {
+        try {
+          const fullId = rawHomeId.startsWith('session-') ? rawHomeId : `session-${homeSid}`
+          const defaultModel = ctx.get?.('agentDefaultModel')
+          const agentOptions =
+            typeof defaultModel?.currentSelection === 'function'
+              ? defaultModel.currentSelection()
+              : undefined
+          const prepare = async (agentCtx, candidate) => {
+            const projections = ctx.get?.('sessionProjections')
+            const presets = ctx.get?.('agentPresets')
+            const preset = projections?.stateOf?.(candidate.session, 'agentPreset') || 'standard'
+            if (typeof presets?.mount === 'function') {
+              await presets.mount(agentCtx, preset)
+            }
+          }
+          const handle = await ctx.agents.resume({
+            resumeSessionId: fullId,
+            ...(agentOptions ? { agentOptions } : {}),
+            setup: prepare,
+          })
+          if (handle?.agent) {
+            homeAgent = handle.agent
+          }
+          for (let i = 0; i < 15; i++) {
+            const candidate = homeAgent || findHomeAgent()
+            if (candidate && registered.has(candidate)) {
+              homeAgent = candidate
+              break
+            }
+            await new Promise((r) => setTimeout(r, 250))
+          }
+        } catch (err) {
+          console.warn(`dsh-feiyu-blog: resume homeSession failed (${sourceKind})`, err?.message || err)
+        }
+      }
+
+      if (homeAgent && registered.has(homeAgent) && typeof homeAgent.followup === 'function') {
+        await homeAgent.followup({
+          id: randomUUID(),
+          role: 'user',
+          content: [{ type: 'text', text: prompt }],
+          source: { kind: sourceKind },
+        })
+        return homeSid
+      }
+      return null
+    }
+
     const runBackgroundCycle = async () => {
       if (stopped) return
       const pluginConfig = readPluginConfig()
@@ -2340,6 +2485,36 @@ export function apply(ctx) {
             console.info(
               `dsh-feiyu-blog: auto-ran daily publish workflow (${bjtDate}) -> ${wfRes.data?.run?.summary || 'ok'}`
             )
+
+            // Automatically wake Da Feiyu to draw bespoke 16:9 covers using her own image-gen tool & character reference
+            if (pluginConfig.autoGenerateCover) {
+              const publishedItems = (wfRes.data?.results || []).filter(
+                (r) => (r.status === 'published' || r.status === 'updated') && r.slug
+              )
+              if (publishedItems.length > 0) {
+                const taskLines = publishedItems
+                  .map(
+                    (r, i) =>
+                      `${i + 1}. 文章：《${r.title}》 | slug: \`${r.slug}\`\n   建议生图画面：${r.coverPrompt || '16:9 日系轻粉彩动漫插画，大肥鱼自己的蓝发小鲸鱼女仆形象，无文字水印'}`
+                  )
+                  .join('\n')
+                const coverTaskPrompt = [
+                  '【博客文章封面自动绘制任务 · 无需转发 QQ】',
+                  '你的个人博客（DaFeiyu.World）刚刚通过发布工作流上线了新文章，请用你自己的生图工具，结合你自己的形象参考图，逐篇绘制一张 16:9 横版高清轻粉彩插画封面（画面禁止出现乱码文字、不要深黑沉重色调），每画完一张就调用 `feiyu_blog` 工具（`action="upload_post_cover"`, `slug="<文章slug>"`, `imagePath="<生图路径>"`）上传并自动绑定封面：',
+                  taskLines,
+                ].join('\n')
+                try {
+                  const sid = await wakeHomeAgentWithPrompt(coverTaskPrompt, 'feiyu-blog-cover-gen')
+                  if (sid) {
+                    console.info(
+                      `dsh-feiyu-blog: woke homeSession ${sid} to draw covers for ${publishedItems.map((p) => p.slug).join(', ')}`
+                    )
+                  }
+                } catch (err) {
+                  console.warn('dsh-feiyu-blog: auto cover wakeup failed', err?.message || err)
+                }
+              }
+            }
           }
         }
       }

@@ -23,6 +23,7 @@ export interface WorkflowJobResult {
   slug?: string;
   title?: string;
   url?: string;
+  coverPrompt?: string;
   editorMode?: 'ai' | 'template';
   meta?: Record<string, unknown>;
 }
@@ -132,15 +133,27 @@ async function callEditorialLlm(
   }
 }
 
-function buildHotCoverUrl(dateStr: string, title: string, count: number): string {
-  const params = new URLSearchParams({
-    theme: 'hot',
-    date: dateStr,
-    title,
-    subtitle: `汇聚全网 ${count} 条实时热议 · AI 技术、ACG 文化与科技观察`,
-    tag: `DAILY RADAR · ${dateStr}`,
-  });
-  return `/api/og?${params.toString()}`;
+function buildDailyHotCoverPrompt(dateStr: string, items: HotTrendItem[]): string {
+  const keywords = items
+    .slice(0, 3)
+    .map((i) => i.title.slice(0, 18))
+    .join('、');
+  return `16:9 横版高清日系轻粉彩动漫插画封面（画面不要任何文字与水印）。主角为大肥鱼自己的蓝发双耳鳍小鲸鱼女仆形象：大肥鱼坐在明亮柔和的淡紫樱粉异世界档案馆书桌前，开心地刷着全息轻粉彩热点气泡，桌上有笔记本电脑、热腾腾白米饭和小鲸鱼抱枕；氛围轻盈治愈、赛璐璐厚涂质感，灵感对应 ${dateStr} 热点主题：${keywords}。`;
+}
+
+function buildSolarTermCoverPrompt(term: SolarTermSpec): string {
+  const seasonAtmosphere: Record<SolarTermSpec['season'], string> = {
+    spring: '春日嫩绿与樱花粉柔和色调、微风花瓣与温暖日光',
+    summer: '夏日清澈晴空蓝与薄荷微光、荷风树影与通透阳光',
+    autumn: '秋日温柔杏金与浅枫红、桂花清风与明亮晴空',
+    winter: '冬日冰川淡紫与雪白微光、窗外飘雪与室内暖黄小灯',
+  };
+  const foodHint = term.cuisine[0]?.name || '热腾腾白米饭';
+  return `16:9 横版高清日系轻粉彩动漫插画封面（画面不要任何文字与水印）。主角为大肥鱼自己的蓝发双耳鳍小鲸鱼女仆形象，换上应季可爱穿搭，置身中国传统二十四节气「${term.name}」（${seasonAtmosphere[term.season]}）诗意场景中，画面自然融入时令风物（${term.sanHou.join('、')}）与美食元素（${foodHint}），轻盈画册质感，禁止深黑沉重背景。`;
+}
+
+function buildHotCoverUrl(): string {
+  return '/covers/daily-hot-cover.jpg';
 }
 
 function formatMonthDayCN(dateStr: string): string {
@@ -196,7 +209,7 @@ function composeFallbackHotArticle(dateStr: string, bundle: HotTrendsBundle): {
       .map((item, idx) => {
         const metaParts = [item.source, item.heat].filter(Boolean).join(' · ');
         const descLine = item.summary ? `\n  > ${item.summary}` : '';
-        return `${idx + 1}. **[${item.title}](${item.url})**${metaParts ? ` \`${metaParts}\`` : ''}${descLine}`;
+        return `${idx + 1}. **[${item.title}](${item.url})**${metaParts ? ` — *${metaParts}*` : ''}${descLine}`;
       })
       .join('\n\n');
     sectionBlocks.push(`## ${sectionTitles[cat]}\n\n${rows}`);
@@ -290,7 +303,10 @@ export async function runDailyHotWorkflow(options: WorkflowOptions = {}): Promis
     body = aiDraft.body;
   }
 
-  const coverImage = buildHotCoverUrl(dateStr, title, bundle.items.length);
+  const coverPrompt = buildDailyHotCoverPrompt(dateStr, bundle.items);
+  const coverImage = existing?.data.coverImage?.startsWith('/api/posts/cover')
+    ? existing.data.coverImage
+    : buildHotCoverUrl();
   const seriesOrder = Number(dateStr.replace(/-/g, ''));
 
   const record: DynamicPostRecord = {
@@ -322,6 +338,7 @@ export async function runDailyHotWorkflow(options: WorkflowOptions = {}): Promis
     slug: record.id,
     title: record.title,
     url: `/blog/${encodeURIComponent(record.id)}/`,
+    coverPrompt,
     editorMode,
     meta: {
       fetchedCount: bundle.items.length,
@@ -474,6 +491,7 @@ export async function runSolarTermWorkflow(options: WorkflowOptions = {}): Promi
   }
 
   const slug = existingEntry?.id || targetTerm.slug;
+  const coverPrompt = buildSolarTermCoverPrompt(targetTerm);
   const coverImage = buildSolarTermCoverUrl(targetTerm);
   const record: DynamicPostRecord = {
     id: slug,
@@ -506,6 +524,7 @@ export async function runSolarTermWorkflow(options: WorkflowOptions = {}): Promi
     slug: record.id,
     title: record.title,
     url: `/blog/${encodeURIComponent(record.id)}/`,
+    coverPrompt,
     editorMode,
     meta: {
       order: targetTerm.order,

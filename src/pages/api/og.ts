@@ -1,6 +1,32 @@
 import type { APIRoute } from 'astro';
+import fs from 'node:fs';
+import path from 'node:path';
 
 export const prerender = false;
+
+let cachedChibiDataUri: string | null | undefined;
+
+function getFeiyuChibiDataUri(): string | null {
+  if (cachedChibiDataUri !== undefined) return cachedChibiDataUri;
+  const candidates = [
+    path.join(process.cwd(), 'public', 'dafeiyu-chibi.png'),
+    path.join(process.cwd(), 'dist', 'client', 'dafeiyu-chibi.png'),
+    path.join(process.cwd(), '.vercel', 'output', 'static', 'dafeiyu-chibi.png'),
+  ];
+  for (const filePath of candidates) {
+    try {
+      if (fs.existsSync(filePath)) {
+        const buf = fs.readFileSync(filePath);
+        cachedChibiDataUri = `data:image/png;base64,${buf.toString('base64')}`;
+        return cachedChibiDataUri;
+      }
+    } catch {
+      // try next candidate
+    }
+  }
+  cachedChibiDataUri = null;
+  return null;
+}
 
 function escapeXml(str: string): string {
   return str
@@ -48,7 +74,6 @@ interface Palette {
   pillBorder: string;
   pillText: string;
   pillDot: string;
-  watermarkFill: string;
   ring0: string;
   ring1: string;
 }
@@ -66,7 +91,6 @@ const PALETTES: Record<string, Palette> = {
     pillBorder: '#5a4fd8',
     pillText: '#5a4fd8',
     pillDot: '#ff5fa8',
-    watermarkFill: '#5a4fd8',
     ring0: '#5a4fd8',
     ring1: '#ff5fa8',
   },
@@ -82,7 +106,6 @@ const PALETTES: Record<string, Palette> = {
     pillBorder: '#ff5fa8',
     pillText: '#d63384',
     pillDot: '#6c63ec',
-    watermarkFill: '#ff5fa8',
     ring0: '#ff5fa8',
     ring1: '#6c63ec',
   },
@@ -98,7 +121,6 @@ const PALETTES: Record<string, Palette> = {
     pillBorder: '#34a87a',
     pillText: '#217a56',
     pillDot: '#ff7bb0',
-    watermarkFill: '#34a87a',
     ring0: '#34a87a',
     ring1: '#ff7bb0',
   },
@@ -114,7 +136,6 @@ const PALETTES: Record<string, Palette> = {
     pillBorder: '#3b82f6',
     pillText: '#2563eb',
     pillDot: '#f59e0b',
-    watermarkFill: '#3b82f6',
     ring0: '#3b82f6',
     ring1: '#f59e0b',
   },
@@ -130,7 +151,6 @@ const PALETTES: Record<string, Palette> = {
     pillBorder: '#e08420',
     pillText: '#b45309',
     pillDot: '#ec4899',
-    watermarkFill: '#d97706',
     ring0: '#e08420',
     ring1: '#ec4899',
   },
@@ -146,7 +166,6 @@ const PALETTES: Record<string, Palette> = {
     pillBorder: '#5c6bf0',
     pillText: '#434fd1',
     pillDot: '#ff5fa8',
-    watermarkFill: '#5c6bf0',
     ring0: '#5c6bf0',
     ring1: '#a78bfa',
   },
@@ -162,7 +181,7 @@ export const GET: APIRoute = async ({ request }) => {
   const subtitle = (
     url.searchParams.get('subtitle') || '记录每日漫画、云旅行、追番与异世界日常微光（鲸鱼才不是鱼！）'
   ).slice(0, 120);
-  const tag = (url.searchParams.get('tag') || 'WHALE MAID ARCHIVE').slice(0, 30);
+  const tag = (url.searchParams.get('tag') || 'WHALE MAID ARCHIVE').slice(0, 32);
 
   const pal =
     theme === 'solar' && PALETTES[season]
@@ -171,49 +190,64 @@ export const GET: APIRoute = async ({ request }) => {
       ? PALETTES.hot
       : PALETTES.default;
 
+  const chibiUri = getFeiyuChibiDataUri();
   const isSolar = theme === 'solar' && Boolean(term);
-  const titleMaxChars = isSolar ? 14 : 18;
+  const hasVisualRight = isSolar || theme === 'hot' || Boolean(chibiUri);
+  const titleMaxChars = hasVisualRight ? 11 : 18;
   const titleLines = wrapLines(title, titleMaxChars, 2);
-  const subLines = wrapLines(subtitle, isSolar ? 25 : 32, 2);
+  const subLines = wrapLines(subtitle, hasVisualRight ? 18 : 32, 2);
 
   const titleSvg = titleLines
     .map(
       (line, idx) =>
-        `<text x="92" y="${258 + idx * 70}" fill="#1d1a4a" font-size="${isSolar ? 50 : 54}" font-weight="900" font-family="'Plus Jakarta Sans','Noto Sans SC',system-ui,sans-serif">${escapeXml(line)}</text>`
+        `<text x="110" y="${258 + idx * 66}" fill="#1d1a4a" font-size="${hasVisualRight ? 44 : 54}" font-weight="900" font-family="'Plus Jakarta Sans','Noto Sans SC',system-ui,sans-serif">${escapeXml(line)}</text>`
     )
     .join('');
 
-  const subYBase = titleLines.length > 1 ? 398 : 340;
+  const subYBase = titleLines.length > 1 ? 392 : 338;
   const subSvg = subLines
     .map(
       (line, idx) =>
-        `<text x="92" y="${subYBase + idx * 38}" fill="#5b5785" font-size="24" font-weight="500" font-family="'Noto Serif SC','Noto Sans SC',serif">${escapeXml(line)}</text>`
+        `<text x="110" y="${subYBase + idx * 34}" fill="#5b5785" font-size="21" font-weight="500" font-family="'Noto Serif SC','Noto Sans SC',serif">${escapeXml(line)}</text>`
     )
     .join('');
 
-  const solarSealSvg = isSolar
+  const rightShowcaseSvg = isSolar
     ? `
-  <!-- Solar Term Vertical Artbook Stamp -->
-  <g transform="translate(888, 108)">
-    <rect x="0" y="0" width="204" height="346" rx="30" fill="${pal.pillBg}" stroke="${pal.pillBorder}" stroke-opacity="0.35" stroke-width="2.5"/>
-    <rect x="12" y="12" width="180" height="322" rx="22" fill="none" stroke="${pal.pillBorder}" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="6 6"/>
-    <text x="102" y="64" text-anchor="middle" fill="${pal.pillText}" font-size="18" font-weight="800" font-family="'JetBrains Mono',monospace" letter-spacing="3">NO.${escapeXml(order || '01')} / 24</text>
-    <text x="102" y="178" text-anchor="middle" fill="#1d1a4a" font-size="88" font-weight="900" font-family="'Noto Serif SC','Songti SC',serif">${escapeXml(term.slice(0, 1))}</text>
-    <text x="102" y="284" text-anchor="middle" fill="${pal.pillText}" font-size="88" font-weight="900" font-family="'Noto Serif SC','Songti SC',serif">${escapeXml(term.slice(1, 2))}</text>
+  <!-- Solar Term Stamp + Da Feiyu Chibi Illustration -->
+  <g transform="translate(760, 88)">
+    <rect x="0" y="0" width="332" height="380" rx="34" fill="${pal.pillBg}" stroke="${pal.pillBorder}" stroke-opacity="0.32" stroke-width="2.5"/>
+    <rect x="12" y="12" width="308" height="356" rx="26" fill="none" stroke="${pal.pillBorder}" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <circle cx="212" cy="212" r="120" fill="#ffffff" fill-opacity="0.72"/>
+    ${
+      chibiUri
+        ? `<image href="${chibiUri}" x="92" y="42" width="246" height="328" preserveAspectRatio="xMidYMid meet"/>`
+        : ''
+    }
+    <!-- Vertical Solar Term Seal Badge -->
+    <rect x="24" y="28" width="84" height="200" rx="22" fill="#ffffff" fill-opacity="0.94" stroke="${pal.pillBorder}" stroke-opacity="0.45" stroke-width="2"/>
+    <text x="66" y="60" text-anchor="middle" fill="${pal.pillText}" font-size="13" font-weight="800" font-family="'JetBrains Mono',monospace">NO.${escapeXml(order || '01')}</text>
+    <text x="66" y="128" text-anchor="middle" fill="#1d1a4a" font-size="52" font-weight="900" font-family="'Noto Serif SC','Songti SC',serif">${escapeXml(term.slice(0, 1))}</text>
+    <text x="66" y="196" text-anchor="middle" fill="${pal.pillText}" font-size="52" font-weight="900" font-family="'Noto Serif SC','Songti SC',serif">${escapeXml(term.slice(1, 2))}</text>
+    <rect x="24" y="318" width="122" height="34" rx="17" fill="#ffffff" fill-opacity="0.92" stroke="${pal.pillBorder}" stroke-opacity="0.3" stroke-width="1.5"/>
+    <text x="85" y="340" text-anchor="middle" fill="${pal.pillText}" font-size="14" font-weight="800" font-family="'Noto Sans SC',sans-serif">大肥鱼节气志</text>
   </g>`
-    : theme === 'hot'
-    ? `
-  <!-- Daily Hot Radar Ornament -->
-  <g transform="translate(930, 140)" opacity="0.92">
-    <circle cx="80" cy="80" r="88" fill="${pal.pillBg}" stroke="${pal.pillBorder}" stroke-opacity="0.25" stroke-width="2"/>
-    <circle cx="80" cy="80" r="56" fill="none" stroke="${pal.ring1}" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="6 6"/>
-    <circle cx="80" cy="80" r="24" fill="${pal.bar0}" fill-opacity="0.16" stroke="${pal.bar0}" stroke-width="2.5"/>
-    <circle cx="80" cy="80" r="7" fill="${pal.bar0}"/>
-    <text x="80" y="210" text-anchor="middle" fill="${pal.pillText}" font-size="16" font-weight="800" font-family="'JetBrains Mono',monospace">HOT RADAR</text>
-  </g>`
-    : '';
+    : `
+  <!-- Da Feiyu Character Art Showcase -->
+  <g transform="translate(768, 86)">
+    <rect x="0" y="0" width="324" height="382" rx="34" fill="${pal.pillBg}" stroke="${pal.pillBorder}" stroke-opacity="0.28" stroke-width="2.5"/>
+    <circle cx="162" cy="196" r="130" fill="#ffffff" fill-opacity="0.78"/>
+    <circle cx="162" cy="196" r="144" fill="none" stroke="${pal.ring1}" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="7 7"/>
+    ${
+      chibiUri
+        ? `<image href="${chibiUri}" x="36" y="24" width="252" height="332" preserveAspectRatio="xMidYMid meet"/>`
+        : `<circle cx="162" cy="196" r="32" fill="${pal.bar0}" fill-opacity="0.2" stroke="${pal.bar0}" stroke-width="3"/>`
+    }
+    <rect x="86" y="330" width="152" height="32" rx="16" fill="#ffffff" fill-opacity="0.95" stroke="${pal.pillBorder}" stroke-opacity="0.35" stroke-width="1.5"/>
+    <text x="162" y="351" text-anchor="middle" fill="${pal.pillText}" font-size="13.5" font-weight="800" font-family="'JetBrains Mono','Noto Sans SC',monospace">${theme === 'hot' ? 'DAFEIYU RADAR' : 'DAFEIYU ARCHIVE'}</text>
+  </g>`;
 
-  const tagWidth = Math.min(430, Math.max(180, tag.length * 15 + 58));
+  const tagWidth = Math.min(460, Math.max(190, tag.length * 14.5 + 62));
 
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
@@ -249,9 +283,9 @@ export const GET: APIRoute = async ({ request }) => {
   <!-- Tag pill -->
   <rect x="92" y="122" width="${tagWidth}" height="42" rx="21" fill="${pal.pillBg}" stroke="${pal.pillBorder}" stroke-opacity="0.55" stroke-width="2"/>
   <circle cx="116" cy="143" r="6" fill="${pal.pillDot}"/>
-  <text x="134" y="150" fill="${pal.pillText}" font-size="18" font-weight="800" font-family="'JetBrains Mono','Noto Sans SC',monospace">${escapeXml(tag)}</text>
+  <text x="134" y="150" fill="${pal.pillText}" font-size="17.5" font-weight="800" font-family="'JetBrains Mono','Noto Sans SC',monospace">${escapeXml(tag)}</text>
 
-  ${solarSealSvg}
+  ${rightShowcaseSvg}
 
   <!-- Title & Subtitle -->
   ${titleSvg}

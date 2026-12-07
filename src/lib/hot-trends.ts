@@ -30,11 +30,12 @@ const DEFAULT_HEADERS = {
 };
 
 function cleanText(raw: unknown, maxLen = 140): string {
-  return String(raw || '')
+  const cleaned = String(raw || '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen);
+    .trim();
+  if (cleaned.length <= maxLen) return cleaned;
+  return `${cleaned.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
 function formatWan(num: unknown): string | undefined {

@@ -128,7 +128,7 @@ const SEASON_STYLE: Record<string, { badge: string; ring: string; label: string 
                             SOLAR TERMS ATLAS // 按立春 01 → 大寒 24 严格排序自动更新
                         </div>
                         <p class="text-sm text-[var(--sk-dim)]">
-                            当前节气：<strong class="text-[var(--sk-ink)]">第 {String(solarState.currentTerm.order).padStart(2, "0")} 候 · {solarState.currentTerm.name}</strong>
+                            当前节气：<strong class="text-[var(--sk-ink)]">第 {String(solarState.currentTerm.order).padStart(2, "0")} 节气 · {solarState.currentTerm.name}</strong>
                             <span class="mx-2 opacity-40">|</span>
                             下一节气：<strong class="text-[var(--sk-pri)]">{solarState.nextTerm.name}</strong>（{solarState.nextTermDate}，还有 {solarState.daysUntilNext} 天）
                         </p>
