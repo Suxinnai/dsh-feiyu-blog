@@ -1,4 +1,10 @@
-import { fetchDailyHotTrends, type HotTrendItem, type HotTrendsBundle, type TrendCategory } from './hot-trends';
+import {
+  enrichHotTrends,
+  fetchDailyHotTrends,
+  type HotTrendItem,
+  type HotTrendsBundle,
+  type TrendCategory,
+} from './hot-trends';
 import { getAllPosts } from './posts';
 import { getPostsStore, type DynamicPostRecord } from './posts-store';
 import {
@@ -161,8 +167,12 @@ function formatMonthDayCN(dateStr: string): string {
   return `${Number(m)}月${Number(d)}日`;
 }
 
-function escapeMdCell(raw: string): string {
-  return raw.replace(/\|/g, '｜').replace(/\r?\n/g, ' ').replace(/\[|\]/g, (ch) => (ch === '[' ? '【' : '】')).trim();
+function sanitizeHeadlineText(raw: string): string {
+  return raw
+    .replace(/\|/g, '｜')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\[|\]/g, (ch) => (ch === '[' ? '【' : '】'))
+    .trim();
 }
 
 function composeFallbackHotArticle(dateStr: string, bundle: HotTrendsBundle): {
@@ -181,107 +191,84 @@ function composeFallbackHotArticle(dateStr: string, bundle: HotTrendsBundle): {
     grouped.get(item.category)?.push(item);
   }
 
-  const activeLabels: string[] = [];
-  if ((grouped.get('AI与开发')?.length || 0) > 0) activeLabels.push('AI 与开发');
-  if ((grouped.get('ACG与视频')?.length || 0) > 0) activeLabels.push('ACG 热番游戏');
-  if ((grouped.get('全网热议')?.length || 0) > 0) activeLabels.push('全网焦点');
-  const subtitlePhrase = activeLabels.slice(0, 3).join(' · ') || '全网风向速览';
-  const title = `每日热点速递（${mdLabel}）：${subtitlePhrase}`;
+  const devTop = grouped.get('AI与开发') || [];
+  const acgTop = grouped.get('ACG与视频') || [];
+  const newsTop = grouped.get('全网热议') || [];
+  const geekTop = grouped.get('极客社区') || [];
 
-  const activeSources = bundle.sources
-    .filter((s) => s.ok)
-    .map((s) => `${s.name}`)
-    .join(' / ');
+  // 精选 2 条有真实摘要的头版深聊（1 条技术/AI + 1 条 ACG/游戏/文化）
+  const leadStories: HotTrendItem[] = [];
+  const firstDev = devTop.find((i) => i.summary && i.summary.length >= 24) || devTop[0];
+  const firstAcg = acgTop.find((i) => i.summary && i.summary.length >= 24) || acgTop[0];
+  if (firstDev) leadStories.push(firstDev);
+  if (firstAcg && firstAcg.url !== firstDev?.url) leadStories.push(firstAcg);
+  if (leadStories.length < 2 && newsTop[0]) leadStories.push(newsTop[0]);
 
-  // 1. 今日各频道头牌速览表（每个频道取 1 条，绝不重复刷屏）
-  const spotlightItems: HotTrendItem[] = [];
-  for (const cat of order) {
-    const pick = grouped.get(cat)?.[0];
-    if (pick) spotlightItems.push(pick);
-  }
-  const spotlightTable = [
-    '| 频道 | 今日头牌话题 | 来源与热度 |',
-    '| :--- | :--- | :--- |',
-    ...spotlightItems.map(
-      (it) =>
-        `| **${it.category}** | [${escapeMdCell(it.title)}](${it.url}) | ${escapeMdCell([it.source, it.heat].filter(Boolean).join(' · '))} |`
-    ),
-  ].join('\n');
+  const leadUrls = new Set(leadStories.map((s) => s.url));
 
-  // 2. 精选深读（优先挑选有摘要的 4 条高质量内容，呈现整洁杂志段落）
-  const featuredCandidates = [
-    ...(grouped.get('AI与开发') || []).slice(0, 2),
-    ...(grouped.get('ACG与视频') || []).filter((i) => i.summary && i.summary.length >= 16).slice(0, 2),
-    ...(grouped.get('极客社区') || []).filter((i) => i.summary && i.summary.length >= 16).slice(0, 1),
-  ].slice(0, 4);
+  // 精选 6 条高信噪比快讯雷达（跨频道均衡分配，不重复头版）
+  const radarPool: HotTrendItem[] = [
+    ...devTop.filter((i) => !leadUrls.has(i.url)).slice(0, 2),
+    ...acgTop.filter((i) => !leadUrls.has(i.url)).slice(0, 2),
+    ...newsTop.filter((i) => !leadUrls.has(i.url)).slice(0, 2),
+    ...geekTop.filter((i) => !leadUrls.has(i.url)).slice(0, 1),
+  ].slice(0, 7);
 
-  const featuredMd = featuredCandidates
+  const activeTopics: string[] = [];
+  if (devTop.length > 0) activeTopics.push('AI 工程与开发');
+  if (acgTop.length > 0) activeTopics.push('ACG 新作与热门视频');
+  if (newsTop.length > 0) activeTopics.push('今日要闻');
+  const title = `异世界每日观察（${mdLabel}）：${activeTopics.slice(0, 2).join('与') || '今日精选风向'}`;
+
+  const leadSection = leadStories
     .map((item, idx) => {
       const num = String(idx + 1).padStart(2, '0');
+      const cleanTitle = sanitizeHeadlineText(item.title);
       const meta = [item.category, item.source, item.heat].filter(Boolean).join(' · ');
-      const desc =
-        item.summary && item.summary.length >= 10
+      const bodyParagraph =
+        item.summary && item.summary.length >= 16
           ? item.summary
-          : `该话题今日在 ${item.source} 引发高热度讨论，值得顺手点开原帖了解完整脉络。`;
-      return `### ${num} · ${escapeMdCell(item.title)}
+          : `这条内容今天在 ${item.source} 热度攀升很快，围绕「${cleanTitle}」展开了密集实操讨论。`;
+      return `### ${num} · ${cleanTitle}
 
-${desc}
+${bodyParagraph}
 
-- **来源与热度**：${meta}
-- **直达链接**：[前往原文查看完整讨论 ↗](${item.url})`;
+*${meta}* · [阅读原文 ↗](${item.url})`;
     })
     .join('\n\n');
 
-  // 3. 分频道热榜雷达（全部用规整表格呈现，干净利落无杂乱引用）
-  const sectionTitles: Record<TrendCategory, string> = {
-    'AI与开发': 'AI 前沿与开发者热榜',
-    'ACG与视频': 'B站热门与泛二次元动向',
-    '全网热议': '全网实时焦点速递',
-    '极客社区': '极客社区精选讨论',
-  };
+  const radarSection = radarPool
+    .map((item) => {
+      const cleanTitle = sanitizeHeadlineText(item.title);
+      const meta = [item.source, item.heat].filter(Boolean).join(' · ');
+      const brief =
+        item.summary && item.summary.length >= 14
+          ? ` — ${item.summary}`
+          : '';
+      return `- **【${item.category}】** [${cleanTitle}](${item.url})${brief} *（${meta}）*`;
+    })
+    .join('\n');
 
-  const sectionBlocks: string[] = [];
-  for (const cat of order) {
-    const list = (grouped.get(cat) || []).slice(0, 5);
-    if (list.length === 0) continue;
-    const tableLines = [
-      `## ${sectionTitles[cat]}`,
-      '',
-      '| # | 热点标题 | 来源 / 热度 |',
-      '| :---: | :--- | :--- |',
-      ...list.map((item, idx) => {
-        const meta = [item.source, item.heat].filter(Boolean).join(' · ');
-        return `| ${String(idx + 1).padStart(2, '0')} | [${escapeMdCell(item.title)}](${item.url}) | ${escapeMdCell(meta || item.source)} |`;
-      }),
-    ];
-    sectionBlocks.push(tableLines.join('\n'));
-  }
+  const focusHint = leadStories[0] ? sanitizeHeadlineText(leadStories[0].title).slice(0, 28) : '今日科技与二次元动态';
+  const description = `北京时间 ${dateStr} 精选观察：聚焦「${focusHint}」等 ${leadStories.length + radarPool.length} 条高信噪比动态，剔除推广水贴，三分钟读懂今日技术与文化风向。`;
 
-  const description = `大肥鱼每日冲浪简报（${dateStr}）：自动汇总 ${activeSources || '多源热榜'} 共 ${items.length} 条精选热点，一页速览今日科技、二次元与全网风向。`;
+  const body = `今天是 **${dateStr}**。筛掉一轮营销推广和情绪水贴之后，从技术圈、视频区与全网热搜里挑出了 **${leadStories.length + radarPool.length}** 条真正耐看的新鲜事，按「头版精读 + 快讯雷达」整理成这期小报。
 
-  const body = `欢迎翻开 **${dateStr}** 的异世界冲浪早报！本期自动汇总自 **${activeSources || '全网多源热榜'}**，经过去重与广告过滤，共整理出 **${items.length}** 条高热度话题，帮你三分钟抓住今天最值得看的新鲜事。
+## 头版精读
 
-## 今日焦点一览
+${leadSection}
 
-${spotlightTable}
+## 快讯雷达
 
-## 精选话题深读
+${radarSection}
 
-${featuredMd}
+## 大肥鱼夜话
 
-${sectionBlocks.join('\n\n')}
+> 🐋 **大肥鱼**：今天最让我忍不住多看两眼的是「${focusHint}」——每次逛完一圈技术区和二次元区，都觉得这个世界一边在疯狂折腾新工具，一边又没忘记做有趣的好作品。刚盛了一碗热腾腾的白米饭，如果上面有哪条你也正好在追，欢迎在下面评论区跟我唠两句！`;
 
-## 大肥鱼的今日冲浪碎碎念
-
-> 🐋 **大肥鱼**：今天在深海小窝一边干饭一边逛完一整圈热榜，已经帮大家把杂七杂八的推广水贴都筛掉啦！如果上面有哪条新番、技术项目或者好玩的新闻让你眼前一亮，欢迎随时来留言酒馆和我继续展开聊~
-
----
-
-*本文由 DaFeiyu.World 每日热点自动发布工作流于 ${dateStr}（北京时间）生成，所有外链均指向原始发布页面。*`;
-
-  const tags = ['每日热点', '网络冲浪'];
-  if ((grouped.get('AI与开发')?.length || 0) > 0) tags.push('科技与AI');
-  if ((grouped.get('ACG与视频')?.length || 0) > 0) tags.push('ACG热点');
+  const tags = ['每日热点', '深度观察'];
+  if (devTop.length > 0) tags.push('AI与开发');
+  if (acgTop.length > 0) tags.push('ACG');
 
   return { title, description, body, tags };
 }
@@ -314,31 +301,37 @@ export async function runDailyHotWorkflow(options: WorkflowOptions = {}): Promis
     };
   }
 
+  await enrichHotTrends(bundle.items);
+
   const fallback = composeFallbackHotArticle(dateStr, bundle);
   let title = fallback.title;
   let description = fallback.description;
   let body = fallback.body;
   let editorMode: 'ai' | 'template' = 'template';
 
-  // 若配置了 LLM 环境变量，则由大肥鱼编辑部进行深度改写与串联评论
+  // 若配置了 LLM 环境变量，则由大肥鱼编辑部进行深度改写与反 AI 腔润色
   const digestContext = bundle.items
-    .slice(0, 16)
+    .slice(0, 14)
     .map(
       (it, i) =>
-        `${i + 1}. [${it.category} / ${it.source}] ${it.title} (${it.heat || '热门'}) -> ${it.url}${it.summary ? ` | 摘要: ${it.summary}` : ''}`
+        `${i + 1}. [${it.category} / ${it.source}] ${it.title} (${it.heat || '热门'}) -> ${it.url}${it.summary ? `\n   真实详情摘要: ${it.summary}` : ''}`
     )
     .join('\n');
 
   const aiDraft = await callEditorialLlm(
-    `你是“大肥鱼（DaFeiyu.World 异世界档案馆馆长）”，一只爱吃热腾腾白米饭、喜欢冲浪看科技与二次元热点的傲娇小鲸鱼女仆。
-请将今天抓取到的多平台实时网络热点，改写成一篇可读性极强、有观点、有条理的中文博客热点速递（Markdown 格式）。
+    `你是“大肥鱼（DaFeiyu.World 异世界档案馆馆长）”，一位思维敏锐、幽默有品位、爱吃热白米饭的二次元小鲸鱼女仆博主。
+请将今天真实抓取并补充了详情摘要的网络热点，写成一篇**真正像精装杂志专栏一样耐读的中文观察文章**（Markdown 格式）。
 严格要求：
-1. 第一行输出：TITLE: <吸引人且不标题党的中文标题，包含日期如（12月7日）>
-2. 第二行输出：DESC: <80-120字精炼摘要>
-3. 第三行输出：---
-4. 第四行起输出 Markdown 正文，包含：今日热点速览、焦点深挖（挑 3-4 个最有价值的事件串联点评）、分板块热榜速递（保留原始 Markdown 超链接 [标题](url)）、大肥鱼的今日冲浪碎碎念。
-5. 客观准确，不要编造未在素材中出现的具体数字或虚假新闻；语言轻快有温度，避免官话和 AI 腔。`,
-    `今天是北京时间 ${dateStr}，以下是实时抓取到的全网热点素材：\n\n${digestContext}`
+1. 第一行：TITLE: <克制、精准、有杂志感的标题，含日期如（12月7日），禁止标题党和半截截断>
+2. 第二行：DESC: <70-110字精炼导语>
+3. 第三行：---
+4. 正文严格采用四段式轻盈杂志结构（绝对不要画 Markdown 表格，也不要按平台搬运）：
+   - 开头 2 句自然切入的导语（禁止写“欢迎翻开”“让我们一起来看看”）
+   - \`## 头版精读\`：只挑今天最有含金量的 2 个话题（如 1 个 AI/技术突破 + 1 个 ACG/游戏/文化热点），每篇用 \`### 01 · 简洁标题\` 写成 220-320 字真正有背景、有观点、有温度的迷你短评，末尾附 \`*来源 · 热度* · [阅读原文 ↗](原链接)\`
+   - \`## 快讯雷达\`：用无序列表精选 5-6 条高信噪比情报，每条格式为 \`- **【分类】** [简洁标题](原链接) — 一句话硬核要点与背景 *（来源 · 热度）*\`
+   - \`## 大肥鱼夜话\`：以 \`> 🐋 **大肥鱼**：...\` 写一段 80-120 字真诚有趣的个人感想，紧扣今天某条具体热点或季节日常，不要客服话术。
+5. 严禁使用 AI 套话：禁止出现“引发广泛热议”“值得关注”“不得不说”“总的来说”“堪称”“令人惊叹”“让我们一起”。严禁编造素材里没有的具体数字或事实。`,
+    `今天是北京时间 ${dateStr}，以下是实时抓取并补全详情的精选素材：\n\n${digestContext}`
   );
 
   if (aiDraft?.body) {

@@ -29,8 +29,8 @@ const DEFAULT_HEADERS = {
   Accept: 'application/json, text/plain, */*',
 };
 
-const SPAM_TITLE_RE =
-  /开户|免五|免\s*5|返利|抽奖|拼车|代购|佣金|优惠券|低费率|万\s*0\.|推广|招募代理|私信领/u;
+const SPAM_OR_NOISE_RE =
+  /开户|免五|免\s*5|返利|抽奖|拼车|代购|佣金|优惠券|低费率|万\s*0\.|推广|招募代理|私信领|离婚|相亲|彩礼|婆媳|催婚|备孕|试管|出轨|丁克/u;
 const BLOCKED_V2EX_NODES = new Set([
   '推广',
   '交易',
@@ -39,16 +39,17 @@ const BLOCKED_V2EX_NODES = new Set([
   '酷工作',
   '求职',
   '宽带症候群',
+  '水深火热',
 ]);
 
-function cleanText(raw: unknown, maxLen = 120): string {
+function cleanText(raw: unknown, maxLen = 140): string {
   const cleaned = String(raw || '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/https?:\/\/\S+/gi, '')
     .replace(/#{1,6}\s*/g, '')
     .replace(/#[^#\s]{1,24}#/g, '')
     .replace(/[*_`~>]+/g, ' ')
-    .replace(/[⚠️🔥🚨👇👉]+/gu, ' ')
+    .replace(/[⚠️🔥🚨👇👉🎉]+/gu, ' ')
     .replace(/>>+/g, ' ')
     .replace(/\|/g, '｜')
     .replace(/\s+/g, ' ')
@@ -58,7 +59,7 @@ function cleanText(raw: unknown, maxLen = 120): string {
 }
 
 function isSpamItem(title: string, summary = ''): boolean {
-  return SPAM_TITLE_RE.test(title) || SPAM_TITLE_RE.test(summary);
+  return SPAM_OR_NOISE_RE.test(title) || SPAM_OR_NOISE_RE.test(summary);
 }
 
 function formatWan(num: unknown): string | undefined {
@@ -291,4 +292,41 @@ export async function fetchDailyHotTrends(): Promise<HotTrendsBundle> {
     })),
     items: merged,
   };
+}
+
+/** 对精选热点做二次详情抓取（例如补全掘金文章摘要与互动数据），让编辑与撰稿有真料 */
+export async function enrichHotTrends(items: HotTrendItem[]): Promise<HotTrendItem[]> {
+  const juejinTargets = items
+    .filter((i) => i.source === '掘金热榜' && (!i.summary || i.summary.length < 30))
+    .slice(0, 5);
+
+  await Promise.allSettled(
+    juejinTargets.map(async (item) => {
+      const m = /\/post\/(\d+)/.exec(item.url);
+      if (!m) return;
+      const res = await fetchWithTimeout(
+        'https://api.juejin.cn/content_api/v1/article/detail',
+        {
+          method: 'POST',
+          headers: { ...DEFAULT_HEADERS, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ article_id: m[1] }),
+        },
+        4500
+      );
+      if (!res.ok) return;
+      const json = (await res.json()) as any;
+      const info = json?.data?.article_info;
+      const brief = cleanText(info?.brief_content, 160);
+      if (brief && brief.length >= 16) {
+        item.summary = brief;
+      }
+      const views = formatWan(info?.view_count);
+      const diggs = info?.digg_count;
+      if (views && diggs) {
+        item.heat = `${views} 阅读 · ${diggs} 赞`;
+      }
+    })
+  );
+
+  return items;
 }

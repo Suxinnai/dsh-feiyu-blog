@@ -474,46 +474,236 @@ html.dark {
     border-radius: 9999px;
   }
 
-  /* 文章正文杂志化排版：粉彩表格、章节分割与优雅链接 */
+  /* ==============================================================
+   * 文章正文：轻盈日系粉彩杂志排版美学（全站通用 + 早报/节气特化）
+   * ============================================================== */
+  #article-prose {
+    color: color-mix(in srgb, var(--sk-ink) 88%, var(--sk-dim));
+    font-size: 1rem;
+    line-height: 1.92;
+    letter-spacing: 0.012em;
+  }
+
+  #article-prose p {
+    margin-top: 0;
+    margin-bottom: 1.35em;
+  }
+
+  #article-prose strong {
+    color: var(--sk-ink);
+    font-weight: 800;
+  }
+
   #article-prose h2 {
-    margin-top: 2.4rem;
+    margin-top: 2.6rem;
     margin-bottom: 1.15rem;
-    padding-bottom: 0.55rem;
-    border-bottom: 1.5px dashed var(--sk-border-subtle);
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--sk-border-subtle);
+    font-size: 1.38rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--sk-ink);
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.6rem;
   }
 
   #article-prose h2::before {
     content: "";
     display: inline-block;
-    width: 6px;
-    height: 1.1em;
+    width: 8px;
+    height: 8px;
     border-radius: 9999px;
-    background: linear-gradient(180deg, var(--sk-pri), var(--sk-acc));
+    background: linear-gradient(135deg, var(--sk-pri), var(--sk-acc));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sk-pri) 14%, transparent);
     flex-shrink: 0;
   }
 
   #article-prose h3 {
-    margin-top: 1.8rem;
-    margin-bottom: 0.7rem;
-    padding: 0.45rem 0.9rem;
-    border-radius: 0.85rem;
-    background: color-mix(in srgb, var(--sk-card-muted) 85%, transparent);
-    border: 1px solid var(--sk-border-subtle);
-    font-size: 1.05rem;
-    line-height: 1.45;
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+    padding: 0;
+    background: transparent;
+    border: none;
+    font-size: 1.12rem;
+    font-weight: 800;
+    line-height: 1.48;
+    color: var(--sk-ink);
   }
 
   #article-prose a {
+    color: var(--sk-pri);
+    font-weight: 600;
     text-decoration: none;
-    border-bottom: 1.5px solid color-mix(in srgb, var(--sk-pri) 32%, transparent);
-    transition: color 0.16s ease, border-color 0.16s ease;
+    border-bottom: 1.5px solid color-mix(in srgb, var(--sk-pri) 28%, transparent);
+    padding-bottom: 1px;
+    transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
   }
 
   #article-prose a:hover {
+    color: var(--sk-acc);
     border-bottom-color: var(--sk-acc);
+  }
+
+  /* 柔雅非斜体引用块（告别强斜体与刺眼厚粉边） */
+  #article-prose blockquote {
+    margin: 1.5rem 0;
+    padding: 1.05rem 1.3rem;
+    border-left: 3px solid color-mix(in srgb, var(--sk-pri) 65%, var(--sk-acc));
+    border-radius: 0 1rem 1rem 0;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--sk-pri) 5.5%, var(--sk-card)),
+      color-mix(in srgb, var(--sk-acc) 3.5%, var(--sk-card))
+    );
+    font-style: normal;
+    font-weight: 400;
+    font-size: 0.96rem;
+    line-height: 1.85;
+    color: color-mix(in srgb, var(--sk-ink) 84%, var(--sk-dim));
+  }
+
+  #article-prose blockquote p:first-of-type::before,
+  #article-prose blockquote p:last-of-type::after {
+    content: none !important;
+  }
+
+  #article-prose blockquote p:last-child {
+    margin-bottom: 0;
+  }
+
+  #article-prose hr {
+    margin: 2.2rem 0;
+    border: none;
+    border-top: 1px dashed var(--sk-border-subtle);
+  }
+
+  /* 大肥鱼夜话 / 节气手记漫画对话卡 */
+  #article-prose .feiyu-speech-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.95rem;
+    margin: 1.65rem 0;
+    padding: 1.15rem 1.25rem;
+    border-radius: 1.25rem;
+    border: 1px solid color-mix(in srgb, var(--sk-pri) 22%, var(--sk-border-subtle));
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--sk-pri) 5%, var(--sk-card)),
+      color-mix(in srgb, var(--sk-acc) 6%, var(--sk-card))
+    );
+    box-shadow: 0 10px 26px -20px rgba(108, 99, 236, 0.3);
+  }
+
+  #article-prose .feiyu-speech-avatar {
+    width: 44px;
+    height: 44px;
+    margin: 0 !important;
+    border-radius: 9999px !important;
+    object-fit: cover;
+    border: 2px solid color-mix(in srgb, var(--sk-pri) 30%, #ffffff) !important;
+    flex-shrink: 0;
+  }
+
+  #article-prose .feiyu-speech-bubble {
+    min-width: 0;
+    flex: 1;
+    font-size: 0.95rem;
+    line-height: 1.82;
+    color: var(--sk-ink);
+  }
+
+  #article-prose .feiyu-speech-bubble p {
+    margin-bottom: 0.5rem;
+  }
+
+  #article-prose .feiyu-speech-bubble p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* === 每日热点速递专属杂志排版 === */
+  #article-prose[data-series-style="daily-hot"] h3 {
+    margin-top: 1.9rem;
+    margin-bottom: 0.65rem;
+    padding-left: 0.85rem;
+    border-left: 3px solid var(--sk-pri);
+    font-size: 1.14rem;
+    line-height: 1.45;
+  }
+
+  #article-prose[data-series-style="daily-hot"] ul {
+    list-style: none;
+    padding-left: 0;
+    margin: 1.1rem 0 1.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.72rem;
+  }
+
+  #article-prose[data-series-style="daily-hot"] ul > li {
+    margin: 0;
+    padding: 0.9rem 1.15rem;
+    border-radius: 1rem;
+    border: 1px solid var(--sk-border-subtle);
+    background: color-mix(in srgb, var(--sk-card-muted) 42%, var(--sk-card));
+    line-height: 1.72;
+    font-size: 0.95rem;
+    transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+  }
+
+  #article-prose[data-series-style="daily-hot"] ul > li:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--sk-pri) 36%, var(--sk-border-subtle));
+    background: var(--sk-card);
+  }
+
+  /* === 二十四节气专属风物手账排版 === */
+  #article-prose[data-series-style="solar-term"] > blockquote:first-child {
+    text-align: center;
+    border-left: none;
+    border: 1px dashed color-mix(in srgb, var(--sk-pri) 28%, var(--sk-border-subtle));
+    border-radius: 1.25rem;
+    padding: 1.35rem 1.6rem;
+    font-family: var(--font-serif);
+    font-size: 1.06rem;
+    letter-spacing: 0.04em;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--sk-pri) 4.5%, var(--sk-card)),
+      color-mix(in srgb, var(--sk-acc) 4.5%, var(--sk-card))
+    );
+  }
+
+  #article-prose[data-series-style="solar-term"] h2 + p + ul,
+  #article-prose[data-series-style="solar-term"] h2 + ul {
+    list-style: none;
+    padding-left: 0;
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin: 1.2rem 0 1.8rem;
+  }
+
+  @media (min-width: 640px) {
+    #article-prose[data-series-style="solar-term"] h2 + p + ul,
+    #article-prose[data-series-style="solar-term"] h2 + ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  #article-prose[data-series-style="solar-term"] h2 + p + ul > li,
+  #article-prose[data-series-style="solar-term"] h2 + ul > li {
+    margin: 0;
+    padding: 1rem 1.05rem;
+    border-radius: 1.1rem;
+    border: 1px solid var(--sk-border-subtle);
+    background: linear-gradient(
+      180deg,
+      var(--sk-card),
+      color-mix(in srgb, var(--sk-card-muted) 55%, var(--sk-card))
+    );
+    font-size: 0.9rem;
+    line-height: 1.72;
   }
 
   #article-prose .article-table-wrap {
@@ -522,9 +712,8 @@ html.dark {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     border-radius: 1rem;
-    border: 1.5px solid var(--sk-border-subtle);
+    border: 1px solid var(--sk-border-subtle);
     background: var(--sk-card);
-    box-shadow: 0 10px 24px -18px rgba(90, 79, 216, 0.2);
   }
 
   #article-prose .article-table-wrap table {
@@ -532,45 +721,31 @@ html.dark {
     margin: 0;
     border-collapse: collapse;
     font-size: 0.9rem;
-    line-height: 1.55;
+    line-height: 1.6;
   }
 
   #article-prose .article-table-wrap thead {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--sk-pri) 9%, var(--sk-card)), color-mix(in srgb, var(--sk-acc) 7%, var(--sk-card)));
-    border-bottom: 1.5px solid var(--sk-border-subtle);
+    background: color-mix(in srgb, var(--sk-card-muted) 85%, var(--sk-card));
+    border-bottom: 1px solid var(--sk-border-subtle);
   }
 
   #article-prose .article-table-wrap th {
-    padding: 0.72rem 0.95rem;
+    padding: 0.78rem 1.05rem;
     font-size: 0.78rem;
-    font-family: var(--font-mono);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    color: var(--sk-pri);
-    white-space: nowrap;
-  }
-
-  #article-prose .article-table-wrap td {
-    padding: 0.72rem 0.95rem;
-    border-top: 1px solid color-mix(in srgb, var(--sk-border-subtle) 70%, transparent);
-    vertical-align: middle;
-  }
-
-  #article-prose .article-table-wrap tbody tr:hover {
-    background: color-mix(in srgb, var(--sk-card-muted) 55%, transparent);
-  }
-
-  #article-prose .article-table-wrap td:first-child {
     font-family: var(--font-mono);
     font-weight: 700;
     color: var(--sk-pri);
     white-space: nowrap;
   }
 
-  #article-prose .article-table-wrap td:last-child {
-    font-size: 0.8rem;
-    color: var(--sk-dim);
-    white-space: nowrap;
+  #article-prose .article-table-wrap td {
+    padding: 0.78rem 1.05rem;
+    border-top: 1px solid color-mix(in srgb, var(--sk-border-subtle) 65%, transparent);
+    vertical-align: middle;
+  }
+
+  #article-prose .article-table-wrap tbody tr:hover {
+    background: color-mix(in srgb, var(--sk-card-muted) 45%, transparent);
   }
 
   /* 代码块与表格移动端溢出保护 */

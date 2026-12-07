@@ -6,15 +6,27 @@ export interface MarkdownHeading {
   text: string;
 }
 
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+}
+
 function slugifyHeading(text: string, seen: Map<string, number>): string {
-  const base = text
-    .trim()
-    .toLowerCase()
-    .replace(/<[^>]+>/g, '')
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '') || 'section';
+  const base =
+    text
+      .trim()
+      .toLowerCase()
+      .replace(/<[^>]+>/g, '')
+      .replace(/[^\p{L}\p{N}\s-]/gu, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '') || 'section';
 
   const count = seen.get(base) || 0;
   seen.set(base, count + 1);
@@ -31,20 +43,38 @@ export function renderDynamicMarkdown(markdown: string): {
 
   const instance = new Marked({
     gfm: true,
-    breaks: true,
+    breaks: false,
   });
 
   instance.use({
     renderer: {
       heading({ tokens, depth }) {
         const rendered = this.parser.parseInline(tokens);
-        const plain = rendered.replace(/<[^>]+>/g, '').trim();
+        const plain = decodeHtmlEntities(rendered.replace(/<[^>]+>/g, '').trim());
         const slug = slugifyHeading(plain, seenSlugs);
         headings.push({ depth, slug, text: plain });
         return `<h${depth} id="${slug}">${rendered}</h${depth}>\n`;
       },
+      blockquote({ tokens }) {
+        const rawInner = this.parser.parse(tokens);
+        // 严禁引用块内部出现 H1/H2 巨型标题（如原帖混入的 `# 背景`）
+        const safeInner = rawInner.replace(
+          /<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi,
+          '<p><strong>$2</strong></p>'
+        );
+
+        // 大肥鱼夜话 / 手记对话气泡卡（以 🐋 开头）
+        if (safeInner.includes('🐋')) {
+          const cleaned = safeInner.replace(/🐋\s*/g, '');
+          return `<div class="feiyu-speech-card" data-feiyu-note="true">
+  <img src="/dafeiyu-avatar.png" alt="大肥鱼" class="feiyu-speech-avatar" loading="lazy" />
+  <div class="feiyu-speech-bubble">${cleaned}</div>
+</div>\n`;
+        }
+
+        return `<blockquote>${safeInner}</blockquote>\n`;
+      },
       html({ text }) {
-        // 转义原始 HTML，防止 XSS 注入
         return text
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')

@@ -3,7 +3,7 @@ import {
   executePublishWorkflow,
   getSolarSeriesProgress,
 } from '../../../lib/article-workflow';
-import { fetchDailyHotTrends } from '../../../lib/hot-trends';
+import { enrichHotTrends, fetchDailyHotTrends } from '../../../lib/hot-trends';
 import { getBeijingDateString } from '../../../lib/solar-terms';
 import { getWorkflowStore } from '../../../lib/workflow-store';
 
@@ -50,12 +50,18 @@ export const GET: APIRoute = async ({ request }) => {
   const dateParam = url.searchParams.get('date') || getBeijingDateString();
   const authed = isAuthorized(request);
   const previewTrends = url.searchParams.get('preview') === 'trends';
+  const enrichParam = url.searchParams.get('enrich') === '1';
 
   try {
     const [solar, runs, trends] = await Promise.all([
       getSolarSeriesProgress(dateParam),
       authed ? getWorkflowStore().list(15) : Promise.resolve([]),
-      authed && previewTrends ? fetchDailyHotTrends() : Promise.resolve(null),
+      authed && previewTrends
+        ? fetchDailyHotTrends().then(async (b) => {
+            if (enrichParam) await enrichHotTrends(b.items);
+            return b;
+          })
+        : Promise.resolve(null),
     ]);
 
     return new Response(

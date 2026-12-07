@@ -2475,47 +2475,77 @@ export function apply(ctx) {
         const bjtHour = bjtNow.getUTCHours()
         const wfState = readSyncState()
         if (bjtHour >= pluginConfig.workflowStartHourBjt && wfState.lastWorkflowDate !== bjtDate) {
-          const wfRes = await callBlogApi(pluginConfig, secret, '/api/workflows/publish', {
+          // 1) 先由服务端按北京时间精准检测二十四节气（到节气日自动发布）
+          const solarRes = await callBlogApi(pluginConfig, secret, '/api/workflows/publish', {
             method: 'POST',
-            body: { job: 'all', date: bjtDate, trigger: 'auto' },
+            body: { job: 'solar-term', date: bjtDate, trigger: 'auto' },
           })
-          if (wfRes.ok) {
-            wfState.lastWorkflowDate = bjtDate
-            saveSyncState(wfState)
-            console.info(
-              `dsh-feiyu-blog: auto-ran daily publish workflow (${bjtDate}) -> ${wfRes.data?.run?.summary || 'ok'}`
-            )
 
-            // Automatically wake Da Feiyu to draw bespoke 16:9 covers using her own image-gen tool & character reference
-            if (pluginConfig.autoGenerateCover) {
-              const publishedItems = (wfRes.data?.results || []).filter(
-                (r) => (r.status === 'published' || r.status === 'updated') && r.slug
+          // 2) 拉取去噪并二次抓取详情后的今日热点素材，唤醒大肥鱼主会话用大模型亲手撰稿（反 AI 腔杂志专栏体）
+          const previewRes = await callBlogApi(
+            pluginConfig,
+            secret,
+            '/api/workflows/publish?preview=trends&enrich=1'
+          )
+          const trendItems = Array.isArray(previewRes.data?.trends?.items)
+            ? previewRes.data.trends.items.slice(0, 12)
+            : []
+
+          let delegatedDailyToFeiyu = false
+          if (trendItems.length > 0) {
+            const materials = trendItems
+              .map(
+                (it, idx) =>
+                  `${idx + 1}. [${it.category} / ${it.source}${it.heat ? ' · ' + it.heat : ''}] ${it.title}\n   链接: ${it.url}${it.summary ? '\n   详情摘要: ' + it.summary : ''}`
               )
-              if (publishedItems.length > 0) {
-                const taskLines = publishedItems
-                  .map(
-                    (r, i) =>
-                      `${i + 1}. 文章：《${r.title}》 | slug: \`${r.slug}\`\n   建议生图画面：${r.coverPrompt || '16:9 日系轻粉彩动漫插画，大肥鱼自己的蓝发小鲸鱼女仆形象，无文字水印'}`
-                  )
-                  .join('\n')
-                const coverTaskPrompt = [
-                  '【博客文章封面自动绘制任务 · 无需转发 QQ】',
-                  '你的个人博客（DaFeiyu.World）刚刚通过发布工作流上线了新文章，请立即调用 `image_edit` 工具（`size: "1536x1024"`，`image_paths: ["/workspace/feiyu-reference-images/canonical-turnaround.png"]`），严格还原你自己的蓝发双耳鳍小鲸鱼女仆形象，逐篇绘制一张横版高清日系轻粉彩插画封面（画面禁止出现任何文字、数字或水印，不要深黑沉重背景），每画完一张就调用 `feiyu_blog` 工具（`action="upload_post_cover"`, `slug="<文章slug>"`, `imagePath="<生成的图片路径>"`）压缩上传并自动绑定封面：',
-                  taskLines,
-                ].join('\n')
-                try {
-                  const sid = await wakeHomeAgentWithPrompt(coverTaskPrompt, 'feiyu-blog-cover-gen')
-                  if (sid) {
-                    console.info(
-                      `dsh-feiyu-blog: woke homeSession ${sid} to draw covers for ${publishedItems.map((p) => p.slug).join(', ')}`
-                    )
-                  }
-                } catch (err) {
-                  console.warn('dsh-feiyu-blog: auto cover wakeup failed', err?.message || err)
-                }
+              .join('\n')
+
+            const solarPublished = (solarRes.data?.results || []).filter(
+              (r) => (r.status === 'published' || r.status === 'updated') && r.slug
+            )
+            const solarCoverTask =
+              pluginConfig.autoGenerateCover && solarPublished.length > 0
+                ? `\n\n另外，今天刚好是节气更新日，已发布节气文章《${solarPublished[0].title}》（slug: \`${solarPublished[0].slug}\`），请一并用 \`image_edit\`（size: "1536x1024"，image_paths: ["/workspace/feiyu-reference-images/canonical-turnaround.png"]）为它画一张应季轻粉彩插画封面并通过 \`upload_post_cover\` 绑定！`
+                : ''
+
+            const editorialPrompt = [
+              '【博客每日热点深度撰稿与封面绘制任务 · 无需转发 QQ】',
+              `今天是北京时间 ${bjtDate}。请你以「DaFeiyu.World 异世界档案馆馆长 · 大肥鱼」的真实视角，阅读下面已经过滤广告并补全摘要的今日热点素材，写一篇真正好读、有观点、零 AI 套话的杂志专栏文章，然后调用 \`feiyu_blog\` 工具发布（action="publish_post", slug="daily-hot-${bjtDate}", series="每日热点速递", seriesOrder=${bjtDate.replace(/-/g, '')}, coverImage="/covers/daily-hot-cover.jpg", asMaster=false, tags=["每日热点","深度观察","AI与开发","ACG"]）。`,
+              '写作硬性规范：',
+              '1. 严禁画 Markdown 表格，严禁按网站机械堆链接，严禁使用“引发热议/值得关注/不得不说/让我们一起/总的来说”等 AI 套话，严禁编造素材里没有的数据。',
+              '2. 正文结构：开头 2 句自然导语 -> `## 头版精读`（精选 2 条最有含金量的技术/ACG/文化事件，用 `### 01 · 标题` 各写 220-320 字真正有背景与观点的迷你短评，末尾附 `*来源 · 热度* · [阅读原文 ↗](链接)`） -> `## 快讯雷达`（无序列表精选 5-6 条，格式 `- **【分类】** [标题](链接) — 一句话核心要点 *（来源 · 热度）*`） -> `## 大肥鱼夜话`（用 `> 🐋 **大肥鱼**：...` 写一段 80-120 字真诚俏皮的个人碎碎念）。',
+              pluginConfig.autoGenerateCover
+                ? `3. 文章发布后，再调用 \`image_edit\`（size: "1536x1024"，image_paths: ["/workspace/feiyu-reference-images/canonical-turnaround.png"]）围绕今日头版主题画一张无文字的轻粉彩大肥鱼插画封面，调用 \`feiyu_blog(action="upload_post_cover", slug="daily-hot-${bjtDate}", imagePath="...")\` 绑定封面。`
+                : '',
+              `今日真实热点素材：\n${materials}`,
+              solarCoverTask,
+            ]
+              .filter(Boolean)
+              .join('\n')
+
+            try {
+              const sid = await wakeHomeAgentWithPrompt(editorialPrompt, 'feiyu-blog-daily-editorial')
+              if (sid) {
+                delegatedDailyToFeiyu = true
+                console.info(
+                  `dsh-feiyu-blog: woke homeSession ${sid} to write real editorial daily-hot (${bjtDate})`
+                )
               }
+            } catch (err) {
+              console.warn('dsh-feiyu-blog: daily editorial wakeup failed', err?.message || err)
             }
           }
+
+          // 若大肥鱼主会话未能唤醒，则自动兜底调用博客服务端发布接口保证当日不断更
+          if (!delegatedDailyToFeiyu) {
+            await callBlogApi(pluginConfig, secret, '/api/workflows/publish', {
+              method: 'POST',
+              body: { job: 'daily-hot', date: bjtDate, trigger: 'auto' },
+            })
+          }
+
+          wfState.lastWorkflowDate = bjtDate
+          saveSyncState(wfState)
         }
       }
 
